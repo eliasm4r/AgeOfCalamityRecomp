@@ -42,6 +42,7 @@
 
 #include "cfg.h"
 #include "host.h"
+#include "vk_dlaa.h"
 
 #define BASE_W 1920
 #define BASE_H 1080
@@ -304,8 +305,11 @@ void res_present(void) {
         rt_log("input: aiming with %s", right_only ? "the right stick only" : "both sticks");
     }
     if (set == -2) set = rt_patch_set("dynres");
-    int off = !strcmp(cfg_value("ACR_DYNAMIC_RES"), "off");
+    // DLSS too: NGX takes only the size a feature was made at, and making one stalls a frame about 57 ms, so each step of
+    // the game's 70-100 % was a stutter (a report: 152 in a few minutes on an RTX 4060)
+    int dlss = vk_dlaa_dlss();
+    int off = !strcmp(cfg_value("ACR_DYNAMIC_RES"), "off") || dlss;
     if (set < 0 || rt_patch_enabled(set) == off) return;
     rt_patch_switch(set, off);
-    rt_log("resolution: dynamic resolution %s", off ? "off: the scene keeps its full height" : "the game's");
+    rt_log("resolution: dynamic resolution %s", off ? dlss ? "off for DLSS: the scene keeps its full height" : "off: the scene keeps its full height" : "the game's");
 }
