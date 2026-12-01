@@ -845,13 +845,13 @@ static int64_t host_read_at(PlatFile *f, void *buf, uint32_t n, uint64_t off) {
     return got < 0 ? -1 : got;
 }
 
-// The logo movies at boot (movie_logo/*.webm) open: their pictures are black and a silent one ends at its first
-// frame (ov_movie.c), so the game goes on to the title at once; the one with a sound track (Movie070) plays it out.
+// The logo movies at boot (movie_logo/*.webm) open: their pictures are black and they end at their first frame
+// (ov_movie.c), so the game goes on to the title at once; the second one's jingle is cut too (asked 2026-12-01).
 // Without the file the game waits for ever.
 static uint64_t logo_files[4];
-static volatile int32_t logo_open, logo_sound;
+static volatile int32_t logo_open;
 
-int fs_logo_open(void) { return logo_sound > 0 ? 2 : logo_open > 0; }
+int fs_logo_open(void) { return logo_open > 0; }
 
 static uint32_t open_file(uint64_t *out, const char *path, int mode) {
     if (romfs_owns(path)) {
@@ -860,8 +860,8 @@ static uint32_t open_file(uint64_t *out, const char *path, int mode) {
             plat_mutex_lock(&lock);
             for (int i = 0; i < 4; i++)
                 if (!logo_files[i]) {
-                    logo_files[i] = *out | (uint64_t)!!strstr(path, "Movie070") << 63;
-                    plat_inc32(strstr(path, "Movie070") ? &logo_sound : &logo_open);
+                    logo_files[i] = *out;
+                    plat_inc32(&logo_open);
                     break;
                 }
             plat_mutex_unlock(&lock);
@@ -974,8 +974,8 @@ static void close_file(uint64_t h) {
     if (romfs_handle(h)) {
         plat_mutex_lock(&lock);
         for (int i = 0; i < 4; i++)
-            if (logo_files[i] && (logo_files[i] & ~(1ull << 63)) == h) {
-                plat_dec32(logo_files[i] >> 63 ? &logo_sound : &logo_open);
+            if (logo_files[i] && logo_files[i] == h) {
+                plat_dec32(&logo_open);
                 logo_files[i] = 0;
             }
         plat_mutex_unlock(&lock);

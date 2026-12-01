@@ -241,6 +241,25 @@ void res_init(void) {
         // +320: the top pane that stays (set aspect main+0x18ce8dc): the Allies menu's character pills
         const uint32_t pill = 0xbf6759b8;
         memcpy(page + 320, &pill, sizeof pill);
+        // +324, +328: a piece that moves out from nearer the centre, and how near: the item pick-up window (Null_pos at
+        // x 550, under the HUD's Null_top); a menu's item circles (Parts_list_btn_item_cir) at 558 must stay
+        const uint32_t near_hash = 0x725b64bc;
+        const float near_side = 540.0f;
+        memcpy(page + 324, &near_hash, sizeof near_hash);
+        memcpy(page + 328, &near_side, sizeof near_side);
+        // +332: another top pane that stays: the root of a marker over a unit (Null_0000), placed by the marker update
+        const uint32_t marker = 0xa83eb228;
+        memcpy(page + 332, &marker, sizeof marker);
+        // +336: and the camp map's size and place (Null_worldmap_size, x 627)
+        const uint32_t worldmap = 0x9462b27e;
+        memcpy(page + 336, &worldmap, sizeof worldmap);
+        // +340, +344: the margin and 1920 + the margin as ints, the on-screen bounds of the units' names and gauges
+        const int32_t bounds[2] = {(int32_t)lroundf(margin), BASE_W + (int32_t)lroundf(margin)};
+        memcpy(page + 340, bounds, sizeof bounds);
+        // +368: the pictures kept at 16:9 like a movie, their sides filled by the present (vk_blit.c): the facilities'
+        // backgrounds under Null_bg (issue #7; the fourth slot repeats the first)
+        const uint32_t kept[4] = {0xa0459775, 0xe74fa21b, 0x9608b116, 0xa0459775};
+        memcpy(page + 368, kept, sizeof kept);
         float screen[8] = {(float)lw, (float)BASE_H, 1.0f / lw, 1.0f / BASE_H, (float)lw, (float)BASE_H, 0, 0};
         memcpy(page + 160, screen, sizeof screen);
         rt_patch_switch(aspect_set, 1);

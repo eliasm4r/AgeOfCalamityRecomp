@@ -5,7 +5,7 @@
 // (the TotK port fixed its map cursor the same way: patches-v121.txt set cursor, the step times the 30 Hz ratio).
 //
 // While it runs the left stick is held at 75 % to the right (the map cursor's step is one of the ones to find).
-// Trigger: F9 while the game window has focus, or ACR_STEPSCAN=<world seconds> once (scripted runs). The scan sets the
+// Trigger: ACR_STEPSCAN=<world seconds>, once (scripted runs; F9 started it in 0.3.10 and players hit it, issue #7). The scan sets the
 // frame rate to 30 (frame_step_force_hz), waits SETTLE presents, then walks the scanned memory in slices of SLICE_CH
 // 64 KiB pieces, one slice a present: slice t is copied at present t, compared at t + K (words that changed by a
 // plausible step are kept) and checked at t + 2K (kept if they changed by the same step again). Then the same at 60,
@@ -714,16 +714,14 @@ static void track_tick(void) {
 
 // At every present, on the presenting thread (frame_rate.c frame_step_present).
 void stepscan_present(void) {
-    static int key_was, at_done, slow_logs;
+    static int at_done, slow_logs;
     static double at = -2;
     presents++;
     if (at == -2) {
         const char *e = cfg_get("ACR_STEPSCAN");
         at = e && *e ? atof(e) : -1;
     }
-    int key = input_stepscan_key();
-    int go = key && !key_was;
-    key_was = key;
+    int go = 0;
     if (at >= 0 && !at_done && frame_step_world_us() >= (int64_t)(at * 1e6)) go = 1, at_done = 1;
     stick_tick();
     if (state == 0 && trap_left > 0) {

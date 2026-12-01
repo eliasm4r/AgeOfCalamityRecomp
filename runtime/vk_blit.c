@@ -7,6 +7,11 @@
 // (shaders/present_blit.frag). The bars beside or above and below the picture are the pass's clear to black. Cost: the
 // blit's, one read of the source and one write of the swapchain image.
 //
+// A picture or movie the UI keeps at 16:9 on a wider output (recomp/patches-v130.txt, set aspect main+0x18f1fa8: the
+// facilities' backgrounds, the movies) sets bits in the patch page's +384 when it draws; the
+// draw then fills the dark sides with a blurred copy of the middle, enlarged (shaders/present_blit.frag), for a few
+// presents after the last one.
+//
 // The source view of slot s is destroyed when slot s records again (present_image has waited for that slot's fence).
 // The pipeline is made for the swapchain's format, again when that changes.
 #include "vk.h"
@@ -15,6 +20,7 @@
 
 #include "hdr_fullscreen_spv.h"
 #include "host.h"
+#include "platform/platform.h"
 #include "present_blit_spv.h"
 
 #define SLOTS 8
@@ -128,6 +134,14 @@ static void barrier(VkCommandBuffer cb, VkImage img, VkImageLayout from, VkImage
     vkCmdPipelineBarrier2(cb, &d);
 }
 
+static int side_fill(void) {
+    static int hold;
+    uint8_t *pg = rt_patch_page();
+    if (pg && plat_xchg32((volatile int32_t *)(pg + 384), 0)) hold = 4;
+    else if (hold) hold--;
+    return hold > 0;
+}
+
 int vk_blit_record(VkCommandBuffer cb, unsigned slot, VkImage src, VkFormat fmt, int sw, int sh, const int crop[4],
                    VkImage dst, VkImageView dst_view, VkFormat dst_fmt, uint32_t dw, uint32_t dh, const int out[4]) {
     VkCtx *c = vk_ctx();
@@ -169,10 +183,11 @@ int vk_blit_record(VkCommandBuffer cb, unsigned slot, VkImage src, VkFormat fmt,
     VkWriteDescriptorSet wr = {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstBinding = 0, .descriptorCount = 1,
                                .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .pImageInfo = &ii};
     rec_push(B.push, cb, VK_PIPELINE_BIND_POINT_GRAPHICS, B.layout, 0, 1, &wr);
-    struct { float crop[4], rect[4], inv_size[2]; int32_t fetch, pad; } pc = {
+    struct { float crop[4], rect[4], inv_size[2]; int32_t fetch, fill; } pc = {
         {(float)crop[0], (float)crop[1], (float)crop[2], (float)crop[3]},
         {(float)out[0], (float)out[1], (float)out[2], (float)out[3]},
-        {1.0f / (float)sw, 1.0f / (float)sh}, crop[2] == out[2] && crop[3] == out[3], 0};
+        {1.0f / (float)sw, 1.0f / (float)sh}, crop[2] == out[2] && crop[3] == out[3],
+        side_fill() && crop[2] * 9 > crop[3] * 16 + 9};
     vkCmdPushConstants(cb, B.layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof pc, &pc);
     vkCmdDraw(cb, 3, 1, 0, 0);
     vkCmdEndRendering(cb);
