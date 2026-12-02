@@ -17,4 +17,4 @@ dir = 'build'
 
 [deck]
 # Finished folder that goes to the SD card
-dist = 'dist/steamdeck'
+dist = 'dist/AgeOfCalamityRecomp-SteamDeck'

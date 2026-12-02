@@ -6,7 +6,7 @@ The setup's "Report a problem..." button runs it (Windows: the release's Python;
 
 Inside: system.txt (system, processor, memory, graphics cards and driver, free disk, version), the last forge
 logs (build/logs/), and each game folder's logs/ (texts, and the picture copies of the newest state-recorder reports)
-and settings.ini (dist/windows, dist/steamdeck). No game files, no
+and settings.ini (dist/AgeOfCalamityRecomp, dist/AgeOfCalamityRecomp-SteamDeck). No game files, no
 keys, no saves. The zip is attached to a public issue (the setup opens the form), so this PC's user name is taken
 out of every text in it: the logs carry paths, and a home folder's name is often a person's name (scrub).
 """
@@ -63,7 +63,7 @@ def system_txt() -> str:
         lines.append("gpu:\n" + (cmd(["sh", "-c", "lspci 2>/dev/null | grep -Ei 'vga|3d|display'"]) or "?"))
     free = shutil.disk_usage(ROOT).free / 1e9
     lines.append(f"free disk where the package is: {free:.0f} GB")
-    for d in ("dist/windows", "dist/steamdeck"):
+    for d in ("dist/AgeOfCalamityRecomp", "dist/AgeOfCalamityRecomp-SteamDeck", "dist/windows", "dist/steamdeck"):
         p = ROOT / d
         lines.append(f"{d}: {'present' if p.is_dir() else 'missing'}")
     return "\n".join(lines) + "\n"
@@ -116,7 +116,7 @@ def main() -> int:
                 add_file(z, f, f"forge/{f.name}")
         for f in sorted((ROOT / "build" / "v130").glob("*.log")):   # hactool's output (tools/merge_romfs.py)
             add_file(z, f, f"forge/v130/{f.name}")
-        for d in ("windows", "steamdeck"):
+        for d in ("AgeOfCalamityRecomp", "AgeOfCalamityRecomp-SteamDeck", "windows", "steamdeck"):   # the last two: names up to 0.3.11
             game = ROOT / "dist" / d
             if (game / "settings.ini").is_file():
                 add_file(z, game / "settings.ini", f"{d}/settings.ini")

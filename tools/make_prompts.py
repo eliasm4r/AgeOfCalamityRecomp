@@ -24,7 +24,7 @@ File: header <8sII (magic "ACRPRM2\\0", texture count, 0), then per texture <IIQ
 game's BC3 blocks, size) and the new blocks in rows; the runtime swaps them in when the game uploads a texture with
 the game's bytes.
 
-    python3 tools/make_prompts.py --image build/v130/romfs.bin --out dist/windows [--png preview-folder]
+    python3 tools/make_prompts.py --image build/v130/romfs.bin --out dist/AgeOfCalamityRecomp [--png preview-folder]
 """
 from __future__ import annotations
 

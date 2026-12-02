@@ -513,7 +513,7 @@ def glibc_needed(exe: Path) -> tuple[int, int]:
 
 
 def step_dist(args, gen: Path, lib: Path) -> Path:
-    """Compiles the runtime, links it against the sniper and assembles dist/steamdeck/ (layout in docs/NOTES.md)."""
+    """Compiles the runtime, links it against the sniper and assembles dist/AgeOfCalamityRecomp-SteamDeck/ (layout in docs/NOTES.md)."""
     clang, ninja = need("clang"), need("ninja")
     sysroot = sniper_sysroot(args.work)
     cc = [clang, "--target=x86_64-linux-gnu", f"--sysroot={sysroot}"]
@@ -621,8 +621,8 @@ README_DECK = """Hyrule Warriors: Age of Calamity - native port for the Steam De
 Personal use only: this folder contains the game (from your own console). Do not share it.
 
 INSTALL (once)
-1. On the Deck, in Desktop Mode, copy the whole "steamdeck" folder to the SD card (FTP, cloud or cable).
-   Example: /run/media/mmcblk0p1/steamdeck   (romfs/romfs.bin is 10.9 GiB)
+1. On the Deck, in Desktop Mode, copy the whole "AgeOfCalamityRecomp-SteamDeck" folder to the SD card (FTP, cloud or cable).
+   Example: /run/media/mmcblk0p1/AgeOfCalamityRecomp-SteamDeck   (romfs/romfs.bin is 10.9 GiB)
 2. Open Konsole inside the folder and run once:   sh install-shortcut.sh
    (it makes the files executable and puts the game in the SteamOS application menu)
 3. Steam > Games > "Add a Non-Steam Game" > tick
@@ -691,7 +691,7 @@ echo "Now: Steam > Games > Add a Non-Steam Game > tick Hyrule Warriors: Age of C
 
 
 def assemble_dist(args, exe: Path, sysroot: Path, host: Path, xl: Path) -> Path:
-    """dist/steamdeck/: AgeOfCalamityRecomp, AgeOfCalamityRecomp.sh, lib/libSDL3.so.0, exefs/, romfs-index.bin and romfs/ (the 10.9 GiB romfs.bin is only
+    """dist/AgeOfCalamityRecomp-SteamDeck/: AgeOfCalamityRecomp, AgeOfCalamityRecomp.sh, lib/libSDL3.so.0, exefs/, romfs-index.bin and romfs/ (the 10.9 GiB romfs.bin is only
     copied with --with-romfs: on the Deck copying it once is enough; the DLC images always go). Saves, settings.ini, logs/ and mesa-cache/ are never touched."""
     dist = Path(args.dist).expanduser().resolve()
     (dist / "lib").mkdir(parents=True, exist_ok=True)
@@ -801,7 +801,7 @@ def main(argv=None) -> int:
     ap.add_argument("--big-jobs", type=int, default=0, help="giant functions compiled at once (default: from free RAM)")
     ap.add_argument("--ninja-only", action="store_true", help="only writes guest.ninja, without compiling")
     ap.add_argument("--runtime-only", action="store_true", help="host: only compiles the runtime, without linking")
-    ap.add_argument("--dist", default=str(ROOT / "dist" / "steamdeck"), help="dist: output folder for the Deck")
+    ap.add_argument("--dist", default=str(ROOT / "dist" / "AgeOfCalamityRecomp-SteamDeck"), help="dist: output folder for the Deck")
     ap.add_argument("--xlate", action="store_true", help="dist: rebuilds the shader translator")
     ap.add_argument("--with-romfs", action="store_true", help="dist: also puts romfs.bin in (hard link on the same disk, else a copy)")
     ap.add_argument("steps", nargs="*", help="gen, guest, host, dist (default: gen, guest, host)")

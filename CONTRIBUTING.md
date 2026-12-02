@@ -44,8 +44,9 @@ This repository is public-ready: game data lives outside it and everything deriv
 
 ## Building from source
 
-Everything compiles on a PC: WSL2 or Linux builds the Steam Deck / Linux folder (`dist/steamdeck/`), MSYS2 builds the
-Windows one (`dist/windows/`). The Deck compiles nothing.
+Everything compiles on a PC: WSL2 or Linux builds the Steam Deck / Linux folder
+(`dist/AgeOfCalamityRecomp-SteamDeck/`), MSYS2 builds the Windows one (`dist/AgeOfCalamityRecomp/`). The Deck compiles
+nothing. Up to 0.3.11 they were `dist/steamdeck/` and `dist/windows/`; the setup's update renames them.
 
 ### The build tool (what the setup runs)
 
@@ -62,11 +63,11 @@ Finished steps are skipped, so building again is incremental:
 | `extract` | `build/v130/exefs`, reused only when its build IDs are 1.3.0's |
 | `romfs` | `build/v130/romfs.bin` with `tools/merge_romfs.py` |
 | `dlc` | `build/v130/dlc-<title id>.bin`, the RomFS of each DLC (`tools/extract_dlc.py`) |
-| `deck` | `build.py gen guest dist` in WSL (or natively on Linux), giving `dist/steamdeck` |
+| `deck` | `build.py gen guest dist` in WSL (or natively on Linux), giving `dist/AgeOfCalamityRecomp-SteamDeck` |
 | `wingen` | the generated C for Windows |
 | `winxlate` | the shader translator `xlate.exe` (prebuilt in packages, published by `dotnet` from the repository) |
 | `winbuild` | `build.py guest host` in MSYS2 |
-| `windist` | `dist/windows` (exe, DLLs, translator, ExeFS, RomFS by hard link, index, `settings.ini`) |
+| `windist` | `dist/AgeOfCalamityRecomp` (exe, DLLs, translator, ExeFS, RomFS by hard link, index, `settings.ini`) |
 | `send` | `tools/deck/deploy.sh --no-build` |
 
 The setup (`setup/setup.py`, tkinter) runs this script and reads its `@@PLAN`, `@@STEP`, `@@NEED` and `@@DONE`
@@ -95,7 +96,7 @@ python3 tools/extract.py exefs                # build/v130/exefs/
 python3 tools/merge_romfs.py                  # build/v130/romfs.bin
 python3 tools/extract_dlc.py                  # build/v130/dlc-<title id>.bin (optional)
 python3 tools/build.py --work ~/AgeOfCalamityRecomp-build     # gen + guest + host
-python3 tools/build.py --work ~/AgeOfCalamityRecomp-build dist --with-romfs   # dist/steamdeck/
+python3 tools/build.py --work ~/AgeOfCalamityRecomp-build dist --with-romfs   # dist/AgeOfCalamityRecomp-SteamDeck/
 ```
 
 - `gen` writes about 600 MB of C (about 3 min) and runs again by itself when `recomp/` or the patch table changes.

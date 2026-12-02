@@ -147,7 +147,7 @@ The shader translator is a vendored, unmodified subset of Ryujinx 1.3.2 in `tool
 ## Steam Deck
 
 Target: Steam Deck (LCD or OLED), SteamOS 3.8 or newer. The Deck compiles nothing: it receives the ready folder
-`dist/steamdeck` built on a PC ([CONTRIBUTING.md](../CONTRIBUTING.md)).
+`dist/AgeOfCalamityRecomp-SteamDeck` built on a PC ([CONTRIBUTING.md](../CONTRIBUTING.md)).
 
 ### Requirements
 

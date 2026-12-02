@@ -138,7 +138,7 @@ To remove everything, delete the install folder; on Windows also run `wsl --unre
 The Deck does not compile anything: it receives the folder built on your PC.
 
 1. The first time, tick **Include the game data** in the Platforms step so the game data (10.9 GiB) goes into the folder.
-2. Copy the whole `dist/steamdeck` folder to the Deck (USB stick, SD card, network share or `scp`).
+2. Copy the whole `dist/AgeOfCalamityRecomp-SteamDeck` folder to the Deck (USB stick, SD card, network share or `scp`).
 3. On the Deck, in **Desktop Mode**, open a terminal in that folder and run `sh install-shortcut.sh` once.
 4. In Steam: *Games*, *Add a Non-Steam Game*, tick **Hyrule Warriors: Age of Calamity** and add it. It is now in your
    library in **Game Mode**.

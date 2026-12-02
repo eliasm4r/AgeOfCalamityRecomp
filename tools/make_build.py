@@ -20,16 +20,16 @@ WSL):
   romfs     build/v130/romfs.bin, base + update merged (tools/merge_romfs.py with hactool), once
   dlc       build/v130/dlc-<title id>.bin, the RomFS of each DLC in the dump (tools/extract_dlc.py), once; the game
             folders get them next to romfs.bin, and a dump without DLCs builds a game without them
-  deck      dist/steamdeck: generate the C, compile and assemble (tools/build.py gen guest dist), in WSL or natively
+  deck      dist/AgeOfCalamityRecomp-SteamDeck: generate the C, compile and assemble (tools/build.py gen guest dist), in WSL or natively
   wingen    the generated C for Windows: copied from WSL when the Deck step made it, else generated here
   winxlate  xlate.exe, the shader translator for Windows (prebuilt/xlate/win-x64 from the release package)
   winbuild  AgeOfCalamityRecomp.exe in MSYS2 UCRT64 (tools/build.py guest host)
-  windist   dist/windows: AgeOfCalamityRecomp.exe, its DLLs, the translator, exefs/, romfs/ (a hard link), romfs-index.bin
+  windist   dist/AgeOfCalamityRecomp: AgeOfCalamityRecomp.exe, its DLLs, the translator, exefs/, romfs/ (a hard link), romfs-index.bin
   prompts   the Xbox and PlayStation button prompts (tools/make_prompts.py): the game's button textures from romfs.bin
             with Xbox or PlayStation buttons drawn over the Switch ones, into each game folder this build made
-  dlss      dist/windows/nvngx_dlss.dll, NVIDIA's DLSS library, downloaded from NVIDIA's DLSS SDK repository when the PC
+  dlss      dist/AgeOfCalamityRecomp/nvngx_dlss.dll, NVIDIA's DLSS library, downloaded from NVIDIA's DLSS SDK repository when the PC
             has an NVIDIA RTX GPU (skipped otherwise; a failed download warns and the game runs without DLAA)
-  shaders   every game shader translated into dist/windows/shader-cache and built into the GPU driver's cache
+  shaders   every game shader translated into dist/AgeOfCalamityRecomp/shader-cache and built into the GPU driver's cache
             (tools/prepare_shaders.py, AgeOfCalamityRecomp.exe --prepare-shaders), so fights do not stutter; skipped
             while shader-prepared.bin is newer than the translator id and of the current version
   send      the Deck folder's changed files to the Steam Deck over SSH (tools/deck/deploy.sh --no-build)
@@ -53,6 +53,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+WIN_DIST, DECK_DIST = ROOT / "dist/AgeOfCalamityRecomp", ROOT / "dist/AgeOfCalamityRecomp-SteamDeck"   # the game folders
 VERSION = (ROOT / "VERSION").read_text().strip() if (ROOT / "VERSION").is_file() else "?"
 BASE_ID, UPDATE_ID = "01002B00111A2000", "01002B00111A2800"
 WIN = os.name == "nt"
@@ -119,6 +120,9 @@ TEXT = {
     "no_win_linux": "the Windows version can only be built on Windows",
     "missing_file": "missing {0}",
     "folder_ok": "folder ready: {0}",
+    "dist_moved": "the game folder {0} is now {1} (saves and settings.ini kept)",
+    "dist_move_failed": "could not rename the game folder {0} to {1} ({2}): close the game and anything open in that "
+                        "folder, then press the button again",
     "left": "about {0} min left",
     "no_xlate": "the Windows shader translator is missing (prebuilt/xlate/win-x64) and there is no .NET to build it",
     "no_bash": "Git Bash is not in C:/Program Files/Git (sending uses its ssh and scp)",
@@ -151,7 +155,7 @@ TEXT = {
                    "the right ones (base v0 and update 1.3.0)",
     "readonly": "this system does not let the build tools be installed (read-only system: SteamOS, Bazzite or "
                  "another Fedora Atomic) and has no distrobox to put them in. Install distrobox, or build on a Windows "
-                 "or Linux PC and copy the dist/steamdeck folder here (README, Steam Deck section)",
+                 "or Linux PC and copy the dist/AgeOfCalamityRecomp-SteamDeck folder here (README, Steam Deck section)",
     "box": "read-only system: the build tools go into a distrobox container, {0} (Arch Linux; the first time it "
             "downloads the image and the tools, a few minutes)",
 }
@@ -458,10 +462,12 @@ def s_check(args) -> None:
         fs = volume_fs(ROOT)
         if fs in ("FAT", "FAT32"):
             raise StepFailed(tr("fat32"))
-        if args.windows and fs == "EXFAT" and not (ROOT / "dist/windows/romfs/romfs.bin").exists():
+        if args.windows and fs == "EXFAT" and not any((d / "romfs/romfs.bin").exists() for d in (WIN_DIST, ROOT / "dist/windows")):
             need += 11   # no hard links there: the game folder gets its own copy of romfs.bin
         if args.windows and not args.check_only and game_open():
             raise StepFailed(tr("game_open"))
+    if not args.check_only:
+        rename_old_dist()
     free = shutil.disk_usage(ROOT).free / 1e9
     out(f"{ROOT}: {free:.0f} GB")
     if free < need:
@@ -479,14 +485,28 @@ def volume_fs(path: Path) -> str:
     return name.value.upper() if ok else ""
 
 
+def rename_old_dist() -> None:
+    """Up to 0.3.11 the game folders were dist/windows and dist/steamdeck: an update renames them (saves, settings.ini,
+    logs and the shader cache live there), unless the new one is already there."""
+    for old, new in ((ROOT / "dist/windows", WIN_DIST), (ROOT / "dist/steamdeck", DECK_DIST)):
+        if old.is_dir() and not new.exists():
+            try:
+                old.rename(new)
+            except OSError as e:
+                raise StepFailed(tr("dist_move_failed", old, new, e))
+            out(tr("dist_moved", old, new))
+
+
 def game_open() -> bool:
-    """Windows refuses to open a running exe for writing, and only this folder's copy counts."""
-    try:
-        open(ROOT / "dist/windows/AgeOfCalamityRecomp.exe", "r+b").close()
-    except PermissionError:
-        return True
-    except OSError:
-        pass
+    """Windows refuses to open a running exe for writing, and only this folder's copy counts (or the one in the folder's
+    name up to 0.3.11)."""
+    for d in (WIN_DIST, ROOT / "dist/windows"):
+        try:
+            open(d / "AgeOfCalamityRecomp.exe", "r+b").close()
+        except PermissionError:
+            return True
+        except OSError:
+            pass
     return False
 
 
@@ -934,7 +954,7 @@ def s_winbuild(args) -> str:
 
 
 def s_windist(args) -> str:
-    src, dist = args.win_work / "host", ROOT / "dist/windows"
+    src, dist = args.win_work / "host", WIN_DIST
     (dist / "exefs").mkdir(parents=True, exist_ok=True)
     (dist / "romfs").mkdir(exist_ok=True)
 
@@ -988,7 +1008,7 @@ def s_windist(args) -> str:
 # ---- Xbox and PlayStation button prompts (tools/make_prompts.py, runtime/prompts.c): made from the player's own romfs.bin, next to
 # romfs-index.bin of each game folder. A failure only warns: the game then shows the Switch prompts.
 def s_prompts(args) -> str:
-    folders = [ROOT / "dist" / d for d, on in (("windows", args.windows), ("steamdeck", args.deck)) if on]
+    folders = [d for d, on in ((WIN_DIST, args.windows), (DECK_DIST, args.deck)) if on]
     folders = [f for f in folders if f.is_dir()]
     if not folders:
         return "skip"
@@ -1028,7 +1048,7 @@ def s_dlss(args) -> str:
     if not any("NVIDIA" in g.upper() and "RTX" in g.upper() for g in gpus):
         out(tr("dlss_no_rtx", ", ".join(gpus) or "?"))
         return "skip"
-    dst = ROOT / "dist/windows" / DLSS_DLL
+    dst = WIN_DIST / DLSS_DLL
     if dst.is_file() and hashlib.sha256(dst.read_bytes()).hexdigest() != DLSS_SHA256:
         out(tr("dlss_kept"))   # the player put another version there on purpose
         return "ok"
@@ -1057,7 +1077,7 @@ def prepared_version(path: Path) -> int:
 
 
 def s_shaders(args) -> str:
-    dist = ROOT / "dist/windows"
+    dist = WIN_DIST
     done, xid = dist / "shader-prepared.bin", dist / "xlate.id"
     if (done.is_file() and xid.is_file() and done.stat().st_mtime >= xid.stat().st_mtime
             and prepared_version(done) >= PREPARED_VERSION):
@@ -1092,8 +1112,8 @@ def main() -> int:
     ap.add_argument("--keys", type=Path, help="key file (default: prod.keys in the game folder)")
     ap.add_argument("--update", action="store_true",
                     help="update an install from the game data its first build extracted (build/v130): no NSPs read")
-    ap.add_argument("--deck", action="store_true", help="Steam Deck / Linux folder (dist/steamdeck)")
-    ap.add_argument("--windows", action="store_true", help="Windows version (dist/windows)")
+    ap.add_argument("--deck", action="store_true", help="Steam Deck / Linux folder (dist/AgeOfCalamityRecomp-SteamDeck)")
+    ap.add_argument("--windows", action="store_true", help="Windows version (dist/AgeOfCalamityRecomp)")
     ap.add_argument("--with-romfs", action="store_true", help="Deck: also put romfs.bin in the folder (first install)")
     ap.add_argument("--send", action="store_true", help="send to the Deck over SSH at the end")
     ap.add_argument("--deck-host", default="", help="user@address of the Deck (required for send)")

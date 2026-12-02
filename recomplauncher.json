@@ -14,24 +14,24 @@
     "timeout": 14400
   },
   "start": {
-    "program": ["dist/windows/AgeOfCalamityRecomp.exe", "dist/steamdeck/AgeOfCalamityRecomp.sh"]
+    "program": ["dist/AgeOfCalamityRecomp/AgeOfCalamityRecomp.exe", "dist/AgeOfCalamityRecomp-SteamDeck/AgeOfCalamityRecomp.sh"]
   },
   "requires": ["start", "files.folder"],
   "config": [
     {
       "id": "main",
       "format": "ini",
-      "file": [{ "path": "{install}/dist/windows/settings.ini" }, { "path": "{install}/dist/steamdeck/settings.ini" }]
+      "file": [{ "path": "{install}/dist/AgeOfCalamityRecomp/settings.ini" }, { "path": "{install}/dist/AgeOfCalamityRecomp-SteamDeck/settings.ini" }]
     }
   ],
   "saves": [
-    "{install}/dist/windows/profile/save",
-    "{install}/dist/windows/settings.ini"
+    "{install}/dist/AgeOfCalamityRecomp/profile/save",
+    "{install}/dist/AgeOfCalamityRecomp/settings.ini"
   ],
   "folders": {
-    "saves": [{ "path": "{install}/dist/windows/profile/save" }, { "path": "{install}/dist/steamdeck/profile/save" }],
-    "backups": [{ "path": "{install}/dist/windows/profile/save-backup" }, { "path": "{install}/dist/steamdeck/profile/save-backup" }],
-    "logs": [{ "path": "{install}/dist/windows/logs" }, { "path": "{install}/dist/steamdeck/logs" }]
+    "saves": [{ "path": "{install}/dist/AgeOfCalamityRecomp/profile/save" }, { "path": "{install}/dist/AgeOfCalamityRecomp-SteamDeck/profile/save" }],
+    "backups": [{ "path": "{install}/dist/AgeOfCalamityRecomp/profile/save-backup" }, { "path": "{install}/dist/AgeOfCalamityRecomp-SteamDeck/profile/save-backup" }],
+    "logs": [{ "path": "{install}/dist/AgeOfCalamityRecomp/logs" }, { "path": "{install}/dist/AgeOfCalamityRecomp-SteamDeck/logs" }]
   },
   "settings": [
     {

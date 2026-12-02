@@ -2,7 +2,7 @@
 """Reads game.log and explains the state recorder reports (runtime/diag.c).
 
 Usage:
-    python tools/diag_view.py                      # dist/windows/logs/game.log
+    python tools/diag_view.py                      # dist/AgeOfCalamityRecomp/logs/game.log
     python tools/diag_view.py <game.log> [--threads] [--rows N]
 
 For each report (no present for ACR_HANG_SECS, a black picture for ACR_BLACK_SECS while the game presents, or F8) it
@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT = ROOT / "dist" / "windows" / "logs" / "game.log"
+DEFAULT = ROOT / "dist" / "AgeOfCalamityRecomp" / "logs" / "game.log"
 
 RE_THREAD = re.compile(
     r"(?:hang|diag):  thread (0x[0-9a-f]+) prio (\d+)( main)?( render)? core (-?\d+)(?: mask (0x[0-9a-f]+|0))? host (\d+) "

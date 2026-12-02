@@ -78,7 +78,10 @@ def built_version():
 
 
 def game_dir(root=None):
-    return (root or ROOT) / "dist" / ("windows" if WIN else "steamdeck")
+    """The game's folder; before an update renames it (tools/make_build.py), the name it had up to 0.3.11."""
+    dist = (root or ROOT) / "dist"
+    new, old = dist / ("AgeOfCalamityRecomp" if WIN else "AgeOfCalamityRecomp-SteamDeck"), dist / ("windows" if WIN else "steamdeck")
+    return old if old.is_dir() and not new.exists() else new
 
 
 def game_ready(root=None):
@@ -857,7 +860,7 @@ class App:
                     self.root.after(1500, self.root.destroy)
                 return
             self.status.set(T["done_deck"])
-            self.main_button.configure(text=T["open_deck"], command=lambda: open_path(ROOT / "dist" / "steamdeck"))
+            self.main_button.configure(text=T["open_deck"], command=lambda: open_path(ROOT / "dist" / "AgeOfCalamityRecomp-SteamDeck"))
             return
         if result == "cancel":
             self.bar.configure(value=0)

@@ -5,7 +5,7 @@
 # ACR_WSL_REPO is the repository path as WSL sees it (needed unless --no-build).
 set -e
 R="$(cd "$(dirname "$0")/../.." && pwd)"
-D="$R/dist/steamdeck"
+D="$R/dist/AgeOfCalamityRecomp-SteamDeck"
 DECK=${ACR_DECK:?set ACR_DECK=user@host}
 G=${ACR_DECK_DIR:-/run/media/mmcblk0p1/steamdeck}   # the folder on the Deck
 SSH="ssh -i $HOME/.ssh/id_ed25519_deck -o BatchMode=yes"
