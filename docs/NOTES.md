@@ -476,7 +476,8 @@ Fixes the boot needed in the inherited runtime: `fsp-srv` as a CMIF domain (the 
   output's aspect. The UI keeps its 1920x1080 layout centred in the height (1920 x 1920/aspect): the 2D projection's y
   scale and offset (kv = 1080 over that height), quads from y 0 to 1080 and centred panes 1080 high (the scene
   picture, the pause and loading backgrounds) reach the top and the bottom, the UI's ortho cameras take that height,
-  and the markers over units divide their projected y by kv. Movies and facility pictures keep 16:9, with the
+  and the markers over units divide their projected y by kv. The pieces against the top or the bottom (at least 420 from the centre in y, under the
+  same parents as the side pieces: the camp map's frame, the HUD's rows) move out by the vertical margin. Movies and facility pictures keep 16:9, with the
   present's blurred fill above and below. Without the aspect patches such an output draws 16:9 with bars, as before.
 - Checked 2026-11-26 at 2560x1080, 3440x1440 and 3840x1080 (battle HUD, minimap, dialogue boxes, pause menu and its
   markers, mission select menu, cutscene subtitles, title screen, loading screens) and 1920x1200.

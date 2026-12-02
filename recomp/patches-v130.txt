@@ -184,16 +184,19 @@ site aspect main 18fdde8 1e3b1b9b @page:x8 bd418d04 bd41bd05 5e24e766 2ea61cbb 1
 # and its margin is decided again from where it is now; only one with a value at pane+0x108 (a unit's name or gauge):
 # the camp map's area names move so too, and that full build gave the far ones the margin. x8 is free there.
 site aspect main 18ce758 f9406a69 f9406a69 b9410a68 531f7908 350007e8   # + cbnz (pane+0x108 but its sign) 0x18ce854
+# On an output narrower than 16:9 (16:10, issue #31) the same pieces at least page +452 (420) from the centre in y
+# move out by the vertical margin (page +432) above or below: the camp map's frame, the HUD's top and bottom rows.
+# Their y origin goes to v3's second lane through v7 (free there); s6 itself stays as it was.
 # The pane named at page +324 (the item pick-up window's Null_pos, x 550; issue #7) moves from page +328 (540) on.
-site aspect main 18ce9ac 6e0c04c3 @page:x8 f940766a bd403150 bd40c265 bd414507 7ee78ca5 bd410107 bd414911 2ea51e27 1e20c205 7e27e4a5 bd410a71 5ea0da31 0e311ca5 f940712a bd403151 5ea0da31 0e251e31 1e26022a bd40c125 4e0404a5 3dc04507 6ea58ce7 3dc04911 6ea58e31 4eb11ce7 3dc04d11 6ea58e31 4eb11ce7 6eb0a8e7 1e270151 0e271e31 bd40d907 0f046405 2ea51e07 0e311ce7 1e272863 6e0c04c3   # ins v3.s[1],v6.s[0] -> x origin + the margin, outwards, for a piece far from the centre
+site aspect main 18ce9ac 6e0c04c3 @page:x8 f940766a bd403150 bd40c265 bd414507 7ee78ca5 bd410107 bd414911 2ea51e27 1e20c205 7e27e4a5 bd410a71 5ea0da31 0e311ca5 f940712a bd403151 5ea0da31 0e251e31 1e26022a bd40c125 4e0404a5 3dc04507 6ea58ce7 3dc04911 6ea58e31 4eb11ce7 3dc04d11 6ea58e31 4eb11ce7 6eb0a8e7 1e270151 0e271e31 bd40d907 0f046405 2ea51e07 0e311ce7 1e272863 f940766a bd403550 1e20c205 bd41c507 7e27e4a5 bd410a71 5ea0da31 0e311ca5 f940712a bd403551 5ea0da31 0e311ca5 bd40c131 4e040631 3dc04507 6eb18ce7 3dc04910 6eb18e10 4eb01ce7 3dc04d10 6eb18e10 4eb01ce7 6eb0a8e7 0e271ca5 f940766a bd403550 bd41b107 0f046411 2eb11e07 0e251ce7 1e2728c7 6e0c04e3   # ins v3.s[1],v6.s -> + the vertical margin (16:10)[0] -> x origin + the margin, outwards, for a piece far from the centre
 # A layout's top pane (no parent: the hearts' row at x -890) gets the same: its world matrix is its local one times
 # the identity (main+0x18ce8dc), whose last row (v3) takes the margin as x; not the one named at page +320 (the
 # Allies menu's character pills, whose first, Link's, is that far out too and must stay with the others) nor the one
 # named at page +332 (Null_0000, the root of a name and gauge over a unit: the marker update sets its x, and the
 # margin pushed the markers away from their units, issue #7) nor the one at page +336 (Null_worldmap_size at x 627:
 # moved, the camp map was drawn in the right part of the screen only). x8, x9 (both loaded right after), v4, v5, v16 and v17
-# are free there.
-site aspect main 18ce8dc f84f4268 @page:x8 f9407669 bd403130 1e20c205 bd410111 7e31e4a5 bd410a71 5ea0da31 0e311ca5 bd40c271 bd414104 2eb18c84 0e641ca5 bd414d04 2eb18c84 0e641ca5 bd415104 2eb18c84 0e641ca5 bd40d911 0f046404 2ea41e11 0e251e31 6e040623 f84f4268   # ldur x8,[x19,#0xf4] -> the margin, outwards, for a top pane far from the centre
+# are free there. Its y (16:10) the same way, from page +452 and +432, as v3's second lane.
+site aspect main 18ce8dc f84f4268 @page:x8 f9407669 bd403130 1e20c205 bd410111 7e31e4a5 bd410a71 5ea0da31 0e311ca5 bd40c271 bd414104 2eb18c84 0e641ca5 bd414d04 2eb18c84 0e641ca5 bd415104 2eb18c84 0e641ca5 bd40d911 0f046404 2ea41e11 0e251e31 6e040623 f9407669 bd403530 1e20c205 bd41c511 7e31e4a5 bd410a71 5ea0da31 0e311ca5 bd40c271 bd414104 2eb18c84 0e641ca5 bd414d04 2eb18c84 0e641ca5 bd415104 2eb18c84 0e641ca5 bd41b111 0f046404 2ea41e11 0e251e31 6e0c0623 f84f4268   # ldur x8,[x19,#0xf4] -> the margin, outwards, for a top pane far from the centre
 # Markers over units (an enemy's name and gauge, an ally's name; issue #7) sat at half their distance from the centre
 # at 32:9. The marker update (main+0xd80ed0) places a point at the viewport's x + w/2 + w/2 * its projected x, the
 # viewport 1920 wide: with the wide projection the screen's edges came to the 16:9 area's. The projected x is now

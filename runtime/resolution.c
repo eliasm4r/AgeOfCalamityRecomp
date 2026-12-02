@@ -269,6 +269,10 @@ void res_init(void) {
         float tall[14] = {lw < BASE_W ? aspect * 9.0f / 16.0f : 1.0f, (float)BASE_H, k, -k, kv, kv, 1.0f, -1.0f, 1.0f, 1.0f,
                           vm, (float)BASE_H, 2 * vm / BASE_H, lh};
         memcpy(page + 392, tall, sizeof tall);
+        // +452: how far from the centre in y a UI piece is against the top or the bottom, which moves it out by the
+        // vertical margin (+432; set aspect main+0x18ce9ac, 16:10)
+        const float top_bottom = 420.0f;   // the camp map's area name (410) and Play together (402) stay
+        memcpy(page + 452, &top_bottom, sizeof top_bottom);
         if (lw < BASE_W) lw = BASE_W;
         float screen[8] = {(float)lw, (float)BASE_H, 1.0f / lw, 1.0f / BASE_H, (float)lw, (float)BASE_H, 0, 0};
         memcpy(page + 160, screen, sizeof screen);
