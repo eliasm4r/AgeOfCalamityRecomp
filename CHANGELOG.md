@@ -10,6 +10,11 @@
   the game's data alike. Where two mods patch the same code, the one higher in F1 > Mods runs. A write into the
   game's constants is refused only where the lifted code took them in (jump tables); the Mods tab says so.
 
+### Changed
+- **The game folders carry the game's name**: `dist/AgeOfCalamityRecomp` (was `dist/windows`) and
+  `dist/AgeOfCalamityRecomp-SteamDeck` (was `dist/steamdeck`). An Update renames the old folder, saves and settings
+  included; shortcuts made by the setup point to the new one after an Update from the setup window.
+
 ### Fixed
 - **Mods in the Atmosphere layout** (`atmosphere/contents/01002B00111A2000/...`) were not found.
 - **Cheats with nested conditions** ran the code of a failed outer condition.
