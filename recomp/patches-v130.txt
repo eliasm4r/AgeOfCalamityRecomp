@@ -464,6 +464,17 @@ site vsync main fa1e64 54000101 34000111   # b.ne -> cbz w17: not crossed
 site vsync main fa1fcc 1e212000 @page:x17 b9401670 52000210 5ac01210 53057e10 8b304a30 bd400a1f 1e3f381f 7ebfe43f 7e21e41e 0e3e1fff 1e2603f1 1e212000   # w17 = t - step < key <= t
 site vsync main fa1fd0 54000221 34000231   # b.ne -> cbz w17: not crossed
 site vsync main fa2970 bd46e100 bd46e100 @page:x8 8b294908 bd000900   # ldr s0,[x8,#0x6e0] ; the step added to t, to page +8 + 4 * kind
+# The mission scripts' timers (issue #35): a script manager has 16 frame counters at +0x12c390, and one only counts
+# while its word at +0x12c3d0 (+0x40 further) is not 0. The script opcodes that start one (main+0x6e7c94, 0x6f3af8)
+# and the manager's resets (0x6d6968, 0x7644e0, 0x878644) store the integer vsyncs there, 1 or 2 on the Switch. Above
+# 60 fps they are 0 at about half the updates: a timer started then never counted, and what the script waited for
+# never came (the first mission's Fire Wizzrobe, its bomb tutorial and the moblins at 144 fps; fine at 60). The
+# value stored is now at least 1: w = (w - 1) + ((w - 1) >> 31) + 1, flag-free; 1 and 2 are unchanged.
+site vsync main 6d6968 b9415508 b9415508 51000508 0b487d08 11000508   # ldr w8,[x8,#0x154] ; at least 1
+site vsync main 6e7c94 b941554a b941554a 5100054a 0b4a7d4a 1100054a   # ldr w10,[x10,#0x154] ; at least 1
+site vsync main 6f3af8 b941554a b941554a 5100054a 0b4a7d4a 1100054a   # ldr w10,[x10,#0x154] ; at least 1
+site vsync main 7644e0 b9415508 b9415508 51000508 0b487d08 11000508   # ldr w8,[x8,#0x154] ; at least 1
+site vsync main 878644 b9415528 b9415528 51000508 0b487d08 11000508   # ldr w8,[x9,#0x154] ; at least 1
 # A rune's timer (main+0x144c98) reads the integer vsyncs twice. Above 60 fps they go 1, 0, 1, 0, written at each present
 # by another thread: the first read saw 1 and passed the "step > 0" test, the second saw 0, and the loop at main+0x144d54
 # then added a step of 0 forever (a frozen game with Stasis). s9 already holds the first read times the rate.
