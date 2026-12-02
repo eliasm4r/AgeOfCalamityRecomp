@@ -443,21 +443,24 @@ site vsync main fa5da4 7e21d821 7f30e421   # ucvtf -> fixed point 16.16
 # The camera timelines (main+0xf9d000..0xfa2100) fire their events when the timer at +0x268 EQUALS a key (fcmp ; b.ne). It
 # steps by whole vsyncs at 30 and 60 fps, so it lands on every key; by a fraction above 60 it stepped over them, and the
 # title's Continue and the take-off at the start of a mission never ended (issue #10). Each compare is now a crossing
-# test, t - step < key <= t, with the step last added to the timer (main+0xfa2970 keeps it at page +8). x17, s30 and s31 are
-# free at these sites (no read of either before their next write).
-site vsync main f9e350 1e212000 @page:x17 bd400a3f 1e3f381f 7ebfe43f 7e21e41e 0e3e1fff 1e2603f1 1e212000   # w17 = t - step < key <= t
+# test, t - step < key <= t, with the step added to that timer: there are two steps, by the timeline's kind ([this+0x14]
+# == 1 or not, main+0xfa2970 keeps them at page +8 and +12). One step for all, the last added to any timer, was 0 or
+# another kind's when timelines ran together: the key was missed, and a mission's start or end waited forever above
+# 60 fps (the take-off at a mission's start not shown, endless loads, 2026-12-02). x16, x17, s30 and s31 are free at
+# these sites (no read of either before their next write); x19 is the timeline.
+site vsync main f9e350 1e212000 @page:x17 b9401670 52000210 5ac01210 53057e10 8b304a30 bd400a1f 1e3f381f 7ebfe43f 7e21e41e 0e3e1fff 1e2603f1 1e212000   # w17 = t - step < key <= t
 site vsync main f9e354 54000201 34000211   # b.ne -> cbz w17: not crossed
-site vsync main f9eb60 1e212000 @page:x17 bd400a3f 1e3f381f 7ebfe43f 7e21e41e 0e3e1fff 1e2603f1 1e212000   # w17 = t - step < key <= t
+site vsync main f9eb60 1e212000 @page:x17 b9401670 52000210 5ac01210 53057e10 8b304a30 bd400a1f 1e3f381f 7ebfe43f 7e21e41e 0e3e1fff 1e2603f1 1e212000   # w17 = t - step < key <= t
 site vsync main f9eb64 540003a1 340003b1   # b.ne -> cbz w17: not crossed
-site vsync main f9f790 1e212000 @page:x17 bd400a3f 1e3f381f 7ebfe43f 7e21e41e 0e3e1fff 1e2603f1 1e212000   # w17 = t - step < key <= t
+site vsync main f9f790 1e212000 @page:x17 b9401670 52000210 5ac01210 53057e10 8b304a30 bd400a1f 1e3f381f 7ebfe43f 7e21e41e 0e3e1fff 1e2603f1 1e212000   # w17 = t - step < key <= t
 site vsync main f9f794 54000361 34000371   # b.ne -> cbz w17: not crossed
-site vsync main fa00e4 1e212000 @page:x17 bd400a3f 1e3f381f 7ebfe43f 7e21e41e 0e3e1fff 1e2603f1 1e212000   # w17 = t - step < key <= t
+site vsync main fa00e4 1e212000 @page:x17 b9401670 52000210 5ac01210 53057e10 8b304a30 bd400a1f 1e3f381f 7ebfe43f 7e21e41e 0e3e1fff 1e2603f1 1e212000   # w17 = t - step < key <= t
 site vsync main fa00e8 54000201 34000211   # b.ne -> cbz w17: not crossed
-site vsync main fa1e60 1e2a2060 @page:x17 bd400a3f 1e3f387f 7ebfe55f 7e2ae47e 0e3e1fff 1e2603f1 1e2a2060   # w17 = t - step < key <= t
+site vsync main fa1e60 1e2a2060 @page:x17 b9401670 52000210 5ac01210 53057e10 8b304a30 bd400a1f 1e3f387f 7ebfe55f 7e2ae47e 0e3e1fff 1e2603f1 1e2a2060   # w17 = t - step < key <= t
 site vsync main fa1e64 54000101 34000111   # b.ne -> cbz w17: not crossed
-site vsync main fa1fcc 1e212000 @page:x17 bd400a3f 1e3f381f 7ebfe43f 7e21e41e 0e3e1fff 1e2603f1 1e212000   # w17 = t - step < key <= t
+site vsync main fa1fcc 1e212000 @page:x17 b9401670 52000210 5ac01210 53057e10 8b304a30 bd400a1f 1e3f381f 7ebfe43f 7e21e41e 0e3e1fff 1e2603f1 1e212000   # w17 = t - step < key <= t
 site vsync main fa1fd0 54000221 34000231   # b.ne -> cbz w17: not crossed
-site vsync main fa2970 bd46e100 bd46e100 @page:x8 bd000900   # ldr s0,[x8,#0x6e0] ; the step added to t, to page +8
+site vsync main fa2970 bd46e100 bd46e100 @page:x8 8b294908 bd000900   # ldr s0,[x8,#0x6e0] ; the step added to t, to page +8 + 4 * kind
 # A rune's timer (main+0x144c98) reads the integer vsyncs twice. Above 60 fps they go 1, 0, 1, 0, written at each present
 # by another thread: the first read saw 1 and passed the "step > 0" test, the second saw 0, and the loop at main+0x144d54
 # then added a step of 0 forever (a frozen game with Stasis). s9 already holds the first read times the rate.
