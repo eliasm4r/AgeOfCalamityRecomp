@@ -894,7 +894,7 @@ def write_rebuild(dist: Path) -> None:
 def mods_dir(args) -> Path:
     """The mods folder whose code cheats the generated C gets: one C serves both versions, so the Windows one when
     both are built (a Deck's own mods/ is not on this PC)."""
-    return ROOT / "dist" / ("windows" if args.windows else "steamdeck") / "mods"
+    return (WIN_DIST if args.windows else DECK_DIST) / "mods"
 
 
 def s_deck(args) -> str:
@@ -906,7 +906,7 @@ def s_deck(args) -> str:
     else:
         run([tool_python(), "-u", ROOT / "tools/build.py", "--work", Path.home() / "AgeOfCalamityRecomp-build",
              "--mods", mods_dir(args), "gen", "guest", "dist"] + (["--with-romfs"] if args.with_romfs else []), cwd=str(ROOT))
-        write_rebuild(ROOT / "dist" / "steamdeck")   # built on this Linux PC: it can build again (a Deck cannot)
+        write_rebuild(DECK_DIST)   # built on this Linux PC: it can build again (a Deck cannot)
     return "ok"
 
 
