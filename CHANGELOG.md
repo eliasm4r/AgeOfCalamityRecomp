@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.3.11
+
+### Changed
+- **Ultrawide facility pictures and movies** (#7): the facilities' background pictures (training ground, blacksmith,
+  laboratory...) keep their 16:9 shape instead of being stretched, and they and the movies get a blurred, darker copy
+  of themselves on the sides instead of black bars.
+- **No logo jingle at launch**: the screen stays black for a moment and the title screen comes.
+
+### Fixed
+- **Ultrawide names and gauges over units** (#7): at 21:9 and 32:9 a unit's name and gauges moved by half the screen
+  to one side once it had been far from the centre, and the target dot of a far enemy kept to the 16:9 width; they now
+  stay over their unit.
+- **Ultrawide item pick-up notifications** (#7) sit in their corner of the screen.
+- **F9 made Link fidget and the game run at 30 fps** (a debug key left in): removed, F9 is free for screen recording.
+
+### Known issues
+- **Ultrawide camp map**: the area names near the sides of the screen stop at the 16:9 edges.
+
 ## 0.3.10
 
 ### Changed
