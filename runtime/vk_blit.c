@@ -137,7 +137,9 @@ static void barrier(VkCommandBuffer cb, VkImage img, VkImageLayout from, VkImage
 static int side_fill(void) {
     static int hold;
     uint8_t *pg = rt_patch_page();
-    if (pg && plat_xchg32((volatile int32_t *)(pg + 384), 0)) hold = 4;
+    int32_t v = pg ? plat_xchg32((volatile int32_t *)(pg + 384), 0) : 0;
+    if (v & 4) hold = 0;   // the camp map, over a facility's picture
+    else if (v) hold = 4;
     else if (hold) hold--;
     return hold > 0;
 }
