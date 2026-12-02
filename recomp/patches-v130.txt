@@ -145,6 +145,10 @@ site aspect main 18f1fa8 f9400268 @page:x17 d100910c d280006d 9acd098c 8b0c030d 
 # width at +0x1430): such a rectangle, centred and of that share within 1/64 (the rectangle is in whole texels: 357
 # of 480 at 3440x1440), becomes the whole target, else the blur's sides were streaks.
 site aspect main 18fe60c 394263e9 @page:x10 bd40dd55 bd40e556 1e361ab6 1e223875 1e201ab5 1e363ab5 1e281018 1e380b18 7eb5ef15 1e232857 1e203af7 1e201018 7eb7ef17 0e351ef7 0e771c42 2eb71c03 394263e9
+# Its height likewise on a 16:10 output (issue #31): a rectangle 1080/lh of the target's height (page +396 over +444)
+# and centred becomes the whole height (y0 in s4, y1 in s16 once converted, the height in s1). x17 and s21-s24 are
+# free there.
+site aspect main 18fe640 5e21da10 5e21da10 @page:x17 bd418e35 bd41be36 1e361ab6 1e243a15 1e211ab5 1e363ab5 1e281018 1e380b18 7eb5ef15 1e302897 1e213af7 1e201018 7eb7ef17 0e351ef7 0e771c84 2eb71c30   # scvtf s16,s16 ; the same test on y
 # Cameras built with 16/9 (main+0x189ea34, main+0x189eaa4 its ortho path) take the output's aspect (page +192 holds
 # 16/9 to compare, +136 the aspect).
 site aspect main 189ea34 bd414e68 bd414e68 @page:x17 bd40c230 bd408a31 5e30e512 2eb21e28   # ldr s8,[x19,#0x14c] -> the output's aspect when it is 16/9
