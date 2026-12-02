@@ -471,8 +471,13 @@ Fixes the boot needed in the inherited runtime: `fsp-srv` as a CMIF domain (the 
 - The pause background's blur clamps its samples to a centred 1920/width rectangle of its target (ints at
   `obj+0x1420`, `main+0x18fe60c`); that rectangle becomes the whole target. Its test allows 1/64, as the rectangle
   is in whole texels (357 of 480 at 3440x1440).
-- Outputs narrower than 16:9 (16:10) draw 16:9 at their width with bars, as on the Steam Deck: the 1920-wide UI lost
-  its sides at 1920x1200.
+- Outputs narrower than 16:9 (16:10, issue #31) keep the 16:9 view's width and see more above and below (Vert+): the
+  perspective camera's 1/tan(fov/2) (`main+0x189ead8`) is multiplied by the aspect over 16/9 when the camera took the
+  output's aspect. The UI keeps its 1920x1080 layout centred in the height (1920 x 1920/aspect): the 2D projection's y
+  scale and offset (kv = 1080 over that height), quads from y 0 to 1080 and centred panes 1080 high (the scene
+  picture, the pause and loading backgrounds) reach the top and the bottom, the UI's ortho cameras take that height,
+  and the markers over units divide their projected y by kv. Movies and facility pictures keep 16:9, with the
+  present's blurred fill above and below. Without the aspect patches such an output draws 16:9 with bars, as before.
 - Checked 2026-11-26 at 2560x1080, 3440x1440 and 3840x1080 (battle HUD, minimap, dialogue boxes, pause menu and its
   markers, mission select menu, cutscene subtitles, title screen, loading screens) and 1920x1200.
 

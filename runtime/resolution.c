@@ -79,10 +79,10 @@ static void decide(void) {
         rt_log("resolution: ACR_OUTPUT_RES=%s is not <width>x<height> in 960x540..5120x2160 with at most the pixels of "
                "3840x2160; 1920x1080", o);
     }
-    // An output narrower than 16:9 (16:10: 1920x1200, 2560x1600) draws 16:9 at its width, and the window puts bars above
-    // and below it, as on the Steam Deck: the game's UI is 1920 wide, and on such a shape its sides were cut off and the
-    // 3D view lost its sides (seen at 1920x1200, 2026-11-26). Wider outputs widen the view (set aspect, res_init).
-    if (R.ow * 9 < R.oh * 16) {
+    // An output narrower than 16:9 (16:10: 1920x1200, 2560x1600) gets a taller 3D view and the 1920x1080 UI centred in
+    // its height (set aspect, res_init; issue #31). Without the aspect patches it draws 16:9 at its width, and the window
+    // puts bars above and below it: the UI's sides were cut off and the view lost its sides (1920x1200, 2026-11-26).
+    if (R.ow * 9 < R.oh * 16 && rt_patch_set("aspect") < 0) {
         unsigned h = (R.ow * 9 / 16) & ~1u;
         rt_log("resolution: %ux%u is narrower than 16:9; the game draws %ux%u in it", R.ow, R.oh, R.ow, h);
         R.oh = h;
@@ -260,10 +260,20 @@ void res_init(void) {
         // backgrounds under Null_bg (issue #7; the fourth slot repeats the first)
         const uint32_t kept[4] = {0xa0459775, 0xe74fa21b, 0x9608b116, 0xa0459775};
         memcpy(page + 368, kept, sizeof kept);
+        // A narrower output (16:10) keeps the 1920 width and the UI's 1080 centred in lh: +392 r (the aspect over 16/9,
+        // the cameras' Vert+), +396 1080, +400 {k, -k, kv, kv} and +416 {1, -1, 1, 1} (the 2D projection on and off the
+        // output's targets), +432 the vertical margin and 1080, +440 twice the margin over 1080 (full-height quads),
+        // +444 lh (the UI's ortho cameras and the panes 1080 high). All of them leave a wider output as it was.
+        float lh = lw < BASE_W ? BASE_W / aspect : (float)BASE_H;
+        float kv = BASE_H / lh, vm = (lh - BASE_H) / 2.0f;
+        float tall[14] = {lw < BASE_W ? aspect * 9.0f / 16.0f : 1.0f, (float)BASE_H, k, -k, kv, kv, 1.0f, -1.0f, 1.0f, 1.0f,
+                          vm, (float)BASE_H, 2 * vm / BASE_H, lh};
+        memcpy(page + 392, tall, sizeof tall);
+        if (lw < BASE_W) lw = BASE_W;
         float screen[8] = {(float)lw, (float)BASE_H, 1.0f / lw, 1.0f / BASE_H, (float)lw, (float)BASE_H, 0, 0};
         memcpy(page + 160, screen, sizeof screen);
         rt_patch_switch(aspect_set, 1);
-        rt_log("resolution: 3D aspect ratio %.3f (the output's), the 1920x1080 UI centred in %ux%u", aspect, lw, BASE_H);
+        rt_log("resolution: 3D aspect ratio %.3f (the output's), the 1920x1080 UI centred in %ux%.0f", aspect, lw, lh);
     }
     // The held picture covers a target larger than the output (recomp/patches-v130.txt, set hold; ACR_PATCH_HOLD=0
     // turns it off)

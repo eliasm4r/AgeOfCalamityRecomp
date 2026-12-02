@@ -101,14 +101,23 @@ site aspect main 89cb8c 72a7fc68 d503201f            # movk w8,#0x3fe3,lsl #16 -
 # 2*margin/1920, max(width, 1920)}, k = 1920 over the layout's width (the output's shape at 1080 units high) and the
 # margin half the rest. A layout of the output's shape (the panes anchored to its edges) put the HUD at the screen's
 # far sides and broke the pause menu's markers, which the game places in 1920x1080 (2026-11-25).
-# The 2D projection: its x scale and offset come from page +200 on a target of the output's size, +208 elsewhere.
-site aspect main 17def90 d2b7f00a @page:x10 fd406554 fd406955 7ef18e16 2e751e96 1e360800 0e0c3eca   # 2D projection: x scale and offset from the page
-site aspect main 17df800 d2b7f00a @page:x10 fd406554 fd406955 7ef18e16 2e751e96 1e360800 0e0c3eca   # 2D projection: x scale and offset from the page
-site aspect main 17e1074 d2b7f00a @page:x10 fd406554 fd406955 7ef18e16 2e751e96 1e360800 0e0c3eca   # 2D projection: x scale and offset from the page
-site aspect main 17e1e90 d2b7f00a @page:x10 fd406554 fd406955 7ef18e16 2e751e96 1e360800 0e0c3eca   # 2D projection: x scale and offset from the page
-site aspect main 17dfeec d2b7f00a @page:x10 fd406554 fd406955 7ef18e16 2e751e96 1e360800 0e0c3eca   # 2D projection: x scale and offset from the page
-# Quads drawn from x 0 to 1920 (the layout's full width) reach the output's edges: x' = x * width/1920 - margin.
-site aspect main 17e16c0 fc1c0fe8 @page:x17 fd406e30 bd40e231 2d405434 2d415c36 5ea0da92 5e0c0613 5e33e6d3 0e331e52 0e321e10 0e321e31 1f115294 1e303a94 1f115ad6 1e303ad6 2d005434 2d015c36 2d425434 2d435c36 1f115294 1e303a94 1f115ad6 1e303ad6 2d025434 2d035c36 fc1c0fe8
+# The 2D projection: its scales and offsets come from page +400 {k, -k, kv, kv} on a target of the output's size, +416
+# {1, -1, 1, 1} elsewhere; kv (1080 over the layout's height) centres the 1920x1080 UI in the height of an output
+# narrower than 16:9 (16:10, issue #31), 1 on a wider one. x10 is then the pair of offsets: the movk after it is gone.
+site aspect main 17def90 d2b7f00a @page:x10 3dc06554 3dc06955 7ef18e16 4e0806d6 6e751e96 1e360800 5f969821 4e965ad6 9e6602ca   # 2D projection: x and y scale and offset from the page
+site aspect main 17def94 f2e7f00a d503201f   # movk x10,#0x3f80,lsl #48 -> nop (the y offset is set above)
+site aspect main 17df800 d2b7f00a @page:x10 3dc06554 3dc06955 7ef18e16 4e0806d6 6e751e96 1e360800 5f969821 4e965ad6 9e6602ca   # 2D projection: x and y scale and offset from the page
+site aspect main 17df804 f2e7f00a d503201f   # movk x10,#0x3f80,lsl #48 -> nop (the y offset is set above)
+site aspect main 17e1074 d2b7f00a @page:x10 3dc06554 3dc06955 7ef18e16 4e0806d6 6e751e96 1e360800 5f969821 4e965ad6 9e6602ca   # 2D projection: x and y scale and offset from the page
+site aspect main 17e1078 f2e7f00a d503201f   # movk x10,#0x3f80,lsl #48 -> nop (the y offset is set above)
+site aspect main 17e1e90 d2b7f00a @page:x10 3dc06554 3dc06955 7ef18e16 4e0806d6 6e751e96 1e360800 5f969821 4e965ad6 9e6602ca   # 2D projection: x and y scale and offset from the page
+site aspect main 17e1e94 f2e7f00a d503201f   # movk x10,#0x3f80,lsl #48 -> nop (the y offset is set above)
+site aspect main 17dfeec d2b7f00a @page:x10 3dc06554 3dc06955 7ef18e16 4e0806d6 6e751e96 1e360800 5f969821 4e965ad6 9e6602ca   # 2D projection: x and y scale and offset from the page
+site aspect main 17dfef0 f2e7f00a d503201f   # movk x10,#0x3f80,lsl #48 -> nop (the y offset is set above)
+# Quads drawn from x 0 to 1920 (the layout's full width) reach the output's edges: x' = x * width/1920 - margin; on a
+# 16:10 output those from y 0 to 1080 (the first vertex at 0, the third at 1080) reach the top and the bottom the same
+# way (page +432 the vertical margin and 1080, +440 twice the margin over 1080; zeros on a wider output).
+site aspect main 17e16c0 fc1c0fe8 @page:x17 fd406e30 bd40e231 2d405434 2d415c36 5ea0da92 5e0c0613 5e33e6d3 0e331e52 0e321e10 0e321e31 1f115294 1e303a94 1f115ad6 1e303ad6 2d005434 2d015c36 2d425434 2d435c36 1f115294 1e303a94 1f115ad6 1e303ad6 2d025434 2d035c36 fd40da30 bd41ba31 bd400434 bd401436 5ea0da92 5e0c0613 5e33e6d3 0e331e52 0e321e10 0e321e31 bd400434 1f115294 1e303a94 bd000434 bd400c34 1f115294 1e303a94 bd000c34 bd401434 1f115294 1e303a94 bd001434 bd401c34 1f115294 1e303a94 bd001c34 fc1c0fe8
 # The UI's ortho cameras (main+0x18ac480, and the same builder inlined for the pause menu, main+0x18fdde4) take the
 # output's width where they took 1920.
 site aspect main 18ac480 1e2518c5 @page:x17 bd40de30 bd40e631 5e30e4b2 2eb21e25 1e2518c5   # fmov s5,s6 -> width 1920 -> max(width, 1920)
@@ -129,7 +138,9 @@ site aspect main 18fdde4 1e3a1b9a @page:x8 bd40dd04 bd40e505 5e24e746 2ea61cba 1
 # kept pane sets 1 in page +384 for the present, which fills the sides around it (vk_blit.c); a pane
 # with Null_worldmap_size (page +336: the camp map, over a facility's picture) among its 8 nearest ancestors sets 4
 # there: no fill. A missing ancestor reads as page +512 (zeros).
-site aspect main 18f1fa8 f9400268 @page:x17 d100910c d280006d 9acd098c 8b0c030d 8b0c01ae 8b0c01cf bd40de34 bd40e635 1e341ab5 bd400310 bd4001b1 1e312a12 1e303a33 5e34e673 5ea0da52 0e331e52 f9404fe9 10efce8b cb0b0129 dac01129 d346fd29 cb0903e9 f94043eb 8a09016b 8a290230 aa10016b f940056b 8a09016b aa10016b bd40d57e 9e67017c 9108022c 9e67019d f940696b 8a09016b dac0116c d346fd8c cb0c03ec 9e6603b0 8a0c0210 aa10016b b940c16c b9415230 4a10018c 5ac0118c 53057d8c 531e758c b9418230 2a0c0210 b9018230 f940696b 8a09016b dac0116c d346fd8c cb0c03ec 9e6603b0 8a0c0210 aa10016b b940c16c b9415230 4a10018c 5ac0118c 53057d8c 531e758c b9418230 2a0c0210 b9018230 f940696b 8a09016b dac0116c d346fd8c cb0c03ec 9e6603b0 8a0c0210 aa10016b b940c16c b9415230 4a10018c 5ac0118c 53057d8c 531e758c b9418230 2a0c0210 b9018230 f940696b 8a09016b dac0116c d346fd8c cb0c03ec 9e6603b0 8a0c0210 aa10016b b940c16c b9415230 4a10018c 5ac0118c 53057d8c 531e758c b9418230 2a0c0210 b9018230 f940696b 8a09016b dac0116c d346fd8c cb0c03ec 9e6603b0 8a0c0210 aa10016b b940c16c b9415230 4a10018c 5ac0118c 53057d8c 531e758c b9418230 2a0c0210 b9018230 f940696b 8a09016b dac0116c d346fd8c cb0c03ec 9e6603b0 8a0c0210 aa10016b b940c16c b9415230 4a10018c 5ac0118c 53057d8c 531e758c b9418230 2a0c0210 b9018230 f940696b 8a09016b dac0116c d346fd8c cb0c03ec 9e6603b0 8a0c0210 aa10016b b940c16c b9415230 4a10018c 5ac0118c 53057d8c 531e758c b9418230 2a0c0210 b9018230 f940696b 8a09016b dac0116c d346fd8c cb0c03ec 9e6603b0 8a0c0210 aa10016b b940c16c b9415230 4a10018c 5ac0118c 53057d8c 531e758c b9418230 2a0c0210 b9018230 9e66038b b940c16b 4e040d7c 3dc05e3d 6ebc8fbd 6eb0abbd 52871530 72acd810 4b10016b 5ac0116b 53057d6b 1e2603cc 5ac0118c 53057d8c 0a0c016b 1e2603ac 1200018c 2a0c016b 0a09016b b941822c 2a0b018c b901822c 4b0b03eb 1e27017b bd400f13 bd400db1 1e333a33 1e281018 1e380b18 1e380b18 1e2e1011 1e351a31 1e313a73 7eb3ef13 0e7b1e52 1e2e1016 2eb21eb6 1e2e1017 2eb31ed7 bd400f10 bd400db1 1e312a19 1e2c101a 1e3a0b39 bd400310 1e360a10 bd000310 bd400f10 1e393a10 1f176610 bd000f10 bd4001b0 1e360a10 bd0001b0 bd400db0 1e393a10 1f176610 bd000db0 bd4001d0 1e360a10 bd0001d0 bd400dd0 1e393a10 1f176610 bd000dd0 bd4001f0 1e360a10 bd0001f0 bd400df0 1e393a10 1f176610 bd000df0 f9400268
+# On a 16:10 output (issue #31) a pane 1080 high and centred grows to the layout's height (page +444 over +396) the same
+# way, its v spread only when it is that crop of its picture; kept panes keep their height.
+site aspect main 18f1fa8 f9400268 @page:x17 d100910c d280006d 9acd098c 8b0c030d 8b0c01ae 8b0c01cf bd40de34 bd40e635 1e341ab5 bd400310 bd4001b1 1e312a12 1e303a33 5e34e673 5ea0da52 0e331e52 f9404fe9 10efce8b cb0b0129 dac01129 d346fd29 cb0903e9 f94043eb 8a09016b 8a290230 aa10016b f940056b 8a09016b aa10016b bd40d57e 9e67017c 9108022c 9e67019d f940696b 8a09016b dac0116c d346fd8c cb0c03ec 9e6603b0 8a0c0210 aa10016b b940c16c b9415230 4a10018c 5ac0118c 53057d8c 531e758c b9418230 2a0c0210 b9018230 f940696b 8a09016b dac0116c d346fd8c cb0c03ec 9e6603b0 8a0c0210 aa10016b b940c16c b9415230 4a10018c 5ac0118c 53057d8c 531e758c b9418230 2a0c0210 b9018230 f940696b 8a09016b dac0116c d346fd8c cb0c03ec 9e6603b0 8a0c0210 aa10016b b940c16c b9415230 4a10018c 5ac0118c 53057d8c 531e758c b9418230 2a0c0210 b9018230 f940696b 8a09016b dac0116c d346fd8c cb0c03ec 9e6603b0 8a0c0210 aa10016b b940c16c b9415230 4a10018c 5ac0118c 53057d8c 531e758c b9418230 2a0c0210 b9018230 f940696b 8a09016b dac0116c d346fd8c cb0c03ec 9e6603b0 8a0c0210 aa10016b b940c16c b9415230 4a10018c 5ac0118c 53057d8c 531e758c b9418230 2a0c0210 b9018230 f940696b 8a09016b dac0116c d346fd8c cb0c03ec 9e6603b0 8a0c0210 aa10016b b940c16c b9415230 4a10018c 5ac0118c 53057d8c 531e758c b9418230 2a0c0210 b9018230 f940696b 8a09016b dac0116c d346fd8c cb0c03ec 9e6603b0 8a0c0210 aa10016b b940c16c b9415230 4a10018c 5ac0118c 53057d8c 531e758c b9418230 2a0c0210 b9018230 f940696b 8a09016b dac0116c d346fd8c cb0c03ec 9e6603b0 8a0c0210 aa10016b b940c16c b9415230 4a10018c 5ac0118c 53057d8c 531e758c b9418230 2a0c0210 b9018230 9e66038b b940c16b 4e040d7c 3dc05e3d 6ebc8fbd 6eb0abbd 52871530 72acd810 4b10016b 5ac0116b 53057d6b 1e2603cc 5ac0118c 53057d8c 0a0c016b 1e2603ac 1200018c 2a0c016b 0a09016b b941822c 2a0b018c b901822c 4b0b03eb 1e27017b bd400f13 bd400db1 1e333a33 1e281018 1e380b18 1e380b18 1e2e1011 1e351a31 1e313a73 7eb3ef13 0e7b1e52 1e2e1016 2eb21eb6 1e2e1017 2eb31ed7 bd400f10 bd400db1 1e312a19 1e2c101a 1e3a0b39 bd400310 1e360a10 bd000310 bd400f10 1e393a10 1f176610 bd000f10 bd4001b0 1e360a10 bd0001b0 bd400db0 1e393a10 1f176610 bd000db0 bd4001d0 1e360a10 bd0001d0 bd400dd0 1e393a10 1f176610 bd000dd0 bd4001f0 1e360a10 bd0001f0 bd400df0 1e393a10 1f176610 bd000df0 bd418e34 bd41be35 1e341ab5 bd400710 bd4005d1 1e312a12 7eb0d633 5e34e673 5ea0da52 0e331e52 0e7b1e52 bd401313 bd4011d1 7eb3d633 1e2e1011 1e351a31 1e313a73 7eb3ef13 1e2e1016 2eb21eb6 1e2e1017 2eb31ed7 bd401310 bd4011d1 1e312a19 1e3a0b39 bd400710 1e360a10 bd000710 bd401310 1e393a10 1f176610 bd001310 bd4005b0 1e360a10 bd0005b0 bd4011b0 1e393a10 1f176610 bd0011b0 bd4005d0 1e360a10 bd0005d0 bd4011d0 1e393a10 1f176610 bd0011d0 bd4005f0 1e360a10 bd0005f0 bd4011f0 1e393a10 1f176610 bd0011f0 f9400268
 # The pause background's blur clamps its samples to the centred 1920/width of its target (ints at obj+0x1420 over the
 # width at +0x1430): such a rectangle, centred and of that share within 1/64 (the rectangle is in whole texels: 357
 # of 480 at 3440x1440), becomes the whole target, else the blur's sides were streaks.
@@ -137,7 +148,14 @@ site aspect main 18fe60c 394263e9 @page:x10 bd40dd55 bd40e556 1e361ab6 1e223875 
 # Cameras built with 16/9 (main+0x189ea34, main+0x189eaa4 its ortho path) take the output's aspect (page +192 holds
 # 16/9 to compare, +136 the aspect).
 site aspect main 189ea34 bd414e68 bd414e68 @page:x17 bd40c230 bd408a31 5e30e512 2eb21e28   # ldr s8,[x19,#0x14c] -> the output's aspect when it is 16/9
-site aspect main 189eaa4 bd414e61 bd414e61 @page:x17 bd40c230 bd408a31 5e30e432 2eb21e21   # the same, ortho path
+site aspect main 189eaa4 bd414e61 bd414e61 @page:x17 bd40c230 bd408a31 5e30e432 2eb21e21 bd418a33 1e331813 2eb21e60   # the same, ortho path; on an output narrower than 16:9 its height grows by 1/r
+# Vert+ (an output narrower than 16:9, 16:10; issue #31): the view keeps the 16:9 one's width and grows in height. The
+# perspective path's 1/tan(fov/2) (main+0x189ead8) is multiplied by page +392, r = the aspect over 16/9 (1 on a wider
+# output), for a camera that took the output's aspect; the ortho path's height is divided by it (above).
+site aspect main 189ead8 1e201820 1e201820 @page:x17 bd408a30 bd418a31 5e30e512 2eb21e21 1e210800   # fdiv s0,s1,s0 ; *= r when the aspect is the output's
+# The UI's ortho cameras take the layout's height (page +444, 1920 over the aspect) where they took 1080 (page +396).
+site aspect main 18ac488 1e2418c4 @page:x17 bd418e30 bd41be31 5e30e492 2eb21e24 1e2418c4   # fdiv s4,s6,s4 -> height 1080 -> the layout's
+site aspect main 18fdde8 1e3b1b9b @page:x8 bd418d04 bd41bd05 5e24e766 2ea61cbb 1e3b1b9b   # the same, pause menu
 # The UI's pieces against a side of the screen go to that side of a wider one (#7: the hearts in the top left corner,
 # the minimap in the bottom right one, the title menu on the right). The layouts place their panes in 1920x1080 units
 # around the screen's centre, nearly all with the centre of their parent as origin (the high nibble of pane+0x10d, 1;
@@ -175,6 +193,10 @@ site aspect main d817b0 5f8190a5 @page:x9 bd40c926 1e2618a5 5f8190a5   # fmul s5
 site aspect main d81804 5f8190a5 @page:x9 bd40c926 1e2618a5 5f8190a5   # the same, the other path
 site aspect main d81ab4 5f819084 @page:x12 bd40c985 1e251884 5f819084   # the second point
 site aspect main d81b0c 5f819084 @page:x12 bd40c985 1e251884 5f819084   # the same, the other path
+# Their y likewise over kv (page +408: 1080 over the layout's height, 1 on a wider output) on a 16:10 output, where the
+# UI's 1920x1080 is centred in the height. x9/s6 and x10/s3 are written before they are read again.
+site aspect main d8183c 5fa19084 5fa19084 @page:x9 bd419926 1e261884   # fmul s4,s4,v1.s[1] ; over kv
+site aspect main d81b44 5fa19061 5fa19061 @page:x10 bd419943 1e231821   # fmul s1,s3,v1.s[1] ; over kv
 # The distant-target dot does the same sum (main+0xedecbc, then clamped to the 1920x1080 layout's edges) and missed
 # the fix. x9 and s5 are written before they are read again.
 site aspect main edecbc 5f829000 @page:x9 bd40c925 1e251800 5f829000   # fmul s0,s0,v2.s[0] -> over k first
@@ -187,6 +209,7 @@ site aspect main eded00 540003a2 540003aa                              # b.hs ->
 # A third world-to-screen sum (main+0xba7f8c, a unit's point to the layout's ints) did the same and missed the fix too:
 # allies' names sat twice as far from the centre as their units (issue #7, 2026-12-01). x9 and s5 are dead here.
 site aspect main ba8064 5f809020 @page:x9 bd40c925 1e250820 5f809000   # fmul s0,s1,v0.s[0] -> over k first
+site aspect main ba8060 5fa09063 5fa09063 @page:x9 bd419925 1e251863   # its y: fmul s3,s3,v0.s[1] ; over kv
 # Frame rates above 60 (runtime/frame_rate.c). The game steps by whole 60 Hz vsyncs: its frame-rate block at
 # main+0x269e150 is {fps, vsyncs per update, fps, fps as a float}, and 159 instructions read the vsyncs (+0x154). 104 of
 # them load it into a float register and convert it (ucvtf / scvtf) in a straight line, without a branch or a branch

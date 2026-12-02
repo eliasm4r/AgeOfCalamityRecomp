@@ -7,10 +7,10 @@
 // (shaders/present_blit.frag). The bars beside or above and below the picture are the pass's clear to black. Cost: the
 // blit's, one read of the source and one write of the swapchain image.
 //
-// A picture or movie the UI keeps at 16:9 on a wider output (recomp/patches-v130.txt, set aspect main+0x18f1fa8: the
-// facilities' backgrounds, the movies) sets bits in the patch page's +384 when it draws; the
-// draw then fills the dark sides with a blurred copy of the middle, enlarged (shaders/present_blit.frag), for a few
-// presents after the last one.
+// A picture or movie the UI keeps at 16:9 on a wider or a 16:10 output (recomp/patches-v130.txt, set aspect
+// main+0x18f1fa8: the facilities' backgrounds, the movies) sets bits in the patch page's +384 when it draws; the draw
+// then fills the dark sides (the top and bottom bands at 16:10) with a blurred copy of the middle, enlarged
+// (shaders/present_blit.frag), for a few presents after the last one.
 //
 // The source view of slot s is destroyed when slot s records again (present_image has waited for that slot's fence).
 // The pipeline is made for the swapchain's format, again when that changes.
@@ -189,7 +189,7 @@ int vk_blit_record(VkCommandBuffer cb, unsigned slot, VkImage src, VkFormat fmt,
         {(float)crop[0], (float)crop[1], (float)crop[2], (float)crop[3]},
         {(float)out[0], (float)out[1], (float)out[2], (float)out[3]},
         {1.0f / (float)sw, 1.0f / (float)sh}, crop[2] == out[2] && crop[3] == out[3],
-        side_fill() && crop[2] * 9 > crop[3] * 16 + 9};
+        side_fill() && (crop[2] * 9 > crop[3] * 16 + 9 || crop[2] * 9 + 16 < crop[3] * 16)};
     vkCmdPushConstants(cb, B.layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof pc, &pc);
     vkCmdDraw(cb, 3, 1, 0, 0);
     vkCmdEndRendering(cb);

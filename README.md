@@ -46,6 +46,8 @@ No emulator, sharper resolutions, keyboard, mouse and modern controllers.
   (200 % of 1080p, supersampling) instead of the Switch's 1440x810, FSR 1 upscaling, NVIDIA DLSS / DLAA on RTX cards (Windows) and AMD FSR 3.1 on any other card and on the Deck,
   anisotropic filtering, shadow quality, colour settings and HDR.
 - **Ultrawide**: 21:9 and 32:9 outputs widen the 3D view, with the HUD and menus kept at 16:9 in the centre.
+- **16:10**: 1920x1200 and 2560x1600 outputs show more of the 3D view above and below, with the HUD and menus kept at
+  16:9 in the middle.
 - **Steam Deck profile**: detected by itself, with full screen 1280x800, handheld render mode and a quick menu on
   **L3+R3**.
 - **Keyboard and mouse** and **Xbox, PlayStation and Switch controllers**, every key and button rebindable (the
