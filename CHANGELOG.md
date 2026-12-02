@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 ### Added
 - **Code cheats** (#34): Atmosphere cheats that change the game's code are built into the game by the setup and switch
@@ -18,6 +18,11 @@
 ### Fixed
 - **Mods in the Atmosphere layout** (`atmosphere/contents/01002B00111A2000/...`) were not found.
 - **Cheats with nested conditions** ran the code of a failed outer condition.
+- **Missions that stalled above 60 fps** (#35): the mission scripts' timers could stop counting for good above 60 fps,
+  so enemies (the Fire Wizzrobe, the moblins) and tutorials of the first mission never came. They count again.
+- **16:10 camp map and HUD** (#31): the camp map's frame and the HUD's top and bottom rows reach the screen's edges.
+- **Big battles above 60 fps**: the game no longer makes more updates than it shows pictures in heavy frames, which
+  could lock big battles at 30 fps for seconds at 144.
 
 ## 0.3.12
 
