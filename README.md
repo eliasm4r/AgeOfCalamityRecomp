@@ -186,14 +186,14 @@ controller rumbles for its own player.
 Put each mod in its own folder under `mods/` next to the game (`dist/AgeOfCalamityRecomp/mods/<name>/`), laid out as
 for an emulator: `romfs/`, `exefs/` and `cheats/`, or the Atmosphere layout
 (`atmosphere/contents/01002B00111A2000/...`). Switch them on, off and order them in **F1 > Mods**; the top mod wins a
-file two mods replace.
+file or a piece of code two mods replace.
 
 - **Game files** (`romfs/`): used at the next start.
 - **Cheats**: `cheats/C3CF52BF2B05D731.txt` (game version 1.3.0), switched in **F1 > Cheats**. Cheats that change the
   game's code are built into the game: after you add or change a cheat file, the game rebuilds itself once at its next
   start (the setup opens, builds, then starts the game again).
-- **ExeFS patches** (`exefs/*.ips`, `*.pchtxt`): built in the same way. Patches that change the game's constants, and
-  mods with code plugins (`subsdk*`), are not supported; the Mods tab says why.
+- **ExeFS patches** (`exefs/*.ips`, `*.pchtxt`): built in the same way. Mods with code plugins (`subsdk*`), and the rare
+  patch that changes constants the recompiled code has built in, are not supported; the Mods tab says why.
 
 On the Steam Deck there are no build tools: the PC builds the cheats and patches of its own game folder's `mods/`
 (`dist/AgeOfCalamityRecomp` when it builds the Windows version too, else `dist/AgeOfCalamityRecomp-SteamDeck`), so put

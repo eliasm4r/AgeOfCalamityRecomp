@@ -307,6 +307,8 @@ int rt_patch_set(const char *name);                        // index of a set of 
 int rt_patch_enabled(int set);                             // the set is on (0 for -1)
 void rt_patch_disable(int set);                            // before the guest starts: a set needs another that is off
 void rt_patch_switch(int set, int on);                     // at run time (live settings): each site takes the new code
+void rt_patch_rank(int set, int rank);                     // an ordered set's rank (0 first: the Mods tab's position)
+void rt_patch_picks(void);                                 // every contested site's pick from the sets on and ranks
                                                            // the next time it runs
 void *rt_patch_page(void);                                 // the page the patched code reads (NULL without the table)
 void frame_step_init(void);                                // reads the frame rate setting (ACR_FPS_LIMIT)

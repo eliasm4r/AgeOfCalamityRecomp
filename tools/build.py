@@ -96,9 +96,8 @@ def step_gen(args) -> Path:
     # The mods' code cheats become patch sets after the game's (tools/cheats.py); generated/cheats.status goes into
     # each dist's build-cache for runtime/cheats.c. The file is only rewritten when it changes, so its mtime says when.
     # Then the ExeFS patch files of the mods (tools/exefs_patches.py): generated/exefs.status, and exefs.data for their
-    # writes into main's data, which runtime/mods.c stores at start. shortcut: gen.py writes no folded.txt (the bytes the
-    # jump tables read at lift time), so the check after it refuses every write into .rodata; .data and .bss pass.
-    # Port TotK's folded.txt when a mod needs .rodata.
+    # writes into main's data, which runtime/mods.c stores at start. After the generator, exefs.data is checked against
+    # its main/folded.txt (the bytes the jump tables read at lift time): a write there would not reach the lifted code.
     # The mods' files are the player's downloads: one the tools or the generator refuse costs the mods' code patches,
     # never the build. Their status files are then emptied, so the runtime keeps those cheats and mods waiting (one
     # rebuild try, then rebuild.skip) instead of switching on sets that are not there.
@@ -120,9 +119,6 @@ def step_gen(args) -> Path:
         subprocess.run(py + [str(ROOT / "tools" / "exefs_patches.py"), "--exefs", str(args.exefs), "--mods", mods,
                              "--patches", str(tmp), "--out", str(tmp2), "--status", str(out / "exefs.status"),
                              "--data", str(out / "exefs.data")], check=True)
-        subprocess.run(py + [str(ROOT / "tools" / "exefs_patches.py"), "--exefs", str(args.exefs),
-                             "--status", str(out / "exefs.status"), "--data", str(out / "exefs.data"),
-                             "--folded", str(out / "main" / "folded.txt")], check=True)
         write_if_changed(patches, tmp2.read_text(encoding="utf-8"))
     except (subprocess.CalledProcessError, OSError) as error:
         without_mods(f"the mods' files could not be read ({error})")
@@ -132,8 +128,17 @@ def step_gen(args) -> Path:
     inputs = [patches] + list((ROOT / "recomp").glob("*.py"))
     fresh = all(p.exists() for p in manifests) and \
         min(p.stat().st_mtime for p in manifests) > max(p.stat().st_mtime for p in inputs)
+    def check_data() -> None:
+        try:
+            subprocess.run(py + [str(ROOT / "tools" / "exefs_patches.py"), "--exefs", str(args.exefs),
+                                 "--status", str(out / "exefs.status"), "--data", str(out / "exefs.data"),
+                                 "--folded", str(out / "main" / "folded.txt")], check=True)
+        except (subprocess.CalledProcessError, OSError) as error:
+            without_mods(f"their data writes could not be checked ({error})")
+
     if fresh and not args.regen:
         print("gen: C already generated and newer than recomp/ (use --regen to redo it)")
+        check_data()
         return out
     cmd = [sys.executable, str(ROOT / "recomp" / "gen.py"), "--exefs", str(args.exefs), "--out", str(out),
            "--modules", ",".join(MODULES), "--patches", str(patches)]
@@ -148,6 +153,7 @@ def step_gen(args) -> Path:
             raise   # the game's own patches failed: nothing to leave out
         without_mods("the generator refused one of their patches (its error is above)")
         subprocess.run(cmd, check=True)
+    check_data()
     return out
 
 

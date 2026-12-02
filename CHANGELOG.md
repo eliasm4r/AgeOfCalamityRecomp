@@ -7,7 +7,8 @@
   on and off in F1 > Cheats like the others. Adding or changing a cheat file makes the game rebuild itself once at its
   next start (the setup opens, builds, and starts the game again). The cheat VM also runs the C0-C3 opcodes.
 - **ExeFS patch mods**: `.ips` (IPS, IPS32) and `.pchtxt` patches for the game's main work, code patches and writes into
-  the game's data alike. A patch that writes the game's constants (`.rodata`) is shown as not supported.
+  the game's data alike. Where two mods patch the same code, the one higher in F1 > Mods runs. A write into the
+  game's constants is refused only where the lifted code took them in (jump tables); the Mods tab says so.
 
 ### Fixed
 - **Mods in the Atmosphere layout** (`atmosphere/contents/01002B00111A2000/...`) were not found.

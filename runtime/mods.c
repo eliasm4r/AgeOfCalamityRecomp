@@ -515,7 +515,7 @@ void mods_exefs_switch(void) {
             char name[32];
             snprintf(name, sizeof name, "mod_%08x", m->sets[k]);
             int set = rt_patch_set(name);
-            if (set >= 0) rt_patch_switch(set, 1);
+            if (set >= 0) rt_patch_rank(set, i), rt_patch_switch(set, 1);   // rank first: the switch repicks
             else rt_log("mods: %s: patch set %s is not in this build", m->name, name);
         }
         char over[256];
@@ -527,6 +527,7 @@ void mods_exefs_switch(void) {
         }
         rt_log("mods: %s: %d ExeFS patch files on, %ld bytes of main's data stored", m->name, m->nsets + m->ndata, stored);
     }
+    rt_patch_picks();   // logs which mod runs at each site two of them patch
 }
 
 int mods_exefs_pending(uint32_t *key) {

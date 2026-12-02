@@ -19,8 +19,8 @@ offsets count the NSO header (0x100 bytes) before main's image; a pchtxt offset 
 A pchtxt patch line applies between @enabled and @disabled; @stop ends the file.
 
 --out gets the --patches file followed by one set per file with sites (`mod_<hash>`, switch ACR_MODPATCH_<HASH>,
-default off) and its sites. shortcut: where sets of several files patch one site, the first in file order (mod folder
-names) wins, not the Mods tab's order; port TotK's `ordered` sets (recomp/patches.py, runtime) when two mods clash. --status gets one line per file, mods by name, tab separated:
+default off, `ordered`: where sets of several files patch one site, the runtime runs the one of the mod highest on the
+Mods tab, recomp/patches.py) and its sites. --status gets one line per file, mods by name, tab separated:
 
   <file hash> <content hash> <kind> <built-in sets> <note>
 
@@ -323,7 +323,7 @@ def build(args):
     builtin = builtin_sites(text)
     files = patch_files(args.mods)
     sets, sites, status, data_lines, kinds = [], [], [], [], {}
-    taken = {}   # offset: the first mod file patching it (the shortcut at the top: it wins while both are on)
+    taken = {}   # offset: the first mod file patching it, for the note below
     for mod, rel, f in files:
         raw = f.read_bytes()
         key, content = fnv(f'{mod}/{rel}'.encode()), fnv(raw)
@@ -332,13 +332,13 @@ def build(args):
         if file_sites:
             name = f'mod_{key.lower()}'
             label = f'{mod}/{rel}'.encode('ascii', 'replace').decode()
-            sets.append(f'set {name} ACR_MODPATCH_{key} 0   # {label}')
+            sets.append(f'set {name} ACR_MODPATCH_{key} 0 ordered   # {label}')
             for a, repl in sorted(file_sites.items()):
                 sites.append(f'site {name} main {a:x} {m.word(a):08x} {" ".join(f"{w:08x}" for w in repl)}')
                 over += [s for s in builtin.get(a, []) if s not in over]
                 if a in taken and taken[a][0] != mod:
-                    print(f'exefs: WARNING: {mod}/{rel} and {taken[a][0]}/{taken[a][1]} both patch main+{a:X}; while '
-                          f'both are on, {taken[a][0]} wins there')
+                    print(f'exefs: note: {mod}/{rel} and {taken[a][0]}/{taken[a][1]} both patch main+{a:X}; the one '
+                          f'higher on the Mods tab runs there')
                 taken.setdefault(a, (mod, rel))
         data_lines += [data_line(key, content, r) for r in runs]
         data_bytes = sum(len(r[1]) for r in runs)

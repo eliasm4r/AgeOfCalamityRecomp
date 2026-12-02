@@ -61,6 +61,14 @@ class Module:
         o = a - self.base
         return int.from_bytes(self.image[o:o + n], 'little', signed=signed)
 
+    def record_reads(self, reads):
+        """Module.read appends the module offsets [start, end) it returns to reads from now on: the bytes the jump
+        tables (recomp/jumptables.py) take as constants, gen.py's folded.txt. From totk-pc-recomp recomp/module.py."""
+        def recorded(a, n, signed=False):
+            reads.append((a - self.base, a - self.base + n))
+            return Module.read(self, a, n, signed=signed)
+        self.read = recorded
+
     # ---- lifting
 
     def lift(self, a):
