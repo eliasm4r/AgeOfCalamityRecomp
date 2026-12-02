@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.3.12
+
+### Added
+- **16:10 screens** (#31): 1920x1200 and 2560x1600 in the game resolution list. The 3D view keeps the 16:9 width and
+  shows more above and below, the UI stays 1920x1080 in the middle; movies and facility pictures keep 16:9 with
+  blurred bands above and below.
+
+### Fixed
+- **Endless loads and missions that never started or ended above 60 fps**: the camera timelines (Link's paraglider
+  take-off at a mission's start, among others) could miss their keys when several ran at once, and the game waited
+  forever. The take-off plays again.
+- **Ultrawide cutscene subtitles** (#7): the subtitles and the speaker's name are no longer stretched across the
+  screen.
+- **Battle map cursor speed** (#26): the cursor of the map opened in a battle moved twice as fast at 60 fps (and more
+  above); it now moves at the same speed at every frame rate.
+
+### Known issues
+- **Elemental rods**: the target circle moves faster above 30 fps.
+- **Link's blue warp-out**: in cutscenes where a character vanishes in blue, Link lacks the rising threads the others
+  have.
+- **Ultrawide camp map**: the area names near the sides of the screen stop at the 16:9 edges.
+
 ## 0.3.11
 
 ### Changed
