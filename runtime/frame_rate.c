@@ -99,6 +99,34 @@ uint64_t frame_step_period_ns(void) {
 
 double frame_step_limit_hz(void) { return fps_hz < 0 ? 0 : fps_hz; }
 
+// The rate the game's update thread paces to, above 60. It updates at the rate fields' pace whatever the presents do,
+// so in a heavy frame it updated more than it presented (85 fps shown, 113 updates a second in the bench battle): game
+// work on the same 3 virtual cores, which slowed the next frames further. Players' big battles at 144 then sat at
+// exactly 30 fps for seconds (0.3.11 logs). TotK makes one update per present and steps it by the frame's time; here
+// the rate drops to 1.15 x the present rate while updates outrun presents by more (the game makes ~6 % more at any
+// load, so a tighter margin ratchets down), and climbs back 1 Hz a present. The step per update stays the real time
+// (fps_block). Floor FOLLOW_MIN: with 60 in its rate fields the game went back to pacing by the 60 Hz vsync and held
+// exactly 60 for seconds. ACR_UPDATE_FOLLOW=0 keeps the setting's rate.
+#define FOLLOW_MIN 75.0
+static int follow_rate(int fps, unsigned count, double sum, uint32_t ups, unsigned use) {
+    static int on = -1;
+    static double pace;
+    if (on < 0) on = !(cfg_get("ACR_UPDATE_FOLLOW") && !cfg_bool("ACR_UPDATE_FOLLOW"));
+    if (!on || fps <= FOLLOW_MIN) return fps;
+    if (count < 8 || sum <= 0 || pace <= 0 || pace > fps) {   // after a reset (load) or a lower setting
+        pace = fps;
+        return fps;
+    }
+    double presents = use / sum, updates = ups / sum;
+    if (updates > presents * 1.15) {
+        pace = presents * 1.15;
+        if (pace < FOLLOW_MIN) pace = FOLLOW_MIN;
+    } else if ((pace += 1.0) > fps) {
+        pace = fps;
+    }
+    return (int)(pace + 0.5);
+}
+
 // The block to the setting's rate, at every present. 30 and 60: the game's own whole steps, {30, 2} or {60, 1}. Above
 // 60, as TotK's real-time step: the game steps by the frame's real time, in 60 Hz vsyncs (the last frame's, clamped).
 // The float readers of the vsyncs read it as 16.16 fixed point from +0x158 (recomp/patches-v130.txt, set vsync); the
@@ -140,6 +168,7 @@ static void fps_block(double dt) {
             sum += samples[j], ups += upd_samples[j];
         }
         vs = sum * 60.0 / (by_present ? use : ups ? ups : use);
+        fps = follow_rate(fps, count, use == count ? sum : 0, ups, use);
         if (vs < 60.0 / FPS_MAX) vs = 60.0 / FPS_MAX;
         if (vs > STEP_MAX_S * 60.0) vs = STEP_MAX_S * 60.0;
         acc += vs;
