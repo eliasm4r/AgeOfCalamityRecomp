@@ -91,21 +91,63 @@ def step_extract(args) -> None:
 
 def step_gen(args) -> Path:
     out = args.work / "generated"
+    out.mkdir(parents=True, exist_ok=True)
     manifests = [out / m / "manifest.json" for m in MODULES]
+    # The mods' code cheats become patch sets after the game's (tools/cheats.py); generated/cheats.status goes into
+    # each dist's build-cache for runtime/cheats.c. The file is only rewritten when it changes, so its mtime says when.
+    # Then the ExeFS patch files of the mods (tools/exefs_patches.py): generated/exefs.status, and exefs.data for their
+    # writes into main's data, which runtime/mods.c stores at start. shortcut: gen.py writes no folded.txt (the bytes the
+    # jump tables read at lift time), so the check after it refuses every write into .rodata; .data and .bss pass.
+    # Port TotK's folded.txt when a mod needs .rodata.
+    # The mods' files are the player's downloads: one the tools or the generator refuse costs the mods' code patches,
+    # never the build. Their status files are then emptied, so the runtime keeps those cheats and mods waiting (one
+    # rebuild try, then rebuild.skip) instead of switching on sets that are not there.
+    patches = out / "patches-all.txt"
+    tmp, tmp2 = out / "patches-all.txt.tmp", out / "patches-all.txt.tmp2"
+    mods = str(args.mods or out / "no-mods")
+    py = [sys.executable, "-u"]
+
+    def without_mods(why: str) -> None:
+        print(f"gen: WARNING: the mods' code cheats and ExeFS patches are left out of this build: {why}")
+        write_if_changed(patches, PATCHES.read_text(encoding="utf-8"))
+        for name in ("cheats.status", "exefs.status", "exefs.data"):
+            write_if_changed(out / name, "")
+
+    try:
+        subprocess.run(py + [str(ROOT / "tools" / "cheats.py"), "--exefs", str(args.exefs), "--mods", mods,
+                             "--patches", str(PATCHES), "--out", str(tmp), "--status", str(out / "cheats.status")],
+                       check=True)
+        subprocess.run(py + [str(ROOT / "tools" / "exefs_patches.py"), "--exefs", str(args.exefs), "--mods", mods,
+                             "--patches", str(tmp), "--out", str(tmp2), "--status", str(out / "exefs.status"),
+                             "--data", str(out / "exefs.data")], check=True)
+        subprocess.run(py + [str(ROOT / "tools" / "exefs_patches.py"), "--exefs", str(args.exefs),
+                             "--status", str(out / "exefs.status"), "--data", str(out / "exefs.data"),
+                             "--folded", str(out / "main" / "folded.txt")], check=True)
+        write_if_changed(patches, tmp2.read_text(encoding="utf-8"))
+    except (subprocess.CalledProcessError, OSError) as error:
+        without_mods(f"the mods' files could not be read ({error})")
+    for t in (tmp, tmp2):
+        t.unlink(missing_ok=True)
     # Changes to the generator or the patch table call for new C; the generator only rewrites the files that changed.
-    inputs = [PATCHES] + list((ROOT / "recomp").glob("*.py"))
+    inputs = [patches] + list((ROOT / "recomp").glob("*.py"))
     fresh = all(p.exists() for p in manifests) and \
         min(p.stat().st_mtime for p in manifests) > max(p.stat().st_mtime for p in inputs)
     if fresh and not args.regen:
         print("gen: C already generated and newer than recomp/ (use --regen to redo it)")
         return out
     cmd = [sys.executable, str(ROOT / "recomp" / "gen.py"), "--exefs", str(args.exefs), "--out", str(out),
-           "--modules", ",".join(MODULES), "--patches", str(PATCHES)]
+           "--modules", ",".join(MODULES), "--patches", str(patches)]
     # gen.py only measures free memory on Windows; here it limits the workers (each loads the modules: ~1.5 GB).
     jobs = args.jobs or max(1, min(os.cpu_count() or 1, int(mem_available() * 0.8) // GEN_WORKER_MEM or 1))
     cmd += ["--jobs", str(jobs)]
     print("gen:", " ".join(cmd))
-    subprocess.run(cmd, check=True)
+    try:
+        subprocess.run(cmd, check=True)
+    except subprocess.CalledProcessError:
+        if patches.read_text(encoding="utf-8") == PATCHES.read_text(encoding="utf-8"):
+            raise   # the game's own patches failed: nothing to leave out
+        without_mods("the generator refused one of their patches (its error is above)")
+        subprocess.run(cmd, check=True)
     return out
 
 
@@ -307,6 +349,14 @@ def module_glue(gen: Path, exefs: Path) -> str:
     version = (ROOT / "VERSION").read_text().strip() if (ROOT / "VERSION").is_file() else "unknown"
     out += [f"const int rt_game_version = {GAME_VERSION};", f"const char rt_port_version[] = {c_string(version)};", ""]
     return "\n".join(out)
+
+
+def copy_build_cache(gen: Path, dist: Path) -> None:
+    """What the build tells the runtime about the mods (runtime/cheats.c, mods.c): generated/*.status -> build-cache/."""
+    for name in ("cheats.status", "exefs.status", "exefs.data"):
+        if (gen / name).is_file():
+            (dist / "build-cache").mkdir(exist_ok=True)
+            shutil.copyfile(gen / name, dist / "build-cache" / name)
 
 
 def write_if_changed(path: Path, text: str) -> None:
@@ -662,6 +712,7 @@ def assemble_dist(args, exe: Path, sysroot: Path, host: Path, xl: Path) -> Path:
     for f in ("main", "subsdk0", "sdk", "main.npdm"):
         copy(args.exefs / f, dist / "exefs" / f)
     copy(host / "romfs-index.bin", dist / "romfs-index.bin")
+    copy_build_cache(args.work / "generated", dist)
     (dist / "AgeOfCalamityRecomp.sh").write_text(LAUNCHER)
     (dist / "AgeOfCalamityRecomp.sh").chmod(0o755)
     (dist / "README.txt").write_text(README_DECK, encoding="utf-8")
@@ -746,6 +797,7 @@ def main(argv=None) -> int:
     ap.add_argument("--exefs", type=Path, default=ROOT / "build" / "v130" / "exefs")
     ap.add_argument("--jobs", type=int, default=0, help="cores (default: all)")
     ap.add_argument("--regen", action="store_true", help="generate the C again")
+    ap.add_argument("--mods", type=Path, default=None, help="gen: the mods folder whose code cheats are built in")
     ap.add_argument("--big-jobs", type=int, default=0, help="giant functions compiled at once (default: from free RAM)")
     ap.add_argument("--ninja-only", action="store_true", help="only writes guest.ninja, without compiling")
     ap.add_argument("--runtime-only", action="store_true", help="host: only compiles the runtime, without linking")

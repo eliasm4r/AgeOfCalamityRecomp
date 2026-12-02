@@ -181,6 +181,25 @@ controller rumbles for its own player.
 
 <br>
 
+## Mods and cheats
+
+Put each mod in its own folder under `mods/` next to the game (`dist/windows/mods/<name>/`, or `mods/` in the Steam
+Deck folder), laid out as for an emulator: `romfs/`, `exefs/` and `cheats/`, or the Atmosphere layout
+(`atmosphere/contents/01002B00111A2000/...`). Switch them on, off and order them in **F1 > Mods**; the top mod wins a
+file two mods replace.
+
+- **Game files** (`romfs/`): used at the next start.
+- **Cheats**: `cheats/C3CF52BF2B05D731.txt` (game version 1.3.0), switched in **F1 > Cheats**. Cheats that change the
+  game's code are built into the game: after you add or change a cheat file, the game rebuilds itself once at its next
+  start (the setup opens, builds, then starts the game again).
+- **ExeFS patches** (`exefs/*.ips`, `*.pchtxt`): built in the same way. Patches that change the game's constants, and
+  mods with code plugins (`subsdk*`), are not supported; the Mods tab says why.
+
+On the Steam Deck there are no build tools: put the mods in `dist/windows/mods` (or `dist/steamdeck/mods`) on the PC,
+build there, then copy the folder.
+
+<br>
+
 ## FAQ
 
 <details>

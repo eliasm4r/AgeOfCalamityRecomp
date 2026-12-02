@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Code cheats** (#34): Atmosphere cheats that change the game's code are built into the game by the setup and switch
+  on and off in F1 > Cheats like the others. Adding or changing a cheat file makes the game rebuild itself once at its
+  next start (the setup opens, builds, and starts the game again). The cheat VM also runs the C0-C3 opcodes.
+- **ExeFS patch mods**: `.ips` (IPS, IPS32) and `.pchtxt` patches for the game's main work, code patches and writes into
+  the game's data alike. A patch that writes the game's constants (`.rodata`) is shown as not supported.
+
+### Fixed
+- **Mods in the Atmosphere layout** (`atmosphere/contents/01002B00111A2000/...`) were not found.
+- **Cheats with nested conditions** ran the code of a failed outer condition.
+
 ## 0.3.12
 
 ### Added

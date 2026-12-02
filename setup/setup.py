@@ -376,7 +376,10 @@ class Build:
 
 
 class App:
-    def __init__(self):
+    def __init__(self, rebuild=False):
+        # rebuild: started by the game (build-cache/rebuild.txt, runtime/cheats.c) for mods' code cheats it lacks:
+        # build this PC's version again with the saved choices, then start the game
+        self.rebuild = rebuild
         use_tk()
         self.root = tkinter.Tk()
         self.root.title(T["window"])
@@ -394,6 +397,8 @@ class App:
         self.report = None
         self.show_build()   # an installed game is updated in place: only what changed is redone
         self.root.after(100, self.poll)
+        if rebuild and self.updating:
+            self.root.after(300, lambda: self.start(False))
 
     def set_icon(self):
         """The game icon on the window and the taskbar. On Windows the sizes the screen's scaling asks for are loaded
@@ -733,6 +738,8 @@ class App:
             return messagebox.showwarning(T["window"], T["need_files"], parent=self.root)
         windows = WIN and self.windows.get()
         deck = self.deck.get()
+        if self.rebuild:   # the game that asked: this PC's version only, nothing sent
+            windows, deck = WIN, not WIN
         if not (windows or deck):
             return messagebox.showwarning(T["window"], T["need_target"], parent=self.root)
         if deck and self.send.get() == "ssh" and not self.host.get().strip():
@@ -761,7 +768,7 @@ class App:
             args.append("--deck")
             if self.with_romfs.get():
                 args.append("--with-romfs")
-            if self.send.get() == "ssh":
+            if self.send.get() == "ssh" and not self.rebuild:
                 args += ["--send", "--deck-host", s["deck_host"]]
         if windows:
             args.append("--windows")
@@ -844,7 +851,11 @@ class App:
             if game_ready():
                 if WIN and self.targets[0]:
                     self.make_shortcuts()
-                return self.show_game()
+                self.show_game()
+                if self.rebuild:
+                    self.play()
+                    self.root.after(1500, self.root.destroy)
+                return
             self.status.set(T["done_deck"])
             self.main_button.configure(text=T["open_deck"], command=lambda: open_path(ROOT / "dist" / "steamdeck"))
             return
@@ -988,7 +999,7 @@ def main():
         except (AttributeError, OSError):
             pass
     try:
-        App().root.mainloop()
+        App(rebuild="--rebuild" in sys.argv[1:]).root.mainloop()
     except Exception:
         import traceback
         report = traceback.format_exc()

@@ -27,7 +27,7 @@
 #include "mods.h"
 #include "platform/platform.h"
 
-#define TITLE "0100F2C0115B6000"
+#define TITLE "01002B00111A2000"
 #define MAX_MODS 512
 
 static ModInfo *mods;
@@ -170,21 +170,25 @@ static int same_build(const char *hex, size_t n) {
     return 1;
 }
 
-// build-cache/exefs.status next to AgeOfCalamityRecomp, read once; "" when there is none.
-static const char *exefs_status(void) {
-    static char *text;
-    if (text) return text;
+// build-cache/<name> next to AgeOfCalamityRecomp into *text, read once; "" when there is none.
+static const char *build_cache(const char *name, char **text) {
+    if (*text) return *text;
     char path[2100];
     uint64_t n = 0;
     if (plat_exe_path(path, sizeof path)) {
         char *cut = strrchr(path, '/'), *back = strrchr(path, '\\');
         if (back > cut) cut = back;
-        if (cut) snprintf(cut + 1, sizeof path - (size_t)(cut + 1 - path), "build-cache/exefs.status");
-        text = (char *)plat_file_read(path, &n);
+        if (cut) {
+            snprintf(cut + 1, sizeof path - (size_t)(cut + 1 - path), "build-cache/%s", name);
+            *text = (char *)plat_file_read(path, &n);
+        }
     }
-    if (!text) text = calloc(1, 1);
-    return text;
+    if (!*text) *text = calloc(1, 1);
+    return *text;
 }
+static char *status_text, *data_text;
+static const char *exefs_status(void) { return build_cache("exefs.status", &status_text); }
+static const char *exefs_data(void) { return build_cache("exefs.data", &data_text); }
 
 // The status line of key: its kind, built-in sets and note, NUL-terminated copies; 0 when none.
 static int status_line(const char *key, const char *content, char *kind, char *over, char *note) {
@@ -265,8 +269,14 @@ static int exefs_file_cb(const char *leaf, int kind, uint64_t size, void *ctx) {
     if (!strcmp(kind_s, "unsupported")) {
         if (!w->unsupported) snprintf(m->note, sizeof m->note, "%s: %s", leaf, note);
         w->unsupported = 1;
-    } else if (!strcmp(kind_s, "code") && m->nsets < (int)(sizeof m->sets / sizeof *m->sets)) {
-        m->sets[m->nsets++] = (uint32_t)strtoul(key, NULL, 16);
+    } else if ((!strcmp(kind_s, "code") && m->nsets == (int)(sizeof m->sets / sizeof *m->sets)) ||
+               (!strcmp(kind_s, "data") && m->ndata == (int)(sizeof m->data / sizeof *m->data))) {
+        if (!w->unsupported) snprintf(m->note, sizeof m->note, "more than 16 ExeFS patch files");
+        w->unsupported = 1;
+    } else if (!strcmp(kind_s, "code") || !strcmp(kind_s, "data")) {
+        if (!strcmp(kind_s, "code")) m->sets[m->nsets++] = (uint32_t)strtoul(key, NULL, 16);
+        else m->data[m->ndata++] = (uint32_t)strtoul(key, NULL, 16);
+        if (!strncmp(note, "data ", 5)) m->data_bytes += (uint32_t)strtoul(note + 5, NULL, 10);   // exefs_patches.py
         size_t k = strlen(m->overrides);
         if (*over) snprintf(m->overrides + k, sizeof m->overrides - k, "%s%s", k ? "," : "", over);
     } else if (!strcmp(kind_s, "other")) {
@@ -330,7 +340,7 @@ static int scan_cb(const char *name, int kind, uint64_t size, void *ctx) {
                : m->kind & MOD_SUBSDK                                ? MOD_PLUGIN
                : unsupported                                         ? MOD_EXEFS_UNSUPPORTED
                : m->pending                                          ? MOD_EXEFS_LATER
-               : m->nsets || m->kind & (MOD_ROMFS | MOD_CHEATS)     ? MOD_OK
+               : m->nsets || m->ndata || m->kind & (MOD_ROMFS | MOD_CHEATS) ? MOD_OK
                : m->kind & MOD_EXEFS                                 ? MOD_EXEFS_OTHER
                                                                      : MOD_EMPTY;
     m->enabled = !listed(disabled, m->name);
@@ -376,11 +386,131 @@ void mods_scan(void) {
     rt_log("mods: %d folders in %s", nmods, dir);
 }
 
+// ---- ExeFS data writes (build-cache/exefs.data; tools/exefs_patches.py data_line has the format). Adapted from
+// totk-pc-recomp runtime/mods.c.
+
+// 1 when key names one of m's usable ExeFS patch files.
+static int owns(const ModInfo *m, uint32_t key) {
+    for (int k = 0; k < m->nsets; k++)
+        if (m->sets[k] == key) return 1;
+    for (int k = 0; k < m->ndata; k++)
+        if (m->data[k] == key) return 1;
+    return 0;
+}
+
+static int hex_digit(char c) {
+    return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
+}
+
+// One line: "<file hash>\t<content hash>\t<offset in main>\t<bytes>[\tbase]", all hex. 0 when malformed.
+typedef struct { char key[9], content[9]; uint64_t off; uint8_t bytes[256]; int n, base; } DataRun;
+static int parse_run(const char *line, size_t len, DataRun *r) {
+    char copy[1100], *f[6];
+    if (len >= sizeof copy) return 0;
+    memcpy(copy, line, len);
+    copy[len] = 0;
+    int nf = 0;
+    for (char *p = copy; p && nf < 6; nf++) {
+        f[nf] = p;
+        p = strchr(p, '\t');
+        if (p) *p++ = 0;
+    }
+    if (nf < 4 || nf > 5 || strlen(f[0]) != 8 || strlen(f[1]) != 8) return 0;
+    memcpy(r->key, f[0], 9);
+    memcpy(r->content, f[1], 9);
+    char *end;
+    r->off = strtoull(f[2], &end, 16);
+    size_t hex = strlen(f[3]);
+    if (!*f[2] || *end || !hex || hex % 2 || hex / 2 > sizeof r->bytes) return 0;
+    r->n = (int)(hex / 2);
+    for (int i = 0; i < r->n; i++) {
+        int hi = hex_digit(f[3][2 * i]), lo = hex_digit(f[3][2 * i + 1]);
+        if (hi < 0 || lo < 0) return 0;
+        r->bytes[i] = (uint8_t)(hi << 4 | lo);
+    }
+    r->base = nf == 5;
+    return nf == 4 || (!strcmp(f[4], "base") && r->n == 8);
+}
+
+// Stores n bytes into the loaded main at a: a read-only page is writable for its part of the copy only (cheats.c wr_main).
+static int store_main(uint64_t a, const uint8_t *from, int n) {
+    while (n > 0) {
+        uint64_t page = a & ~0xFFFull, end;
+        int k = (int)(page + 0x1000 - a);
+        if (k > n) k = n;
+        int prot = plat_mem_state(page, page + 0x1000, &end);
+        if (prot != PLAT_PROT_READ && prot != PLAT_PROT_RW) return 0;
+        if (prot == PLAT_PROT_READ && !plat_mem_protect(page, 0x1000, PLAT_PROT_RW)) return 0;
+        memcpy((void *)(uintptr_t)a, from, (size_t)k);
+        if (prot == PLAT_PROT_READ) plat_mem_protect(page, 0x1000, PLAT_PROT_READ);
+        a += (uint64_t)k;
+        from += k;
+        n -= k;
+    }
+    return 1;
+}
+
+long mods_exefs_data(const ModInfo *m, uint64_t base, uint64_t size, uint64_t code_end,
+                     int (*store)(uint64_t addr, const uint8_t *bytes, int n)) {
+    if (!store) store = store_main;
+    long total = 0, found = 0;
+    for (int pass = 0; pass < 2; pass++) {   // pass 0 checks every line, pass 1 stores
+        // exefs.data must hold every byte the status lines count: half of a patch file is worse than none
+        if (pass && found != (long)m->data_bytes) {
+            rt_log("mods: %s: build-cache/exefs.data holds %ld of the %u bytes its ExeFS patch files write", m->name,
+                   found, m->data_bytes);
+            return -1;
+        }
+        for (const char *line = exefs_data(), *next; *line; line = next) {
+            const char *nl = strchr(line, '\n');
+            size_t len = nl ? (size_t)(nl - line) : strlen(line);
+            next = nl ? nl + 1 : line + len;
+            if (len && line[len - 1] == '\r') len--;
+            char key[9];
+            snprintf(key, sizeof key, "%.*s", (int)(len < 8 ? len : 8), line);
+            if (!len || *line == '#' || !owns(m, (uint32_t)strtoul(key, NULL, 16))) continue;
+            DataRun r;
+            char kind[16], over[256], note[256];
+            if (!parse_run(line, len, &r) || !status_line(r.key, r.content, kind, over, note) ||
+                (strcmp(kind, "code") && strcmp(kind, "data")) || r.off < code_end || r.off > size ||
+                (uint64_t)r.n > size - r.off) {
+                rt_log("mods: %s: a line of build-cache/exefs.data does not fit this build: %.*s", m->name, (int)len,
+                       line);
+                return -1;
+            }
+            if (!pass) {
+                found += r.n;
+                continue;
+            }
+            if (r.base) {   // a DT_RELR word holds its addend; the dynamic linker adds the module's base
+                uint64_t w;
+                memcpy(&w, r.bytes, 8);
+                w += base;
+                memcpy(r.bytes, &w, 8);
+            }
+            if (!store(base + r.off, r.bytes, r.n)) {
+                rt_log("mods: %s: cannot write main+%#llx", m->name, (unsigned long long)r.off);
+                return -1;
+            }
+            total += r.n;
+        }
+    }
+    return total;
+}
+
 void mods_exefs_switch(void) {
     mods_scan();
-    for (int i = 0; i < nmods; i++) {
+    const RtLoaded *main_mod = ldr_count() ? ldr_module(0) : NULL;
+    uint64_t base = main_mod ? main_mod->base : 0, size = main_mod ? main_mod->size : 0;
+    uint64_t code_end = main_mod ? (main_mod->text_end + 0xFFF) & ~0xFFFull : 0;
+    for (int i = nmods - 1; i >= 0; i--) {   // bottom first: the top mod's data writes land last and win
         const ModInfo *m = &mods[i];
-        if (!start_enabled[i] || m->problem != MOD_OK || !m->nsets) continue;
+        if (!start_enabled[i] || m->problem != MOD_OK || !(m->nsets || m->ndata)) continue;
+        long stored = m->data_bytes ? (size ? mods_exefs_data(m, base, size, code_end, NULL) : -1) : 0;
+        if (stored < 0) {
+            rt_log("mods: %s: its ExeFS patch files stay off: their data writes could not all be stored", m->name);
+            continue;
+        }
         for (int k = 0; k < m->nsets; k++) {
             char name[32];
             snprintf(name, sizeof name, "mod_%08x", m->sets[k]);
@@ -395,7 +525,7 @@ void mods_exefs_switch(void) {
             if (set >= 0) rt_patch_switch(set, 0);
             rt_log("mods: %s replaces the port's patch set %s; it stays off", m->name, s);
         }
-        rt_log("mods: %s: %d ExeFS patch files on", m->name, m->nsets);
+        rt_log("mods: %s: %d ExeFS patch files on, %ld bytes of main's data stored", m->name, m->nsets + m->ndata, stored);
     }
 }
 

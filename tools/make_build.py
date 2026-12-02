@@ -859,21 +859,42 @@ def link_dlc(dist_romfs: Path) -> None:
         out(f"  {src.name}")
 
 
+def write_rebuild(dist: Path) -> None:
+    """build-cache/rebuild.txt, one argument per line: the command the game runs when a mod's code cheats are not built
+    in yet (runtime/cheats.c rebuild_if_needed): the setup in its --rebuild mode, which builds again and starts the game."""
+    # not the renamed "Setup.exe": Python would take --rebuild as its own option; this one has Tk (setup.py python_exe)
+    py = Path(sys.executable)
+    if WIN and py.with_name("pythonw.exe").is_file():   # no console window
+        py = py.with_name("pythonw.exe")
+    cmd = [str(py), str(ROOT / "setup" / "setup.py"), "--rebuild"]
+    (dist / "build-cache").mkdir(parents=True, exist_ok=True)
+    (dist / "build-cache" / "rebuild.txt").write_text("\n".join(cmd) + "\n", encoding="utf-8", newline="\n")
+
+
+def mods_dir(args) -> Path:
+    """The mods folder whose code cheats the generated C gets: one C serves both versions, so the Windows one when
+    both are built (a Deck's own mods/ is not on this PC)."""
+    return ROOT / "dist" / ("windows" if args.windows else "steamdeck") / "mods"
+
+
 def s_deck(args) -> str:
     extra = " --with-romfs" if args.with_romfs else ""
     if WIN:
         wsl(args, f"cd {sh_quote(wsl_path(ROOT))} && . ~/.venvs/AgeOfCalamityRecomp/bin/activate && "
-                  f"python3 -u tools/build.py --work ~/AgeOfCalamityRecomp-build gen guest dist{extra}", root=distro(args) == DISTRO)
+                  f"python3 -u tools/build.py --work ~/AgeOfCalamityRecomp-build --mods {sh_quote(wsl_path(mods_dir(args)))} "
+                  f"gen guest dist{extra}", root=distro(args) == DISTRO)
     else:
-        run([tool_python(), "-u", ROOT / "tools/build.py", "--work", Path.home() / "AgeOfCalamityRecomp-build", "gen", "guest", "dist"]
-            + (["--with-romfs"] if args.with_romfs else []), cwd=str(ROOT))
+        run([tool_python(), "-u", ROOT / "tools/build.py", "--work", Path.home() / "AgeOfCalamityRecomp-build",
+             "--mods", mods_dir(args), "gen", "guest", "dist"] + (["--with-romfs"] if args.with_romfs else []), cwd=str(ROOT))
+        write_rebuild(ROOT / "dist" / "steamdeck")   # built on this Linux PC: it can build again (a Deck cannot)
     return "ok"
 
 
 def s_wingen(args) -> str:
     gen = args.win_work / "generated"
     if not args.deck:   # no WSL build: generate the C here (the generator runs on Windows too)
-        run([tool_python(), "-u", ROOT / "tools/build.py", "--work", args.win_work, "gen"], cwd=str(ROOT))
+        run([tool_python(), "-u", ROOT / "tools/build.py", "--work", args.win_work, "--mods", mods_dir(args), "gen"],
+            cwd=str(ROOT))
         return "ok"
     # the Deck step generated it in WSL: copy only the files that changed
     w = wsl_path(gen)
@@ -926,6 +947,11 @@ def s_windist(args) -> str:
 
     for f in ("AgeOfCalamityRecomp.exe", "xlate.exe", "xlate.id", "romfs-index.bin"):
         copy(src / f, dist / f)
+    for name in ("cheats.status", "exefs.status", "exefs.data"):   # tools/build.py copy_build_cache
+        if (args.win_work / "generated" / name).is_file():
+            (dist / "build-cache").mkdir(exist_ok=True)
+            shutil.copyfile(args.win_work / "generated" / name, dist / "build-cache" / name)
+    write_rebuild(dist)
     # the DLLs AgeOfCalamityRecomp.exe imports from MSYS2 (SDL3, libopus and what they pull in)
     # from "/": ldd resolves like the loader, current folder included, and a shell that keeps the caller's folder
     # (CHERE_INVOKING) would find the launcher's own SDL3.dll there instead of MSYS2's and leave the game without one

@@ -37,6 +37,9 @@ typedef struct {
     int nsets;
     uint32_t sets[16];                      // the built patch sets mod_<hash> of its ExeFS patch files
     char overrides[256];                    // the port's own patch sets its patches replace, comma separated
+    int ndata;
+    uint32_t data[16];                      // its ExeFS patch files with data writes only (status kind "data")
+    uint32_t data_bytes;                    // the bytes of main's data its files write (build-cache/exefs.data)
 } ModInfo;
 
 void mods_scan(void);              // once; later calls return at once
@@ -48,8 +51,14 @@ ModInfo *mods_at(int i);           // 0 = top of the order; NULL out of range
 void mods_set_enabled(int i, int on);
 void mods_move(int i, int delta);  // -1 up, +1 down; nothing at the ends
 int mods_changed(void);            // 1 when the order or a switch differs from the start
-// After rt_patches_init: the patch sets of the enabled mods' ExeFS patches on, the port's own sets they replace off.
+// After rt_patches_init and the loader: the patch sets of the enabled mods' ExeFS patches on, the port's own sets they
+// replace off, and their data writes (build-cache/exefs.data) stored into main, bottom mod first so the top one wins.
 void mods_exefs_switch(void);
+// The data writes of m's ExeFS patch files into main's image at base (size bytes, its code below code_end), through
+// store (NULL: into the loaded main). The bytes stored, or -1 when exefs.data does not hold them all or a line does
+// not fit: nothing of m is stored then.
+long mods_exefs_data(const ModInfo *m, uint64_t base, uint64_t size, uint64_t code_end,
+                     int (*store)(uint64_t addr, const uint8_t *bytes, int n));
 // The ExeFS patch files of the enabled mods that the build lacks, their FNV-1a mixed into *key (cheats.c starts the
 // rebuild for them).
 int mods_exefs_pending(uint32_t *key);
