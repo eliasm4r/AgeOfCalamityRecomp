@@ -325,10 +325,11 @@ void res_sizes(unsigned out[2], unsigned scene[2]) {
 // every frame; game (default) leaves it off. Both apply at the next frame.
 void res_present(void) {
     static unsigned seen = ~0u;
-    static int set = -2;
+    static int set = -2, fg_seen = -1;
     unsigned v = cfg_version();
-    if (v == seen) return;
-    seen = v;
+    int fg = vk_dlaa_fg();   // (follows the setting a frame later: vk_dlaa.c vk_dlaa_frame)
+    if (v == seen && fg == fg_seen) return;
+    seen = v, fg_seen = fg;
     // ACR_AIM_LEFT_STICK (Controls tab): the game's own aiming, where the left stick moves the aim too (set aimstick off).
     static int aim = -2;
     if (aim == -2) aim = rt_patch_set("aimstick");
@@ -340,9 +341,10 @@ void res_present(void) {
     if (set == -2) set = rt_patch_set("dynres");
     // DLSS too: NGX takes only the size a feature was made at, and making one stalls a frame about 57 ms, so each step of
     // the game's 70-100 % was a stutter (a report: 152 in a few minutes on an RTX 4060)
-    int dlss = vk_dlaa_dlss();
+    // Frame generation likewise: its contexts take the scene filling its targets (vk_dlaa.c fg_motion)
+    int dlss = vk_dlaa_dlss() || vk_dlaa_fg();
     int off = !strcmp(cfg_value("ACR_DYNAMIC_RES"), "off") || dlss;
     if (set < 0 || rt_patch_enabled(set) == off) return;
     rt_patch_switch(set, off);
-    rt_log("resolution: dynamic resolution %s", off ? dlss ? "off for DLSS: the scene keeps its full height" : "off: the scene keeps its full height" : "the game's");
+    rt_log("resolution: dynamic resolution %s", off ? dlss ? "off for DLSS or frame generation: the scene keeps its full height" : "off: the scene keeps its full height" : "the game's");
 }

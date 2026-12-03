@@ -24,3 +24,11 @@ void vk_dlaa_viewport(VkExec *ex, VkViewport *v);
 int vk_dlaa_scale_draw(VkExec *ex);
 int vk_dlaa_ran(void);   // DLAA or DLSS ran in the frame being recorded (vk_fxaa.c then stays off)
 int vk_dlaa_dlss(void);  // NVIDIA DLSS is the engine: one feature per scene size, so no dynamic resolution (resolution.c)
+// Frame generation (vk_fg.cpp) with DLAA off: vk_dlaa_fg_on is 1 while the scene is followed for it this frame (read
+// per draw). vk_dlaa_hud: vk_exec_draw.c, each draw once its pass is open: copies the picture before the HUD's first
+// draw. vk_dlaa_sub_end: vk_exec.c, at the end of each submission's replay: the interpolation once the window texture
+// is drawn.
+extern int vk_dlaa_fg_on;
+int vk_dlaa_fg(void);   // resolution.c: the game's dynamic resolution stays off while frame generation runs
+void vk_dlaa_hud(VkExec *ex);
+void vk_dlaa_sub_end(VkExec *ex);

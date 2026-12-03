@@ -10,7 +10,7 @@
 // What differs from TotK Recomp: the scene is drawn into the top-left part of its targets (the game's dynamic
 // resolution), so the render size is that part and the images keep their own size; the depth is an R32F copy of the
 // game's D32F/S8 depth (vk_dlaa.c); in the DLSS modes the input is the game's tonemapped 8-bit picture, which the HDR
-// shaders take as values within 0..1. No frame generation: the lookup below serves the upscaler alone.
+// shaders take as values within 0..1. Frame generation is vk_fg.cpp, which holds the SDK's shader lookup for both.
 //
 // Everything is recorded into the replay's command buffer by vk_dlaa.c evaluate, on the replay thread, after it drained
 // the recorder thread; the SDK binds pipelines and descriptor sets of its own, so vk_dlaa.c makes the next draw bind
@@ -53,27 +53,17 @@ static struct {
     uint64_t waits;
 } F;
 
-// The backend's shader lookup (ffx_shader_blobs.h): the upscaler's passes; the 16-bit version where the SDK asks for it
-// (the backend found shaderFloat16) and the device has what its SPIR-V declares (Float16, Int16).
-extern "C" FfxErrorCode ffxGetPermutationBlobByIndex(FfxEffect effect, FfxPass pass, FfxBindStage, uint32_t options,
-                                                     FfxShaderBlob *out) {
-    if (effect == FFX_EFFECT_FSR3UPSCALER && (uint32_t)pass < sizeof ffx_fu_blobs[0] / sizeof ffx_fu_blobs[0][0] &&
-        ffx_fu_blobs[0][pass].data && !(options & FU_PERM_DEPTH_INVERTED) == !FFX_FU_DEPTH_INVERTED) {
-        int half = (options & FU_PERM_FP16) && F.fp16;
-        memcpy(out, &ffx_fu_blobs[half][pass], sizeof *out);
-        return FFX_OK;
-    }
-    rt_log("fsr3: no shader for effect %d pass %d (options %#x)", (int)effect, (int)pass, options);
-    return FFX_ERROR_INVALID_ARGUMENT;
+// vk_fg.cpp ffxGetPermutationBlobByIndex (the backend's shader lookup, ffx_shader_blobs.h) for the upscaler's passes;
+// the 16-bit version where the SDK asks for it (the backend found shaderFloat16) and the device has what its SPIR-V
+// declares (Float16, Int16).
+extern "C" int vk_fsr3_blob(uint32_t pass, uint32_t options, void *out) {
+    if (pass >= sizeof ffx_fu_blobs[0] / sizeof ffx_fu_blobs[0][0] || !ffx_fu_blobs[0][pass].data ||
+        !(options & FU_PERM_DEPTH_INVERTED) != !FFX_FU_DEPTH_INVERTED)
+        return 0;
+    int half = (options & FU_PERM_FP16) && F.fp16;
+    memcpy(out, &ffx_fu_blobs[half][pass], sizeof(FfxShaderBlob));
+    return 1;
 }
-
-extern "C" FfxErrorCode ffxIsWave64(FfxEffect, uint32_t, bool &wave64) {
-    wave64 = false;  // (only wave32 blobs: the backend then asks for no subgroup size)
-    return FFX_OK;
-}
-
-// The backend's hook into its frame interpolation swapchain, which isn't built
-FfxErrorCode ffxSetFrameGenerationConfigToSwapchainVK(FfxFrameGenerationConfig const *) { return FFX_OK; }
 
 // The backend calls a few extension functions unchecked: the debug labels (VK_EXT_debug_utils, an instance extension
 // the runtime enables only with validation) and vkGetBufferMemoryRequirements2KHR (core since 1.1 without the suffix)

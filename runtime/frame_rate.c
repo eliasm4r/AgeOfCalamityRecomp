@@ -54,8 +54,13 @@ static uint64_t last_ns;
 static int fps_hz = -1;
 static unsigned fps_seen;
 static int fps_forced;   // frame_step_force_hz: a rate the step scan (stepscan.c) holds over the setting, 0 none
+// Frame generation (vk_fg.cpp) shows a picture made between each two frames: while it does, a rate set above 60 runs
+// the game at 60 (its own whole step, which every mission script and timer is made for: issue #35) and 120 are shown.
+// Held FG_HOLD presents after the last generated picture, so a frame without one (a load) does not flip the rate.
+#define FG_HOLD 30
+static int fg_on;
 
-static int fps_parse(void) {
+static int fps_setting(void) {
     if (fps_forced) return fps_forced;
     const char *e = cfg_get("ACR_FPS_LIMIT");
     if (!e || !*e) return 30;
@@ -68,6 +73,13 @@ static int fps_parse(void) {
     }
     return n >= FPS_MAX ? FPS_MAX : n >= 60 ? (int)n : 30;
 }
+
+static int fps_parse(void) {
+    int n = fps_setting();
+    return fg_on && n > 60 ? 60 : n;
+}
+
+int frame_step_setting_hz(void) { return fps_setting(); }
 
 static void fps_live(void) {
     unsigned v = cfg_version();
@@ -289,6 +301,14 @@ static void fps_at(void) {
 }
 
 void frame_step_present(uint64_t display_ns, int interval) {
+    static int fg_hold;
+    fg_hold = gfx_frame_gen_live() ? FG_HOLD : fg_hold ? fg_hold - 1 : 0;
+    if ((fg_hold > 0) != fg_on) {
+        fg_on = fg_hold > 0;
+        fps_hz = -1;   // fps_live reads the rate again
+        rt_log("frame rate: %s", fg_on ? "frame generation on: the game at 60, a picture made between each two"
+                                       : "frame generation off: the setting's rate");
+    }
     stepscan_present();
     fps_at();
     double dt = last_ns ? (double)(display_ns - last_ns) * 1e-9 : 0;

@@ -3,19 +3,23 @@
 From <https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/tree/v1.1.4>, MIT (`LICENSE.txt`), via Savage Wind
 (<https://github.com/Revivedx/SavageWindRecomp>, MIT, `third_party/FidelityFX`) and TotK Recomp
 (<https://github.com/valentderah/totk-pc-recomp> @ `afae80c908ab9fc9cdbafa9ed5295c946d80aa21`, MIT,
-`runtime/third_party/FidelityFX`), of which this is the FSR 3.1 upscaler's part. `runtime/vk_fsr3.cpp` drives the
-upscaler on the SDK's Vulkan backend directly, without the SDK's ffx-api DLL layer.
+`runtime/third_party/FidelityFX`): the FSR 3.1 upscaler and FSR 3 frame generation (frame interpolation and optical
+flow). `runtime/vk_fsr3.cpp` drives the upscaler and `runtime/vk_fg.cpp` the frame generation on the SDK's Vulkan
+backend directly, without the SDK's frame interpolation swapchain or its ffx-api DLL layer.
 
 What is here:
 
-- `sdk/include/FidelityFX/host`: the SDK's public headers; `gpu`: the shader headers of the FSR 3 upscaler, SPD (which
-  the upscaler includes) and FSR 1 (the upscaler's RCAS). The host headers of the other effects stay, unchanged,
+- `sdk/include/FidelityFX/host`: the SDK's public headers; `gpu`: the shader headers of the FSR 3 upscaler, frame
+  interpolation, optical flow, SPD (which the upscaler and optical flow include) and FSR 1 (the upscaler's RCAS). The host headers of the other effects stay, unchanged,
   because the SDK's own headers include each other.
-- `sdk/src/components/fsr3upscaler`: the upscaler.
-- `sdk/src/backends/vk/ffx_vk.cpp` and its `shaders/fsr3upscaler` (GLSL).
+- `sdk/src/components/fsr3upscaler`, `frameinterpolation`, `opticalflow`: the three effects.
+- `sdk/src/backends/vk/ffx_vk.cpp` and its `shaders/fsr3upscaler`, `shaders/frameinterpolation`, `shaders/opticalflow`
+  (GLSL).
 - `sdk/src/shared`: the SDK's assert, message and object-management helpers.
 - `sdk/src/backends/shared/ffx_shader_blobs.h`: the declaration of the blob lookup, which `runtime/vk_fsr3.cpp`
   implements.
+- `spirv/ffx_shaders_vk.h`: frame interpolation (both depth directions) and optical flow compiled the same way
+  (`python tools/ffx_shaders.py --effects fi,of`; identical to TotK Recomp's).
 - `spirv/ffx_fsr3upscaler_vk.h`: the upscaler's shaders compiled to SPIR-V with their bindings by
   `tools/ffx_shaders.py` (glslangValidator from MSYS2 UCRT64 or the Vulkan SDK) in place of the SDK's Windows-only
   FidelityFX_SC.exe, one permutation per pass: HDR input, render-size motion vectors without jitter, inverted

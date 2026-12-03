@@ -24,6 +24,7 @@
 #include "vk.h"
 #include "vk_dlaa.h"
 #include "vk_exec.h"
+#include "vk_fg.h"
 #include "vk_fsr3.h"
 #include "vk_rec.h"
 #include "nvn_api.h"
@@ -309,9 +310,16 @@ static struct {
     int on;                      // the dlaa setting, read at each present (the menu switches it live)
     int preset, preset_dirty;    // the DLSS model features are created with (preset_value); a change pending
     unsigned cfg_seen;           // cfg_version when preset was read
+    // frame generation (vk_fg.cpp), DLAA off: the scene is followed for it this frame (vk_fg_wanted), its motion is in
+    // the motion image (fg_motion), and the picture the HUD goes over (hud_t) and the window texture (win) as found
+    int fg, fg_mv_ok, hud, hud_wait, fin, gen;
+    VkExecTarget hud_t, win;
 } D = {.mv_ok = -1, .cfg_seen = ~0u};   // cfg_seen: the first frame reads the preset
 
 static int dl_active(void) { return N.available && !D.failed && D.on; }
+static int track(void) { return dl_active() || D.fg; }
+int vk_dlaa_fg_on;               // D.fg for vk_exec_draw.c's per-draw test (vk_dlaa_hud) and vk_exec.c (vk_dlaa_sub_end)
+int vk_dlaa_fg(void) { return D.fg; }
 
 static void dl_fail(const char *what, NgxResult r) {
     rt_log("dlaa: %s failed (%08x): DLAA off for this run", what, (unsigned)r);
@@ -373,7 +381,7 @@ static struct Size *size_for(VkCommandBuffer cb, uint32_t w, uint32_t h, uint32_
         !image2d(sw, sh, VK_FORMAT_R16G16_SFLOAT, u, &e->mv, &e->mv_mem, &e->mv_view))   // at the feature's size
         return NULL;
     int nim = 2;
-    if (engine == ENG_FSR3) {
+    if (engine == ENG_FSR3 || D.fg) {   // FSR 3.1 and frame generation take the depth as R32F
         VkBufferCreateInfo bi = {.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO, .size = (VkDeviceSize)w * h * 4,
                                  .usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT};
         VmaAllocationCreateInfo ai = {.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE};
@@ -617,7 +625,7 @@ static uint64_t find_vp(uint64_t addr, uint64_t size) {
 // it is found the other draws are left alone: scanning each one's constants cost half the replay's busy time in a
 // battle (1200 draws a frame).
 void vk_dlaa_draw(VkExec *ex) {
-    if (!dl_active() || D.ended || D.cam_addr) return;
+    if (!track() || D.ended || D.cam_addr) return;
     const p_bind_buf *b = &ex->ubo[0][0];   // the vertex stage's c3: the replay keeps user banks from c3 on
     const VkExecTarget *z = &ex->depth;
     if (!b->addr || !z->image || z->width < 640 || !scene_depth(z->format) || (D.jdepth && z->image != D.jdepth)) return;
@@ -869,9 +877,11 @@ static int scene_color(VkFormat f) {
     return f == VK_FORMAT_B10G11R11_UFLOAT_PACK32 || f == VK_FORMAT_R16G16B16A16_SFLOAT;
 }
 
+static void fg_motion(VkExec *ex);
+
 void vk_dlaa_pass(VkExec *ex) {
     const VkExecTarget *c = &ex->color[0], *z = &ex->depth;
-    if (!dl_active() || D.done) return;
+    if (!track() || D.done) return;
     // The G-buffer: several colour targets with a D32F depth of at least 640 wide. Only the light target drawn after it
     // arms the frame; at night the game draws into the light target alone with the scene depth before the G-buffer too,
     // and DLAA then ran at a small pass ahead of the whole scene, which reached the screen jittered.
@@ -890,6 +900,7 @@ void vk_dlaa_pass(VkExec *ex) {
     if (!D.ended) {
         if (!ex->pass_w || ex->pass_w * 4 > D.color.width) return;
         D.ended = 1;
+        if (!dl_active()) return fg_motion(ex);   // frame generation: the motion and the SDK's prepare, at any size
         unsigned o[2], s[2];
         res_sizes(o, s);
         // DLAA in place; a scene smaller than the output waits for the game's scaling draw (vk_dlaa_scale_draw)
@@ -914,15 +925,19 @@ static void preset_check(void) {
 void vk_dlaa_frame(void) {
     preset_check();
     int on = N.available && cfg_bool("ACR_DLAA");
-    if (on != D.on) {
-        rt_log("dlaa: %s", on ? "on" : "off");
-        D.on = on;
+    vk_fg_frame();
+    int fg = vk_fg_wanted(on && !D.failed);   // (off while DLAA runs: said once)
+    D.hud = D.hud_wait = D.fin = D.gen = D.fg_mv_ok = 0;
+    if (on != D.on || fg != D.fg) {
+        if (on != D.on) rt_log("dlaa: %s", on ? "on" : "off");
+        if (fg != D.fg) rt_log("dlaa: the scene is %s for frame generation", fg ? "followed" : "no longer followed");
+        D.on = on, D.fg = vk_dlaa_fg_on = fg;
         // either way the next DLAA frame starts a new history from an unjittered frame
         D.reset = 1, D.cam_prev_ok = 0, D.jit_ok = D.jit_used = D.armed = D.done = D.gbuf = D.ended = D.up = 0;
         D.hold = 0;
         return;
     }
-    if (!dl_active()) return;
+    if (!track()) return;
     if (!D.done) D.frames_missed++;
     if (D.jit_used && !D.done) D.hold = 60, D.holds++;   // jittered but not resolved: that frame shook
     else if (D.hold) D.hold--;
@@ -1026,3 +1041,128 @@ int vk_dlaa_scale_draw(VkExec *ex) {
 
 int vk_dlaa_ran(void) { return D.done || D.up; }
 int vk_dlaa_dlss(void) { return vk_dlaa_wanted() && engine == ENG_DLSS; }
+
+// ---------------------------------------------------------------- frame generation (vk_fg.cpp), DLAA off
+// The scene is followed as for DLAA (vk_dlaa_pass: armed on the light target, ended at the first pass a quarter as
+// wide), without the jitter. Three points of the frame:
+// 1. The scene's end (fg_motion): the camera motion at the scene's size (mv_pass), the depth's R32F copy and the SDK's
+//    prepare. The game's dynamic resolution is off meanwhile (resolution.c res_present), so the scene fills its targets.
+// 2. The picture before the HUD (vk_dlaa_hud, at each draw): Age of Calamity scales its tonemapped 8-bit scene into a
+//    target of the output's size and draws the HUD over it; that target is the window texture itself (seen at a
+//    2688x1512 scene under a 1920x1080 output: sRGB, three of them in turn, the scene's depth bound), or a float
+//    target one last draw copies into the window texture (vk_hdr.c). So after the scene's end, the first draw into a
+//    target of the output's size is the picture; before the second draw into it (the HUD's first) it is copied as the
+//    picture without HUD. A draw into an 8-bit target of that size before that (a frame without HUD: a cutscene) is
+//    the copy into the window texture, and the picture is copied then.
+// 3. The submission's end after the window texture was drawn (vk_dlaa_sub_end): the optical flow and the
+//    interpolation, which read the window texture as the picture with the HUD.
+static int rgba8(VkFormat f) {
+    return f == VK_FORMAT_R8G8B8A8_SRGB || f == VK_FORMAT_R8G8B8A8_UNORM || f == VK_FORMAT_B8G8R8A8_SRGB ||
+           f == VK_FORMAT_B8G8R8A8_UNORM;
+}
+
+static void fg_motion(VkExec *ex) {
+    const VkExecTarget *t = &D.color, *z = &D.depth;
+    uint32_t w = t->width, h = t->height;
+    VkCommandBuffer cb = ex->cb;
+    uint64_t c0 = kern_now_ns();
+    D.done = 1;
+    vk_exec_barrier(ex);   // what drew the scene is done (ends an open pass)
+    D.jdepth = z->image;   // the scene depth vk_dlaa_draw knows the scene's draws by in the next frame
+    static int said;
+    if (z->level || z->base_layer || z->width != w || z->height != h) {
+        if (!said) said = 1, rt_log("fg: the scene depth is not the first level and layer of an image of the light "
+                                    "target's size (level %u, layer %u, %ux%u against %ux%u): no frame generation",
+                                    z->level, z->base_layer, z->width, z->height, w, h);
+        return;
+    }
+    struct Size *e = size_for(cb, w, h, w, h, 0, w, h);
+    if (!e || !e->zc) {
+        if (!said) said = 1, rt_log("fg: no memory for the motion and depth images at %ux%u: no frame generation", w, h);
+        return;
+    }
+    e->used = D.evals + 1;
+    // the depth aspect as R32F through a buffer, as for FSR 3.1 (fsr_eval): the SDK takes no D32F/S8
+    VkBufferImageCopy rz = {.imageSubresource = {VK_IMAGE_ASPECT_DEPTH_BIT, z->level, z->base_layer, 1},
+                            .imageExtent = {w, h, 1}};
+    vkCmdCopyImageToBuffer(cb, z->image, VK_IMAGE_LAYOUT_GENERAL, e->zb, 1, &rz);
+    full_barrier(cb);
+    rz.imageSubresource = (VkImageSubresourceLayers){VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+    vkCmdCopyBufferToImage(cb, e->zb, e->zc, VK_IMAGE_LAYOUT_GENERAL, 1, &rz);
+    full_barrier(cb);
+    VkImageView zv = vk_exec_target_view(z->img, z->format, VK_IMAGE_VIEW_TYPE_2D, VK_IMAGE_ASPECT_DEPTH_BIT, z->level,
+                                         z->base_layer, 1, 0);
+    unsigned o[2], sc[2];
+    res_sizes(o, sc);
+    // reversed depth (1 at the near plane, camera_planes), a far plane, centimetres
+    VkFgScene s = {.depth = e->zc, .mv = e->mv, .w = w, .h = h, .ow = o[0], .oh = o[1], .meters_per_unit = 0.01f,
+                   .inverted = 1};
+    camera_planes(&s.near_m, &s.far_m, &s.fov_y);
+    // the camera before mv_pass keeps this frame's view-projection as last frame's
+    int cut = D.cam_addr ? vk_fg_camera(D.cam_vp, &s) : 1;
+    vk_fg_mark(cb, FG_T_MV0);
+    int have = mv_pass(cb, e, zv, w, h, 0.0f, 0.0f);
+    if (!have) {   // no camera or no last frame: zero motion, and the SDK starts over
+        VkClearColorValue zero = {{0, 0, 0, 0}};
+        VkImageSubresourceRange all = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+        vkCmdClearColorImage(cb, e->mv, VK_IMAGE_LAYOUT_GENERAL, &zero, 1, &all);
+        full_barrier(cb);
+    }
+    vk_fg_mark(cb, FG_T_MV1);
+    s.reset = !have || cut;
+    D.fg_mv_ok = vk_fg_prepare(cb, &s);
+    ex->recorded += 8;
+    vk_exec_draw_new_cb();   // the SDK bound pipelines and descriptor sets of its own: the next draw binds everything again
+    vk_fg_cpu(kern_now_ns() - c0);
+}
+
+void vk_dlaa_hud(VkExec *ex) {
+    if (!D.fg_mv_ok || !D.ended || D.fin) return;
+    const VkExecTarget *c = &ex->color[0];
+    // (a depth may be bound: the game scales its 8-bit picture straight into the window texture and draws the HUD
+    // over it there with the scene's depth bound, seen at a scene of 2688x1512 under a 1920x1080 output)
+    if (ex->pass_ncolor != 1 || !c->image || c->level || c->is3d || c->samples > 1) return;
+    unsigned o[2], sc[2];
+    res_sizes(o, sc);
+    if (c->width != o[0] || c->height != o[1]) return;
+    if (D.hud) {   // after the picture: the copy into the window texture
+        if (rgba8(c->format)) D.win = *c, D.fin = 1;
+        return;
+    }
+    if (!D.hud_wait) {   // the picture's first draw (the scaling)
+        D.hud_t = *c, D.hud_wait = 1;
+        return;
+    }
+    if (c->image != D.hud_t.image && !rgba8(c->format)) return;
+    D.hud = 1;
+    if (rgba8(c->format)) D.win = *c, D.fin = 1;   // no HUD this frame, or the picture is the window texture itself
+    static int logged;
+    if (logged < 2) {
+        logged++;
+        rt_log("fg: the picture before the HUD: %ux%u format %d; %s", D.hud_t.width, D.hud_t.height,
+               (int)D.hud_t.format, c->image == D.hud_t.image ? "the HUD draws over it" : "no HUD, this draw copies it out");
+    }
+    uint64_t c0 = kern_now_ns();
+    VkExecTarget p = D.hud_t;
+    vk_exec_pass_end(ex);
+    vk_exec_barrier(ex);   // what drew the picture is done
+    vk_fg_hudless(ex->cb, p.image, p.format, p.level, p.base_layer, p.width, p.height);
+    ex->recorded += 4;
+    ex->dirty = VK_EXEC_DIRTY_ALL;
+    vk_exec_pass_begin(ex);
+    vk_fg_cpu(kern_now_ns() - c0);
+}
+
+void vk_dlaa_sub_end(VkExec *ex) {
+    if (!D.fin || D.gen) return;
+    D.gen = 1;
+    uint64_t c0 = kern_now_ns();
+    vk_exec_barrier(ex);   // the window texture is drawn
+    const VkExecTarget *w = &D.win;
+    if (!w->level && !w->base_layer)
+        vk_fg_generate(ex->cb, ex->fence, __atomic_load_n(&gfx_counters.frames, __ATOMIC_RELAXED) + 1, w->image, w->format,
+                       w->width, w->height);
+    ex->recorded += 4;
+    vk_exec_draw_new_cb();   // the SDK bound pipelines and descriptor sets of its own
+    vk_fg_cpu(kern_now_ns() - c0);
+}

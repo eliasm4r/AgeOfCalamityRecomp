@@ -53,7 +53,9 @@ void vk_queue_lock(void);
 void vk_queue_unlock(void);
 void res_sizes(unsigned out[2], unsigned scene[2]);
 double frame_step_limit_hz(void);
+int frame_step_setting_hz(void);
 int vk_dlaa_missing(void);
+int gfx_frame_gen_live(void);   // vk_backend.c: the last frame went out with a generated picture before it
 extern const int rt_game_version;
 extern const char rt_port_version[];
 void cheats_frame(uint64_t frame);   // cheats.c
@@ -718,6 +720,13 @@ static void tab_screen(float scale) {
     opt_choice("ACR_DLSS_PRESET", UI_MENU_DLSS_PRESET, preset, 3, UI_MENU_DLSS_PRESET_DESC);
     if (cfg_bool("ACR_DLAA") && !vk_dlaa_missing()) opt_disable_next(UI_MENU_FXAA_DLAA_ON);   // vk_fxaa.c stays off
     opt_toggle("ACR_FXAA", UI_MENU_FXAA, UI_MENU_FXAA_DESC);
+    // frame generation (vk_fg.cpp): off with DLAA, HDR or a limit of 60 or less (vk_fg_wanted), said on the row
+    if ((cfg_bool("ACR_DLAA") && !vk_dlaa_missing()) || cfg_bool("ACR_HDR") || frame_step_setting_hz() <= 60)
+        opt_disable_next(UI_MENU_FRAME_GEN_NO);
+    static const UiTextId fg[] = {UI_MENU_FRAME_GEN_OFF, UI_MENU_FRAME_GEN_FSR3};
+    static const char *const fg_vals[] = {"off", "fsr3"};
+    const char *fg_names[] = {menu_text(fg[0]), menu_text(fg[1])};
+    opt_choice_list("ACR_FRAME_GEN", UI_MENU_FRAME_GEN, fg_vals, fg_names, 2, UI_MENU_FRAME_GEN_DESC);
     rows_color();
     opt_group(UI_MENU_HDR_GROUP);
     opt_toggle("ACR_HDR", UI_MENU_HDR, UI_MENU_HDR_DESC);
@@ -1407,7 +1416,7 @@ static void perf_tick(uint64_t now, const MenuTarget *t) {
         g_perf_frames = 0;
     } else {
         g_perf_win_ns += d;
-        g_perf_frames++;
+        g_perf_frames += gfx_frame_gen_live() ? 2 : 1;   // frame generation: the picture made before this one is shown too
         if (d > g_perf_max_ns) g_perf_max_ns = d;
         if (g_perf_win_ns >= 500000000ull) {
             snprintf(g_perf_text, sizeof g_perf_text, menu_text(UI_PERF_LINE_FPS), g_perf_frames * 1e9 / g_perf_win_ns);
@@ -1503,6 +1512,7 @@ static void perf_full_draw(const MenuTarget *t, float scale) {
     float w = (float)t->width;
     PerfStats s;
     perfmon_snapshot(&s);
+    if (gfx_frame_gen_live()) s.fps *= 2;   // the pictures shown, the generated ones included (frame times stay the game's)
     ImGui::SetNextWindowPos(ImVec2(w - 12 * scale, 12 * scale), ImGuiCond_Always, ImVec2(1, 0));
     ImGui::SetNextWindowBgAlpha(0.6f);
     ImGui::Begin("##perf", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |

@@ -108,6 +108,9 @@ void vk_present_image(VkImage src, VkImageLayout layout, VkFormat fmt, int w, in
 // vk_present_image split in two: vk_present_blit submits the blit and leaves the present waiting, vk_present_flip
 // queues it. The next blit or a swapchain rebuild queues a waiting present first.
 void vk_present_blit(VkImage src, VkImageLayout layout, VkFormat fmt, int w, int h, const int crop[4]);
+// Frame generation (vk_backend.c): the generated picture gen (RGBA8 UNORM, GENERAL) then the game's frame src, both blits
+// submitted and both presents left waiting (vk_present_flip twice). 0: the first could not go out, src went alone.
+int vk_present_blit_pair(VkImage gen, VkImage src, VkFormat fmt, int w, int h, const int crop[4]);
 // FSR 1 on the present (vk_fsr.c): records EASU (+ RCAS) of src's crop rectangle {x, y, w, h} (src sw x sh, in GENERAL,
 // read through a view of fmt) scaled to dw x dh, and returns the RGBA16F image of that size holding it, in GENERAL (the
 // caller draws it into the swapchain image). VK_NULL_HANDLE = nothing recorded (the setting says bilinear, no upscale

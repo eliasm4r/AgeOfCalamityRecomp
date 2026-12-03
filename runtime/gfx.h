@@ -126,6 +126,7 @@ typedef struct {
     void (*cpu_synced)(uint64_t fence);
 } GfxBackend;
 extern const GfxBackend gfx_null_backend, gfx_vulkan_backend;
+int gfx_frame_gen_live(void);        // vk_backend.c: the last frame was shown with a generated picture before it
 const GfxBackend *gfx_backend(void);                       // ACR_GPU=null|vulkan (default vulkan)
 
 // ---- NVN front end (nvn_procs.c)

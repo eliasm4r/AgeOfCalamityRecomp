@@ -35,6 +35,9 @@ typedef struct {
 int fsr3_dispatch(VkCommandBuffer cb, const Fsr3Frame *f);
 // Before the device goes away; harmless when nothing was made.
 void fsr3_release(void);
+// vk_fg.cpp ffxGetPermutationBlobByIndex for FFX_EFFECT_FSR3UPSCALER: the blob of pass (FfxFsr3UpscalerPass) for the
+// SDK's permutation options into out (an FfxShaderBlob). 0: no shader for that pass.
+int vk_fsr3_blob(uint32_t pass, uint32_t options, void *out);
 
 #ifdef __cplusplus
 }

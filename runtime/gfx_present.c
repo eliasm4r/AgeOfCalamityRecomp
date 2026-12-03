@@ -28,6 +28,7 @@
 #include "tex.h"
 #include "ui/menu.h"
 #include "vk.h"
+#include "vk_fg.h"
 
 #define FRAMES 2
 #define MAX_IMAGES 16
@@ -132,8 +133,12 @@ static VmaAllocation g_cap_alloc;
 static uint8_t *g_cap_ptr;
 static VkDeviceSize g_cap_size;
 static int g_cap_w, g_cap_h, g_cap_valid;
-static int g_flip_on;            // vk_present_blit submitted the blit of swapchain image g_flip_idx; vk_present_flip presents it
-static uint32_t g_flip_idx;
+// vk_present_blit submitted the blits of swapchain images g_flip_idx[0 .. g_flip_n), oldest first; vk_present_flip
+// presents the oldest. Two only with frame generation's pair (vk_present_blit_pair): the generated picture, then the
+// game's frame.
+static int g_flip_n;
+static uint32_t g_flip_idx[2];
+static int g_fg_images = -1;     // the swapchain was built with frame generation's extra image (create_swapchain)
 
 // ---- ACR_FLIGHT thumbnails (flight.c; g_pl): each present also blits the swapchain image down into slot frame % g_th_n
 // of a host-visible ring. A slot's tag names the frame it holds complete; recording a new frame clears the tag first,
@@ -241,6 +246,8 @@ static void window_settings_live(void) {
         snprintf(present, sizeof present, "%s", e);
         if (started) plat_xchg32(&g_dirty, 1);
     }
+    // frame_gen switched in the menu: the swapchain is built again with its image count
+    if (started && g_fg_images >= 0 && (vk_fg_engine() != VK_FG_OFF) != g_fg_images) plat_xchg32(&g_dirty, 1);
     if (started) gfx_window_apply_settings();
     started = 1;
 }
@@ -343,15 +350,16 @@ static void pw_main(void *arg) {
     }
 }
 
-// Queues the present of a blit vk_present_blit left waiting (g_pl held). A swapchain rebuild and the next blit flush it
-// first; the device release drops it.
-static void flip_locked(void) {
-    if (!g_flip_on) return;
-    g_flip_on = 0;
+// Queues the present of the oldest blit vk_present_blit left waiting (g_pl held).
+static void flip_one(void) {
+    if (!g_flip_n) return;
+    uint32_t idx = g_flip_idx[0];
+    g_flip_idx[0] = g_flip_idx[1];
+    g_flip_n--;
     if (!g_sc) return;
     VkPresentInfoKHR pi = {.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR, .waitSemaphoreCount = 1,
-                           .pWaitSemaphores = &g_render_done[g_flip_idx], .swapchainCount = 1, .pSwapchains = &g_sc,
-                           .pImageIndices = &g_flip_idx};
+                           .pWaitSemaphores = &g_render_done[idx], .swapchainCount = 1, .pSwapchains = &g_sc,
+                           .pImageIndices = &idx};
     VkPresentIdKHR pid = {.sType = VK_STRUCTURE_TYPE_PRESENT_ID_KHR, .swapchainCount = 1};
     uint64_t id = 0;
     if (vk_ctx()->has_present_wait && (rt_trace & RT_TRACE_PRESENT)) {
@@ -369,6 +377,12 @@ static void flip_locked(void) {
     if (id) __atomic_store_n(&g_pw_id, id, __ATOMIC_RELEASE);
     vk_device_fault_report(r);
     if (r == VK_ERROR_OUT_OF_DATE_KHR || r == VK_SUBOPTIMAL_KHR) plat_xchg32(&g_dirty, 1);
+}
+
+// Every blit left waiting goes out, in order (g_pl held): before a swapchain rebuild and before the next blit (but the
+// pair's second); the device release drops them.
+static void flip_locked(void) {
+    while (g_flip_n) flip_one();
 }
 
 static void free_capture(void) {
@@ -405,7 +419,10 @@ static int create_swapchain(void) {
         if (fmts[i].format == VK_FORMAT_B8G8R8A8_UNORM && fmts[i].colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) { sf = fmts[i]; found = 1; }
     for (uint32_t i = 0; i < nf && !found; i++)
         if (fmts[i].format == VK_FORMAT_R8G8B8A8_UNORM && fmts[i].colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) { sf = fmts[i]; found = 1; }
-    uint32_t count = caps.minImageCount + 1;
+    // Frame generation's pair holds two images acquired at once (the generated picture's blit waits while the game's
+    // frame is blitted): one image more, while frame_gen names a generator
+    int fg_images = g_fg_images = vk_fg_engine() != VK_FG_OFF;
+    uint32_t count = caps.minImageCount + 1 + (fg_images ? 1u : 0u);
     if (caps.maxImageCount && count > caps.maxImageCount) count = caps.maxImageCount;
     if (count > 8) count = 8;
 
@@ -654,14 +671,22 @@ static VkFormat unorm_view_format(VkFormat fmt) {
 // The last picture presented, for vk_present_again (under g_pl)
 static struct { VkImage src; VkImageLayout layout; VkFormat fmt; int w, h, crop[4], has_crop; } g_last;
 
-static void present_image(VkImage src, VkImageLayout layout, VkFormat fmt, int w, int h, const int crop[4], int defer) {
-    int general = layout == VK_IMAGE_LAYOUT_GENERAL;
+// pair: 0 a present alone, 1 the generated picture of frame generation's pair, 2 the game's frame after it (the first
+// stays waiting; the menu overlay is laid out once for both). 1 when the blit was submitted.
+static int g_overlay_on;   // the last laid-out frame showed the menu overlay (a pair's second draws it again)
+
+static int present_image(VkImage src, VkImageLayout layout, VkFormat fmt, int w, int h, const int crop[4], int defer,
+                         int pair) {
+    int general = layout == VK_IMAGE_LAYOUT_GENERAL, done = 0;
     gfx_window_start();
     VkCtx *c = vk_ctx();
     plat_rmutex_lock(&g_pl);
-    g_last.src = src, g_last.layout = layout, g_last.fmt = fmt, g_last.w = w, g_last.h = h, g_last.has_crop = crop != NULL;
-    if (crop) memcpy(g_last.crop, crop, sizeof g_last.crop);
-    flip_locked();
+    if (pair != 1) {   // (vk_present_again shows the game's frame, not a generated one)
+        g_last.src = src, g_last.layout = layout, g_last.fmt = fmt, g_last.w = w, g_last.h = h;
+        g_last.has_crop = crop != NULL;
+        if (crop) memcpy(g_last.crop, crop, sizeof g_last.crop);
+    }
+    if (pair != 2) flip_locked();
     if (!g_sc || plat_cas32(&g_dirty, 0, 0)) {
         if (!wsys_minimized() && !create_swapchain() && !g_sc) goto out;
     }
@@ -701,8 +726,14 @@ static void present_image(VkImage src, VkImageLayout layout, VkFormat fmt, int w
     MenuTarget mt = {c->instance, c->phys, c->device, c->gfx_family, c->gfx_queue,
                      g_sc_hdr ? VK_FORMAT_R8G8B8A8_UNORM : g_sc_fmt, g_sc_ext.width,
                      g_sc_ext.height, cw, ch, g_scaler};
-    int overlay = g_sc_view[idx] &&
+    int overlay;
+    if (pair == 2) {
+        overlay = g_sc_view[idx] && g_overlay_on;
+    } else {
+        overlay = g_sc_view[idx] &&
                   menu_overlay_frame(__atomic_load_n(&gfx_counters.frames, __ATOMIC_RELAXED), &mt, &menu_shot);
+        g_overlay_on = overlay;
+    }
     // ACR_PRESENT_SHOT=<frame>[:<path>]: the swapchain image of that present as a PNG (what the window shows: colour
     // adjustment, upscale and the menu overlay included), default present_shot.png beside the executable's cwd.
     static int ps_state = -1;
@@ -727,7 +758,7 @@ static void present_image(VkImage src, VkImageLayout layout, VkFormat fmt, int w
         menu_shot = ps_path;
     }
     int cap = (g_capture || menu_shot) && ensure_capture_buffer();
-    int thumb = g_th_n && ensure_thumbs();
+    int thumb = pair != 1 && g_th_n && ensure_thumbs();   // the flight recorder keeps the game's frames
 
     VkCommandBuffer cb = g_cb[slot];
     vkResetCommandBuffer(cb, 0);
@@ -858,8 +889,9 @@ static void present_image(VkImage src, VkImageLayout layout, VkFormat fmt, int w
     r = vkQueueSubmit2(c->gfx_queue, 1, &si, g_fence[slot]);
     vk_queue_unlock();
     if (r == VK_SUCCESS) {
-        g_flip_on = 1;
-        g_flip_idx = idx;
+        if (g_flip_n == 2) flip_one();   // (not reached: every blit but a pair's second flushes the waiting ones)
+        g_flip_idx[g_flip_n++] = idx;
+        done = 1;
         if (!defer) flip_locked();
     } else {
         vk_device_fault_report(r);
@@ -876,19 +908,30 @@ static void present_image(VkImage src, VkImageLayout layout, VkFormat fmt, int w
     }
 out:
     plat_rmutex_unlock(&g_pl);
+    return done;
 }
 
 void vk_present_image(VkImage src, VkImageLayout layout, VkFormat fmt, int w, int h, const int crop[4]) {
-    present_image(src, layout, fmt, w, h, crop, 0);
+    present_image(src, layout, fmt, w, h, crop, 0, 0);
 }
 
 void vk_present_blit(VkImage src, VkImageLayout layout, VkFormat fmt, int w, int h, const int crop[4]) {
-    present_image(src, layout, fmt, w, h, crop, 1);
+    present_image(src, layout, fmt, w, h, crop, 1, 0);
+}
+
+int vk_present_blit_pair(VkImage gen, VkImage src, VkFormat fmt, int w, int h, const int crop[4]) {
+    // without the first blit (no swapchain, minimised) the game's frame goes alone, as any present
+    if (!present_image(gen, VK_IMAGE_LAYOUT_GENERAL, VK_FORMAT_R8G8B8A8_UNORM, w, h, crop, 1, 1)) {
+        present_image(src, VK_IMAGE_LAYOUT_GENERAL, fmt, w, h, crop, 1, 0);
+        return 0;
+    }
+    present_image(src, VK_IMAGE_LAYOUT_GENERAL, fmt, w, h, crop, 1, 2);
+    return 1;
 }
 
 void vk_present_again(void) {
     plat_rmutex_lock(&g_pl);
-    if (g_last.src) present_image(g_last.src, g_last.layout, g_last.fmt, g_last.w, g_last.h, g_last.has_crop ? g_last.crop : NULL, 0);
+    if (g_last.src) present_image(g_last.src, g_last.layout, g_last.fmt, g_last.w, g_last.h, g_last.has_crop ? g_last.crop : NULL, 0, 0);
     plat_rmutex_unlock(&g_pl);
 }
 
@@ -914,7 +957,7 @@ void gfx_window_release_vk(void) {
         vk_queue_lock();
         vkDeviceWaitIdle(c->device);
         vk_queue_unlock();
-        g_flip_on = 0;   // its blit is done (device idle); the swapchain goes away unpresented
+        g_flip_n = 0;   // their blits are done (device idle); the swapchain goes away unpresented
         menu_vk_release();
         vk_fsr_release();
         vk_blit_release();

@@ -145,6 +145,14 @@ static const char *const text_en[UI_TEXT_COUNT] = {
                                  "behind moving characters, a little more flicker.",
     [UI_MENU_DLSS_PRESET_DEFAULT] = "Automatic", [UI_MENU_DLSS_PRESET_K] = "K (sharpest)",
     [UI_MENU_DLSS_PRESET_J] = "J (less ghosting)",
+    [UI_MENU_FRAME_GEN] = "Frame generation",
+    [UI_MENU_FRAME_GEN_DESC] = "The game runs at 60 and AMD FSR 3 makes a picture between each two, so 120 are shown. "
+                               "For a PC that cannot go much above 60: one that already runs faster looks smoother "
+                               "without it. A little more input delay. Needs a frame limit above 60; off while DLAA "
+                               "or HDR is on.",
+    [UI_MENU_FRAME_GEN_OFF] = "Off",
+    [UI_MENU_FRAME_GEN_FSR3] = "AMD FSR 3",
+    [UI_MENU_FRAME_GEN_NO] = "Off while DLAA or HDR is on, or at a frame limit of 60 or less",
     [UI_MENU_FXAA] = "Anti-aliasing (FXAA)",
     [UI_MENU_FXAA_DESC] = "Smooths jagged edges and slightly softens detail. Not used while DLSS or FSR 3.1 is on.",
 
@@ -600,6 +608,14 @@ static const char *const text_fr[UI_TEXT_COUNT] = {
                                  " : moins de traînées derrière les personnages, un peu plus de scintillement.",
     [UI_MENU_DLSS_PRESET_DEFAULT] = "Automatique", [UI_MENU_DLSS_PRESET_K] = "K (le plus net)",
     [UI_MENU_DLSS_PRESET_J] = "J (moins de traînées)",
+    [UI_MENU_FRAME_GEN] = "Génération d'images",
+    [UI_MENU_FRAME_GEN_DESC] = "Le jeu tourne à 60 et AMD FSR 3 fabrique une image entre chaque paire : 120 sont "
+                               "affichées. Pour un PC qui ne dépasse pas beaucoup 60 : un PC qui va déjà plus vite est "
+                               "plus fluide sans. Un peu plus de latence. Demande une limite au-dessus de 60 ; "
+                               "inactif avec DLAA ou HDR.",
+    [UI_MENU_FRAME_GEN_OFF] = "Désactivée",
+    [UI_MENU_FRAME_GEN_FSR3] = "AMD FSR 3",
+    [UI_MENU_FRAME_GEN_NO] = "Inactive avec DLAA ou HDR, ou à une limite de 60 ou moins",
     [UI_MENU_FXAA] = "Anticrénelage (FXAA)",
     [UI_MENU_FXAA_DESC] = "Lisse les contours en escalier et adoucit un peu les détails. Inactif quand DLSS ou FSR 3.1 "
                           "est activé.",

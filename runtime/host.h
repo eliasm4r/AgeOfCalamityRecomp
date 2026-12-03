@@ -317,6 +317,7 @@ int frame_step_interval(void);                             // vsyncs per game fr
 uint64_t frame_step_period_ns(void);                       // the time between two presents the setting asks for
 void frame_step_force_hz(int hz);                          // hold this rate over the setting (step scan), 0 releases it
 void stepscan_present(void);                               // stepscan.c: ACR_STEPSCAN diagnosis, at every present
+int frame_step_setting_hz(void);                         // the rate the setting asks for (60 while frame generation runs aside)
 double frame_step_limit_hz(void);                         // the frame rate set, 30 to 240 (overlay); 0 unknown
 int64_t frame_step_world_us(void);                         // game time since the loaded save's first frame, -1 before
                                                            // (ACR_FPS_LIMIT, live)
