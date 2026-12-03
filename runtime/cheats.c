@@ -47,6 +47,9 @@ typedef struct {
     int set;              // patch set, -1 none
     volatile int32_t on;
     char note[STATUS_MAX];
+    // what its runs did since it was switched on, logged once a few seconds in (cheats_frame): a cheat whose pointer
+    // chain breaks or that never stores is usually for another version of the game
+    uint32_t runs, stores, changed, broken;
 } Cheat;
 
 static Cheat *g_cheats;
@@ -196,9 +199,17 @@ static void wr_main(uint64_t a, const uint8_t *from, int n) {
     }
 }
 
+static uint32_t g_stores, g_changed, g_broken;   // run's counts for the cheat running (Cheat.stores ...)
+
 static void wr(uint64_t a, int width, uint64_t v) {
     uint64_t now;
-    if (!rd(a, width, &now) || !memcmp(&now, &v, (size_t)width)) return;   // unchanged: no write, no protection change
+    g_stores++;
+    if (!rd(a, width, &now)) {
+        g_broken++;
+        return;
+    }
+    if (!memcmp(&now, &v, (size_t)width)) return;   // unchanged: no write, no protection change
+    g_changed++;
     void *p = (void *)(uintptr_t)a;
     if (in_main(a, (unsigned)width)) {
         wr_main(a, (const uint8_t *)&v, width);
@@ -321,7 +332,10 @@ static void run(const Cheat *c, uint64_t keys) {
             r[y] = imm64(w + i + 1);
             break;
         case 5:   // 5TMRI0AA AAAAAAAA: R = (I ? R : region M) + A, read
-            if (!rd(z ? r[y] + rel : region(x) + rel, width, &v)) return;   // a broken pointer chain: nothing more
+            if (!rd(z ? r[y] + rel : region(x) + rel, width, &v)) {   // a broken pointer chain: nothing more
+                g_broken++;
+                return;
+            }
             r[y] = v;
             break;
         case 6: {   // 6T0RIor0 V V: store V at R (+ register r); I: R += width
@@ -700,6 +714,7 @@ void cheats_set(int i, int on) {
     Cheat *c = &g_cheats[i];
     if (c->info.kind != CHEAT_CODE && c->info.kind != CHEAT_KEY && c->info.kind != CHEAT_DATA) return;
     plat_xchg32(&c->on, on != 0);
+    c->runs = c->stores = c->changed = c->broken = 0;   // (the counts start over: cheats_frame logs them again)
     if (c->info.kind == CHEAT_CODE) rt_patch_switch(c->set, on);   // CHEAT_KEY: cheats_frame follows the buttons
     cfg_set(c->info.key, on ? "1" : "0");
     rt_log("cheats: %s/%s %s", c->info.mod, c->info.name, on ? "on" : "off");
@@ -720,7 +735,16 @@ void cheats_frame(uint64_t frame) {
             }
             break;
         case CHEAT_DATA:
-            if (c->on) run(c, keys);
+            if (c->on) {
+                g_stores = g_changed = g_broken = 0;
+                run(c, keys);
+                c->runs++, c->stores += g_stores, c->changed += g_changed, c->broken += g_broken;
+                if (c->runs == 180)   // ~3 s on
+                    rt_log("cheats: %s/%s after %u runs: %u stores, %u changed a value, %u reads or stores at an address "
+                           "the game has not mapped%s", c->info.mod, c->info.name, c->runs, c->stores, c->changed,
+                           c->broken, c->broken && !c->changed ? " (a pointer chain that breaks: a cheat for another "
+                           "version of the game?)" : !c->stores ? " (nothing stored: its conditions never held)" : "");
+            }
             break;
         case CHEAT_MASTER:
             if (c->set < 0) run(c, keys);
