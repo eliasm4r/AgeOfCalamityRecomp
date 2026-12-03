@@ -9,6 +9,13 @@
   (Yu Gothic, Malgun Gothic, Microsoft YaHei / JhengHei on Windows, Noto CJK on Linux); without one the menu stays in
   English. The software keyboard (naming the horse) also has Polish, Turkish, Indonesian, Vietnamese and Brazilian
   Portuguese texts.
+- **Brazilian Portuguese game text through the Triforce Heroes fan translation**: put their mod (Emulador version)
+  in `mods/` and choose F1 > Language > Game language > Português (Brasil) · mod: the mod is switched on, and a new
+  save starts in English, the language the translation replaces (with a save, set the game's own Text language to
+  English). Choosing another language switches the mod off. The port does not ship the translation; the README links
+  to it.
+- **F1 > Language > Game language says what it does**: it is the language a new save starts with. The game keeps the
+  text and voice language in the save, so with a save it is changed in the game's own Settings.
 
 ### Fixed
 - **The cursor of the Royal Ancient Lab's research tree ran too fast above 30 fps** (Facilities): it moved once per

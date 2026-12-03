@@ -310,6 +310,35 @@ static int exefs_check(ModInfo *m, const char *path) {
     return w.unsupported || at.unsupported;
 }
 
+// Fan translations (mods_fan_translation): known by the FNV-1a of their data/LinkInfo2.bin (the game's own is
+// 8CEC3CD5), or by a folder name holding the team's name once a newer version changed that file.
+static void fan_translation(ModInfo *m) {
+    static const struct { uint32_t info; const char *team, *lang; } known[] = {
+        {0xB7C543B3u, "triforce", "pt-BR"},   // Triforce Heroes, "FINAL 2" (triforce-heroes.com.br)
+    };
+    char path[2200], name[256];
+    uint64_t n = 0;
+    if (snprintf(path, sizeof path, "%s/data/LinkInfo2.bin", m->romfs) >= (int)sizeof path) return;
+    uint8_t *data = plat_file_read(path, &n);
+    if (!data) return;
+    uint32_t h = fnv(data, (size_t)n);
+    free(data);
+    for (size_t i = 0; i < sizeof name && (name[i] = (char)tolower((unsigned char)m->name[i])); i++) {}
+    name[sizeof name - 1] = 0;
+    for (size_t i = 0; i < sizeof known / sizeof *known; i++)
+        if (h == known[i].info || strstr(name, known[i].team)) {
+            snprintf(m->fan_lang, sizeof m->fan_lang, "%s", known[i].lang);
+            return;
+        }
+}
+
+int mods_fan_translation(const char *lang) {
+    mods_scan();
+    for (int i = 0; i < nmods; i++)
+        if (mods[i].problem == MOD_OK && (mods[i].kind & MOD_ROMFS) && !strcmp(mods[i].fan_lang, lang)) return i;
+    return -1;
+}
+
 // One mod folder of the scan.
 static int scan_cb(const char *name, int kind, uint64_t size, void *ctx) {
     (void)size;
@@ -332,6 +361,7 @@ static int scan_cb(const char *name, int kind, uint64_t size, void *ctx) {
     find_root(path, "exefs", m->exefs, sizeof m->exefs);
     find_root(path, "cheats", m->cheats, sizeof m->cheats);
     if (m->romfs[0] && has_file(m->romfs)) m->kind |= MOD_ROMFS;
+    if (m->kind & MOD_ROMFS) fan_translation(m);
     if (m->exefs[0]) plat_fs_list(m->exefs, exefs_cb, &m->kind);
     if (m->cheats[0]) plat_fs_list(m->cheats, cheats_cb, &m->kind);
     int unsupported = exefs_check(m, path);
@@ -382,6 +412,7 @@ void mods_scan(void) {
                m->kind & MOD_EXEFS ? " exefs" : "", m->kind & MOD_SUBSDK ? " subsdk" : "",
                m->kind & MOD_CHEATS ? " cheats" : "", m->kind ? "" : " no files", problem_name(m->problem),
                m->note[0] ? ": " : "", m->note);
+        if (m->fan_lang[0]) rt_log("mods: %s: fan translation into %s", m->name, m->fan_lang);
     }
     rt_log("mods: %d folders in %s", nmods, dir);
 }

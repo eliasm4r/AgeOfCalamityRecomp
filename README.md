@@ -203,6 +203,15 @@ On the Steam Deck there are no build tools: the PC builds the cheats and patches
 (`dist/AgeOfCalamityRecomp` when it builds the Windows version too, else `dist/AgeOfCalamityRecomp-SteamDeck`), so put
 the mods there, build, then copy the Steam Deck folder with the same `mods/` to the Deck.
 
+### Fan translations
+
+- **Brazilian Portuguese** by **[Triforce Heroes](https://triforce-heroes.com.br/traducoes/hyrule-warriors-age-of-calamity)**:
+  download the **Emulador** version and unzip its folder into `mods/` (you get `mods/<folder>/romfs/data/LinkData2.bin`).
+  Then choose **F1 > Language > Game language > Português (Brasil) · mod** and restart: the mod is switched on, and a
+  new save starts in English, the language the translation replaces. The game keeps its text language in the save, so
+  with a save, also set the game's own **Settings > Text language** to English. Choosing another language in F1
+  switches the mod off again.
+
 <br>
 
 ## FAQ
@@ -302,6 +311,8 @@ How the port works and everything measured on the game is in [`docs/NOTES.md`](d
   the game-specific knowledge comes from **[nxnative](https://github.com/seedds/nxnative)** and
   **[MacNativeGames](https://github.com/ly05010419/MacNativeGames)**; shaders are translated by
   **[Ryujinx](https://github.com/Ryubing)**'s translator.
+- The Brazilian Portuguese fan translation is the work of **[Triforce Heroes](https://triforce-heroes.com.br)**; the
+  port only recognizes it, it does not ship it.
 - Third-party code and libraries are listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 ## Legal

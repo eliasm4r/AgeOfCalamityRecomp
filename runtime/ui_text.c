@@ -164,8 +164,10 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_MENU_FPS_30] = "30 FPS", [UI_MENU_FPS_60] = "60 FPS", [UI_MENU_FPS_120] = "120 FPS (experimental)",
     [UI_MENU_FPS_144] = "144 FPS (experimental)", [UI_MENU_FPS_240] = "240 FPS (experimental)",
     [UI_MENU_GAME_LANG] = "Game language",
-    [UI_MENU_GAME_LANG_DESC] = "Language of the game's text and voices. Automatic follows your system.",
+    [UI_MENU_GAME_LANG_DESC] = "The text and voice language a new save starts with. The game keeps it in the save: "
+                               "with a save, change it in the game's own Settings. Automatic follows your system.",
     [UI_MENU_GAME_LANG_AUTO] = "Automatic",
+    [UI_MENU_GAME_LANG_FAN_NOTE] = "With a save: the game's Settings > Text language > English",
     [UI_MENU_OPERATION_MODE] = "Console mode",
     [UI_MENU_OPERATION_MODE_DESC] = "Makes the game act as if the Switch is docked or in handheld.",
     [UI_MENU_MODE_DOCKED] = "Docked", [UI_MENU_MODE_HANDHELD] = "Handheld",
@@ -629,8 +631,11 @@ static const char *const text_fr[UI_TEXT_COUNT] = {
     [UI_MENU_FPS_30] = "30 FPS", [UI_MENU_FPS_60] = "60 FPS", [UI_MENU_FPS_120] = "120 FPS (expérimental)",
     [UI_MENU_FPS_144] = "144 FPS (expérimental)", [UI_MENU_FPS_240] = "240 FPS (expérimental)",
     [UI_MENU_GAME_LANG] = "Langue du jeu",
-    [UI_MENU_GAME_LANG_DESC] = "Langue des textes et des voix du jeu. Automatique suit votre système.",
+    [UI_MENU_GAME_LANG_DESC] = "Langue des textes et des voix d'une nouvelle sauvegarde. Le jeu la garde dans la "
+                               "sauvegarde : avec une sauvegarde, changez-la dans les Paramètres du jeu. Automatique "
+                               "suit votre système.",
     [UI_MENU_GAME_LANG_AUTO] = "Automatique",
+    [UI_MENU_GAME_LANG_FAN_NOTE] = "Avec une sauvegarde : Paramètres du jeu > Langue des textes > English",
     [UI_MENU_OPERATION_MODE] = "Mode de la console",
     [UI_MENU_OPERATION_MODE_DESC] = "Le jeu se comporte comme une Switch sur station ou en portable.",
     [UI_MENU_MODE_DOCKED] = "Station (TV)", [UI_MENU_MODE_HANDHELD] = "Portable",
@@ -1106,8 +1111,9 @@ static const char *const text_zh_hans[UI_TEXT_COUNT] = {
     [UI_MENU_FPS_30] = "30 FPS", [UI_MENU_FPS_60] = "60 FPS", [UI_MENU_FPS_120] = "120 FPS（实验性）",
     [UI_MENU_FPS_144] = "144 FPS（实验性）", [UI_MENU_FPS_240] = "240 FPS（实验性）",
     [UI_MENU_GAME_LANG] = "游戏语言",
-    [UI_MENU_GAME_LANG_DESC] = "游戏文字和语音的语言。自动：跟随系统。",
+    [UI_MENU_GAME_LANG_DESC] = "新存档开始时的文字和语音语言。游戏把它保存在存档里：已有存档时，请在游戏自己的设置中更改。自动：跟随系统。",
     [UI_MENU_GAME_LANG_AUTO] = "自动",
+    [UI_MENU_GAME_LANG_FAN_NOTE] = "已有存档时：游戏设置 > 文字语言 > English",
     [UI_MENU_OPERATION_MODE] = "主机模式",
     [UI_MENU_OPERATION_MODE_DESC] = "让游戏以为 Switch 处于底座模式或掌机模式。",
     [UI_MENU_MODE_DOCKED] = "底座模式", [UI_MENU_MODE_HANDHELD] = "掌机模式",
@@ -1541,8 +1547,9 @@ static const char *const text_zh_hant[UI_TEXT_COUNT] = {
     [UI_MENU_FPS_144] = "144 FPS（實驗性）",
     [UI_MENU_FPS_240] = "240 FPS（實驗性）",
     [UI_MENU_GAME_LANG] = "遊戲語言",
-    [UI_MENU_GAME_LANG_DESC] = "遊戲文字和語音的語言。自動：跟隨系統。",
+    [UI_MENU_GAME_LANG_DESC] = "新存檔開始時的文字和語音語言。遊戲把它保存在存檔裡：已有存檔時，請在遊戲本身的設定中更改。自動：跟隨系統。",
     [UI_MENU_GAME_LANG_AUTO] = "自動",
+    [UI_MENU_GAME_LANG_FAN_NOTE] = "已有存檔時：遊戲設定 > 文字語言 > English",
     [UI_MENU_OPERATION_MODE] = "主機模式",
     [UI_MENU_OPERATION_MODE_DESC] = "讓遊戲以為 Switch 處於底座模式或手持模式。",
     [UI_MENU_MODE_DOCKED] = "底座模式",
@@ -2083,8 +2090,11 @@ static const char *const text_es[UI_TEXT_COUNT] = {
     [UI_MENU_FPS_144] = "144 FPS (experimental)",
     [UI_MENU_FPS_240] = "240 FPS (experimental)",
     [UI_MENU_GAME_LANG] = "Idioma del juego",
-    [UI_MENU_GAME_LANG_DESC] = "Idioma de los textos y las voces del juego. Automático sigue a tu sistema.",
+    [UI_MENU_GAME_LANG_DESC] = "Idioma de textos y voces con el que empieza una partida nueva. El juego lo guarda en "
+                               "la partida: si ya tienes una, cámbialo en los Ajustes del propio juego. Automático "
+                               "sigue a tu sistema.",
     [UI_MENU_GAME_LANG_AUTO] = "Automático",
+    [UI_MENU_GAME_LANG_FAN_NOTE] = "Con una partida: Ajustes del juego > Idioma de los textos > English",
     [UI_MENU_OPERATION_MODE] = "Modo de consola",
     [UI_MENU_OPERATION_MODE_DESC] = "Hace que el juego actúe como si la Switch estuviera en la base o en modo portátil"
                                     ".",
@@ -2640,8 +2650,11 @@ static const char *const text_pt_br[UI_TEXT_COUNT] = {
     [UI_MENU_FPS_144] = "144 FPS (experimental)",
     [UI_MENU_FPS_240] = "240 FPS (experimental)",
     [UI_MENU_GAME_LANG] = "Idioma do jogo",
-    [UI_MENU_GAME_LANG_DESC] = "Idioma dos textos e vozes do jogo. Automático segue o seu sistema.",
+    [UI_MENU_GAME_LANG_DESC] = "Idioma dos textos e vozes com que um novo jogo salvo começa. O jogo o guarda no "
+                               "salvamento: se você já tem um, mude nas Configurações do próprio jogo. Automático "
+                               "segue o seu sistema.",
     [UI_MENU_GAME_LANG_AUTO] = "Automático",
+    [UI_MENU_GAME_LANG_FAN_NOTE] = "Com um jogo salvo: Configurações do jogo > Idioma dos textos > English",
     [UI_MENU_OPERATION_MODE] = "Modo do console",
     [UI_MENU_OPERATION_MODE_DESC] = "Faz o jogo agir como se o Switch estivesse no dock ou no modo portátil.",
     [UI_MENU_MODE_DOCKED] = "No dock",
@@ -3181,8 +3194,11 @@ static const char *const text_de[UI_TEXT_COUNT] = {
     [UI_MENU_FPS_144] = "144 FPS (experimentell)",
     [UI_MENU_FPS_240] = "240 FPS (experimentell)",
     [UI_MENU_GAME_LANG] = "Spielsprache",
-    [UI_MENU_GAME_LANG_DESC] = "Sprache der Texte und Stimmen im Spiel. Automatisch folgt deinem System.",
+    [UI_MENU_GAME_LANG_DESC] = "Text- und Sprachausgabe, mit der ein neuer Spielstand beginnt. Das Spiel speichert "
+                               "sie im Spielstand: Hast du schon einen, ändere sie in den Optionen des Spiels. "
+                               "Automatisch folgt deinem System.",
     [UI_MENU_GAME_LANG_AUTO] = "Automatisch",
+    [UI_MENU_GAME_LANG_FAN_NOTE] = "Mit Spielstand: Optionen des Spiels > Textsprache > English",
     [UI_MENU_OPERATION_MODE] = "Konsolenmodus",
     [UI_MENU_OPERATION_MODE_DESC] = "Lässt das Spiel glauben, die Switch stehe in der Station oder sei im Handheld-Mod"
                                     "us.",
@@ -3737,8 +3753,11 @@ static const char *const text_it[UI_TEXT_COUNT] = {
     [UI_MENU_FPS_144] = "144 FPS (sperimentale)",
     [UI_MENU_FPS_240] = "240 FPS (sperimentale)",
     [UI_MENU_GAME_LANG] = "Lingua del gioco",
-    [UI_MENU_GAME_LANG_DESC] = "Lingua dei testi e delle voci del gioco. Automatico segue il tuo sistema.",
+    [UI_MENU_GAME_LANG_DESC] = "Lingua di testi e voci con cui inizia un nuovo salvataggio. Il gioco la tiene nel "
+                               "salvataggio: se ne hai già uno, cambiala nelle Impostazioni del gioco. Automatico "
+                               "segue il tuo sistema.",
     [UI_MENU_GAME_LANG_AUTO] = "Automatico",
+    [UI_MENU_GAME_LANG_FAN_NOTE] = "Con un salvataggio: Impostazioni del gioco > Lingua dei testi > English",
     [UI_MENU_OPERATION_MODE] = "Modalità console",
     [UI_MENU_OPERATION_MODE_DESC] = "Fa credere al gioco che la Switch sia sulla base o in modalità portatile.",
     [UI_MENU_MODE_DOCKED] = "Sulla base",
@@ -4287,8 +4306,11 @@ static const char *const text_nl[UI_TEXT_COUNT] = {
     [UI_MENU_FPS_144] = "144 FPS (experimenteel)",
     [UI_MENU_FPS_240] = "240 FPS (experimenteel)",
     [UI_MENU_GAME_LANG] = "Speltaal",
-    [UI_MENU_GAME_LANG_DESC] = "Taal van de teksten en stemmen in het spel. Automatisch volgt je systeem.",
+    [UI_MENU_GAME_LANG_DESC] = "Taal van teksten en stemmen waarmee een nieuwe opslag begint. Het spel bewaart die in "
+                               "de opslag: heb je er al een, wijzig hem dan in de Instellingen van het spel zelf. "
+                               "Automatisch volgt je systeem.",
     [UI_MENU_GAME_LANG_AUTO] = "Automatisch",
+    [UI_MENU_GAME_LANG_FAN_NOTE] = "Met een opslag: Instellingen van het spel > Teksttaal > English",
     [UI_MENU_OPERATION_MODE] = "Consolemodus",
     [UI_MENU_OPERATION_MODE_DESC] = "Laat het spel denken dat de Switch in het dock staat of in handheldmodus is.",
     [UI_MENU_MODE_DOCKED] = "In het dock",
@@ -4822,8 +4844,11 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
     [UI_MENU_FPS_144] = "144 FPS (эксперимент.)",
     [UI_MENU_FPS_240] = "240 FPS (эксперимент.)",
     [UI_MENU_GAME_LANG] = "Язык игры",
-    [UI_MENU_GAME_LANG_DESC] = "Язык текстов и голосов игры. Авто — как в системе.",
+    [UI_MENU_GAME_LANG_DESC] = "Язык текстов и голосов, с которым начинается новое сохранение. Игра хранит его в "
+                               "сохранении: если оно уже есть, меняйте язык в настройках самой игры. Авто — как в "
+                               "системе.",
     [UI_MENU_GAME_LANG_AUTO] = "Авто",
+    [UI_MENU_GAME_LANG_FAN_NOTE] = "Если есть сохранение: настройки игры > Язык текста > English",
     [UI_MENU_OPERATION_MODE] = "Режим консоли",
     [UI_MENU_OPERATION_MODE_DESC] = "Игра считает, что Switch в док-станции или в портативном режиме.",
     [UI_MENU_MODE_DOCKED] = "В док-станции",
@@ -5366,8 +5391,11 @@ static const char *const text_pl[UI_TEXT_COUNT] = {
     [UI_MENU_FPS_144] = "144 FPS (eksperymentalne)",
     [UI_MENU_FPS_240] = "240 FPS (eksperymentalne)",
     [UI_MENU_GAME_LANG] = "Język gry",
-    [UI_MENU_GAME_LANG_DESC] = "Język tekstów i głosów w grze. Automatycznie podąża za systemem.",
+    [UI_MENU_GAME_LANG_DESC] = "Język tekstów i głosów, z którym zaczyna się nowy zapis. Gra przechowuje go w "
+                               "zapisie: jeśli już go masz, zmień język w Ustawieniach samej gry. Automatycznie "
+                               "podąża za systemem.",
     [UI_MENU_GAME_LANG_AUTO] = "Automatycznie",
+    [UI_MENU_GAME_LANG_FAN_NOTE] = "Z zapisem: Ustawienia gry > Język tekstów > English",
     [UI_MENU_OPERATION_MODE] = "Tryb konsoli",
     [UI_MENU_OPERATION_MODE_DESC] = "Gra działa tak, jakby Switch był w stacji dokującej lub w trybie przenośnym.",
     [UI_MENU_MODE_DOCKED] = "W stacji",
@@ -5899,8 +5927,10 @@ static const char *const text_tr[UI_TEXT_COUNT] = {
     [UI_MENU_FPS_144] = "144 FPS (deneysel)",
     [UI_MENU_FPS_240] = "240 FPS (deneysel)",
     [UI_MENU_GAME_LANG] = "Oyun dili",
-    [UI_MENU_GAME_LANG_DESC] = "Oyundaki metinlerin ve seslerin dili. Otomatik sisteminizi izler.",
+    [UI_MENU_GAME_LANG_DESC] = "Yeni bir kaydın başladığı metin ve ses dili. Oyun bunu kayıtta tutar: kaydınız varsa "
+                               "oyunun kendi Ayarlarından değiştirin. Otomatik sisteminizi izler.",
     [UI_MENU_GAME_LANG_AUTO] = "Otomatik",
+    [UI_MENU_GAME_LANG_FAN_NOTE] = "Kayıt varsa: oyunun Ayarları > Metin dili > English",
     [UI_MENU_OPERATION_MODE] = "Konsol modu",
     [UI_MENU_OPERATION_MODE_DESC] = "Oyunun Switch'i dock'ta veya el modunda sanmasını sağlar.",
     [UI_MENU_MODE_DOCKED] = "Dock'ta",
@@ -6437,8 +6467,11 @@ static const char *const text_id[UI_TEXT_COUNT] = {
     [UI_MENU_FPS_144] = "144 FPS (eksperimental)",
     [UI_MENU_FPS_240] = "240 FPS (eksperimental)",
     [UI_MENU_GAME_LANG] = "Bahasa game",
-    [UI_MENU_GAME_LANG_DESC] = "Bahasa teks dan suara di dalam game. Otomatis mengikuti sistem Anda.",
+    [UI_MENU_GAME_LANG_DESC] = "Bahasa teks dan suara saat simpanan baru dimulai. Game menyimpannya di simpanan: jika "
+                               "sudah punya simpanan, ubah di Pengaturan game itu sendiri. Otomatis mengikuti sistem "
+                               "Anda.",
     [UI_MENU_GAME_LANG_AUTO] = "Otomatis",
+    [UI_MENU_GAME_LANG_FAN_NOTE] = "Jika sudah ada simpanan: Pengaturan game > Bahasa teks > English",
     [UI_MENU_OPERATION_MODE] = "Mode konsol",
     [UI_MENU_OPERATION_MODE_DESC] = "Membuat game mengira Switch berada di dock atau dalam mode genggam.",
     [UI_MENU_MODE_DOCKED] = "Di dock",
@@ -6962,8 +6995,10 @@ static const char *const text_vi[UI_TEXT_COUNT] = {
     [UI_MENU_FPS_144] = "144 FPS (thử nghiệm)",
     [UI_MENU_FPS_240] = "240 FPS (thử nghiệm)",
     [UI_MENU_GAME_LANG] = "Ngôn ngữ game",
-    [UI_MENU_GAME_LANG_DESC] = "Ngôn ngữ của chữ và giọng nói trong game. Tự động theo hệ thống.",
+    [UI_MENU_GAME_LANG_DESC] = "Ngôn ngữ chữ và giọng nói khi bắt đầu bản lưu mới. Game giữ nó trong bản lưu: nếu đã "
+                               "có bản lưu, hãy đổi trong Cài đặt của chính game. Tự động theo hệ thống.",
     [UI_MENU_GAME_LANG_AUTO] = "Tự động",
+    [UI_MENU_GAME_LANG_FAN_NOTE] = "Nếu đã có bản lưu: Cài đặt của game > Ngôn ngữ chữ > English",
     [UI_MENU_OPERATION_MODE] = "Chế độ máy",
     [UI_MENU_OPERATION_MODE_DESC] = "Làm game tưởng Switch đang trên dock hoặc ở chế độ cầm tay.",
     [UI_MENU_MODE_DOCKED] = "Trên dock",
@@ -7464,8 +7499,9 @@ static const char *const text_ja[UI_TEXT_COUNT] = {
     [UI_MENU_FPS_144] = "144 FPS（実験的）",
     [UI_MENU_FPS_240] = "240 FPS（実験的）",
     [UI_MENU_GAME_LANG] = "ゲームの言語",
-    [UI_MENU_GAME_LANG_DESC] = "ゲームの文字と音声の言語。自動：システムに合わせます。",
+    [UI_MENU_GAME_LANG_DESC] = "新しいセーブデータが始まるときの文字と音声の言語。ゲームはセーブデータに記録します：セーブデータがある場合は、ゲーム内の設定で変更してください。自動：システムに合わせます。",
     [UI_MENU_GAME_LANG_AUTO] = "自動",
+    [UI_MENU_GAME_LANG_FAN_NOTE] = "セーブデータがある場合：ゲームの設定 > 文字の言語 > English",
     [UI_MENU_OPERATION_MODE] = "本体モード",
     [UI_MENU_OPERATION_MODE_DESC] = "Switch がドックにあるか携帯モードかをゲームに伝えます。",
     [UI_MENU_MODE_DOCKED] = "ドック",
@@ -7951,8 +7987,10 @@ static const char *const text_ko[UI_TEXT_COUNT] = {
     [UI_MENU_FPS_144] = "144 FPS(실험적)",
     [UI_MENU_FPS_240] = "240 FPS(실험적)",
     [UI_MENU_GAME_LANG] = "게임 언어",
-    [UI_MENU_GAME_LANG_DESC] = "게임 글자와 음성의 언어. 자동: 시스템을 따릅니다.",
+    [UI_MENU_GAME_LANG_DESC] = "새 저장 데이터가 시작될 때의 글자와 음성 언어. 게임이 저장 데이터에 기록합니다: 저장 데이터가 있으면 게임 자체의 설정에서 바꾸세요. 자동: 시스템을 "
+                               "따릅니다.",
     [UI_MENU_GAME_LANG_AUTO] = "자동",
+    [UI_MENU_GAME_LANG_FAN_NOTE] = "저장 데이터가 있으면: 게임 설정 > 텍스트 언어 > English",
     [UI_MENU_OPERATION_MODE] = "본체 모드",
     [UI_MENU_OPERATION_MODE_DESC] = "Switch가 독에 있는지 휴대 모드인지 게임에 알려 줍니다.",
     [UI_MENU_MODE_DOCKED] = "독",

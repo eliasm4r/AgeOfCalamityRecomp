@@ -49,6 +49,7 @@ extern "C" {
 #include "ui_text.h"
 // host.h and vk.h pull in cpu.h, which is C only: the functions the menu needs from them, as declared there.
 void rt_log(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+const char *ov_system_language(void);   // ov.h
 void vk_queue_lock(void);
 void vk_queue_unlock(void);
 void res_sizes(unsigned out[2], unsigned scene[2]);
@@ -601,26 +602,42 @@ static void row_gpu(void) {
 }
 
 // The game language: one entry per language Age of Calamity ships (a Switch code that names it), each under its own
-// name. The Switch's Portuguese is not among them.
+// name. The Switch's Portuguese is not among them; Brazilian Portuguese is offered when a fan translation mod holds it
+// (mods_fan_translation): choosing it switches that mod on (the game then runs in English under it, ov_system.c), and
+// choosing another language switches it off, since it replaces the English text. Both apply at the next start.
 static void row_game_lang(void) {
     static const struct { const char *code; UiTextId name; } langs[] = {
         {"en-US", UI_MENU_LANGNAME_EN}, {"ja", UI_MENU_LANGNAME_JA}, {"fr", UI_MENU_LANGNAME_FR},
         {"de", UI_MENU_LANGNAME_DE}, {"it", UI_MENU_LANGNAME_IT}, {"es", UI_MENU_LANGNAME_ES},
         {"nl", UI_MENU_LANGNAME_NL}, {"ru", UI_MENU_LANGNAME_RU},
         {"zh-Hans", UI_MENU_LANGNAME_ZH_HANS}, {"zh-Hant", UI_MENU_LANGNAME_ZH_HANT}, {"ko", UI_MENU_LANGNAME_KO},
+        {"pt-BR", UI_MENU_LANGNAME_PT_BR},
     };
-    enum { N = sizeof langs / sizeof *langs + 1 };
-    const char *vals[N], *names[N];
+    enum { L = sizeof langs / sizeof *langs };
+    const int fan = mods_fan_translation("pt-BR");
+    const int n = fan >= 0 ? L + 1 : L;   // the fan translation's entry is the last
+    const char *vals[L + 1], *names[L + 1];
+    char fan_name[128];
     vals[0] = "";
     names[0] = menu_text(UI_MENU_GAME_LANG_AUTO);
     const char *now = cfg_value("ACR_LANG");
     int cur = *now ? -1 : 0;
-    for (int i = 1; i < N; i++) {
+    for (int i = 1; i < n; i++) {
         vals[i] = langs[i - 1].code;
         names[i] = menu_text(langs[i - 1].name);
         if (*now && !strcmp(ui_text_lang(now), ui_text_lang(vals[i]))) cur = i;   // en-GB is English too
     }
-    opt_choice_list("ACR_LANG", UI_MENU_GAME_LANG, vals, names, N, UI_MENU_GAME_LANG_DESC, cur);
+    if (fan >= 0) {
+        snprintf(fan_name, sizeof fan_name, "%s  ·  mod", names[n - 1]);
+        names[n - 1] = fan_name;
+    }
+    // the game keeps the text language in the save: with one, the translation shows once the game's own is English
+    const char *note = fan >= 0 && cur == n - 1 ? menu_text(UI_MENU_GAME_LANG_FAN_NOTE) : nullptr;
+    if (!opt_choice_list("ACR_LANG", UI_MENU_GAME_LANG, vals, names, n, UI_MENU_GAME_LANG_DESC, cur, note) || fan < 0)
+        return;
+    const char *code = cfg_value("ACR_LANG");
+    const int on = !strcmp(ui_text_lang(*code ? code : ov_system_language()), "pt-BR");
+    if (mods_at(fan)->enabled != on) mods_set_enabled(fan, on);
 }
 
 // The frame rate (frame_rate.c): the game's own 30 or 60. Older settings with 40 to 240 or display read as 30 or 60.

@@ -25,8 +25,10 @@
 #include "fs.h"
 #include "gfx.h"
 #include "host.h"
+#include "mods.h"
 #include "ov.h"
 #include "platform/platform.h"
+#include "ui_text.h"
 
 #define NFP_R_DEVICE_NOT_FOUND 0x8073u     // nfp: no NFC reader on the host
 #define ACCOUNT_R_INVALID 0x7c67u          // MacNativeGames' result for an unknown user handle or uid
@@ -118,9 +120,15 @@ const char *ov_language(void) {
     return ov_system_language();
 }
 
-// LanguageCode GetDesiredLanguage(): char[8] in x0
+// LanguageCode GetDesiredLanguage(): char[8] in x0. Under an enabled fan translation into the language (mods.h
+// mods_fan_translation), English (US): the mod replaces the English text.
 static void ov_desired_language(Cpu *c) {
     const char *code = ov_language();
+    int fan = mods_fan_translation(ui_text_lang(code));
+    if (fan >= 0 && mods_at(fan)->enabled) {
+        rt_log("oe: language %s through the fan translation %s, the game in en-US", code, mods_at(fan)->name);
+        code = "en-US";
+    }
     uint64_t v = 0;
     memcpy(&v, code, strlen(code));
     ret_x(c, v);

@@ -40,6 +40,7 @@ typedef struct {
     int ndata;
     uint32_t data[16];                      // its ExeFS patch files with data writes only (status kind "data")
     uint32_t data_bytes;                    // the bytes of main's data its files write (build-cache/exefs.data)
+    char fan_lang[8];                       // a known fan translation's language ("pt-BR"), "" none (mods_fan_translation)
 } ModInfo;
 
 void mods_scan(void);              // once; later calls return at once
@@ -62,5 +63,9 @@ long mods_exefs_data(const ModInfo *m, uint64_t base, uint64_t size, uint64_t co
 // The ExeFS patch files of the enabled mods that the build lacks, their FNV-1a mixed into *key (cheats.c starts the
 // rebuild for them).
 int mods_exefs_pending(uint32_t *key);
+// The usable mod (no problem, RomFS files) holding a known fan translation into lang ("pt-BR"); -1 none. Such a mod
+// replaces the game's English text, so the game runs in English (US) under it (ov_system.c GetDesiredLanguage), and
+// the menu offers the language as a game language that switches the mod.
+int mods_fan_translation(const char *lang);
 // The hex of the game main's build id (64 digits), "" when exefs/main cannot be read.
 const char *mods_main_build_id(void);
