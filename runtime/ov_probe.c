@@ -966,7 +966,7 @@ static void conversions(const char *t, char *o, size_t cap) {
 // text's printf arguments), English otherwise.
 static void probe_menu_text(void) {
     static const char *const langs[] = {"en", "ja", "fr", "de", "it", "es", "nl", "pt", "ru", "zh-Hans", "zh-Hant", "ko",
-                                        "pt-BR"};
+                                        "pt-BR", "pl", "tr", "id", "vi"};
     for (int id = UI_MENU_FIRST; id <= UI_MENU_LAST_ID; id++) {
         CHECK(ui_text_defined("en", (UiTextId)id) && *ui_text_in("en", (UiTextId)id), "menu text id %d lacks English", id);
         // the description pane keeps the whole text and a note after it (option_rows.cpp desc_set)
@@ -974,9 +974,11 @@ static void probe_menu_text(void) {
               "menu text id %d is too long for the description pane", id);
     }
     CHECK(!ui_text_defined("en", UI_TEXT_COUNT) && !*ui_text_in("ru", UI_TEXT_COUNT), "an id past the catalog gives text");
-    // languages without a menu translation fall back to English for it, and keep their own keyboard texts
-    CHECK(!strcmp(ui_text_in("ru", UI_MENU_CONTINUE), ui_text_in("en", UI_MENU_CONTINUE)), "ru menu text is not English");
-    static const char *const menu_langs[] = {"fr", "zh-Hans"};
+    // a translated row has its own menu text, and an id it leaves out (one that reads the same) falls back to English
+    CHECK(!strcmp(ui_text_in("ru", UI_MENU_CONTINUE), "Продолжить"), "ru menu text is not Russian");
+    CHECK(ui_text_in("de", UI_MENU_TITLE) == ui_text_in("en", UI_MENU_TITLE), "an id missing from a row is not English");
+    static const char *const menu_langs[] = {"fr", "de", "es", "id", "it", "nl", "pl", "pt-BR", "tr", "vi", "ru", "ja",
+                                             "ko", "zh-Hans", "zh-Hant"};
     for (size_t l = 0; l < sizeof menu_langs / sizeof *menu_langs; l++)
         for (int id = 0; id < (int)UI_TEXT_COUNT; id++) {
             char a[64], b[64];
@@ -987,14 +989,14 @@ static void probe_menu_text(void) {
     CHECK(!strcmp(ui_text_in("ru", UI_SWKBD_OK), "ОК") && !strcmp(ui_text_in("de", UI_SWKBD_CANCEL), "Abbrechen") &&
           !strcmp(ui_text_in("en", UI_SWKBD_OK), "OK"), "keyboard texts changed");
     // language names: the same string in every row
-    for (int id = UI_MENU_LANGNAME_EN; id <= UI_MENU_LANGNAME_PT_BR; id++)
+    for (int id = UI_MENU_LANGNAME_EN; id <= UI_MENU_LANGNAME_VI; id++)
         for (size_t i = 1; i < sizeof langs / sizeof *langs; i++)
             CHECK(!strcmp(ui_text_in(langs[i], (UiTextId)id), ui_text_in("en", (UiTextId)id)), "language name %d differs in %s", id, langs[i]);
     // the menu language: a translated one is used, another falls back to English
     cfg_set("ACR_MENU_LANG", "fr");
     CHECK(!strcmp(menu_lang(), "fr") && !strcmp(menu_text(UI_MENU_CONTINUE), "Continuer"), "menu_text is not French");
     CHECK(!strcmp(menu_text(UI_MENU_TAB_LANGUAGE), "Langue"), "the Language tab is not French");
-    cfg_set("ACR_MENU_LANG", "ru");
+    cfg_set("ACR_MENU_LANG", "sv");
     CHECK(!strcmp(menu_lang(), "en") && menu_text(UI_MENU_CONTINUE) == ui_text_in("en", UI_MENU_CONTINUE),
           "an untranslated menu language is not English");
     cfg_set("ACR_MENU_LANG", "");

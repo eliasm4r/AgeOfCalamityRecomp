@@ -3,9 +3,12 @@
 ## 0.5.1
 
 ### Added
-- **The F1 menu in Simplified Chinese** (#32): F1 > Language > Menu language > 简体中文, or Automatic on a Chinese
-  system. It uses the system's Chinese font (Microsoft YaHei on Windows, Noto CJK on Linux); without one the menu stays
-  in English.
+- **The F1 menu in 15 languages**: English, French, German, Spanish, Italian, Dutch, Polish, Brazilian Portuguese,
+  Turkish, Indonesian, Vietnamese, Russian, Japanese, Korean, and Simplified (#32) and Traditional Chinese. F1 >
+  Language > Menu language, or Automatic to follow the system. Japanese, Korean and Chinese use the system's font
+  (Yu Gothic, Malgun Gothic, Microsoft YaHei / JhengHei on Windows, Noto CJK on Linux); without one the menu stays in
+  English. The software keyboard (naming the horse) also has Polish, Turkish, Indonesian, Vietnamese and Brazilian
+  Portuguese texts.
 
 ### Fixed
 - **The cursor of the Royal Ancient Lab's research tree ran too fast above 30 fps** (Facilities): it moved once per

@@ -335,7 +335,8 @@ static int vk_up(const MenuTarget *t) {
 // A catalog row also holds menu text (Simplified Chinese), so every string of the row goes into the builder: the merged
 // font must cover the whole menu of that language, not only its name. Made again when the window height changes; the old
 // texture goes after the queue is idle (CreateFontsTexture).
-static const ImWchar kRanges[] = {0x0020, 0x017F, 0x0400, 0x052F, 0x2010, 0x2027, 0};   // Latin-1, Extended-A (œ)
+// Latin-1, Extended-A (œ, Polish, Turkish), Vietnamese (ơ ư and Latin Extended Additional), Cyrillic, dashes and quotes
+static const ImWchar kRanges[] = {0x0020, 0x017F, 0x01A0, 0x01B0, 0x0400, 0x052F, 0x1EA0, 0x1EF9, 0x2010, 0x2027, 0};
 static const struct { const char *lang; UiTextId name; } kCjk[] = {
     {"ja", UI_MENU_LANGNAME_JA}, {"ko", UI_MENU_LANGNAME_KO}, {"zh-Hans", UI_MENU_LANGNAME_ZH_HANS},
     {"zh-Hant", UI_MENU_LANGNAME_ZH_HANT},
@@ -751,7 +752,11 @@ static void tab_game(float scale) {
 // redraws in the new language at once (menu_text reads the setting).
 static void row_menu_lang(void) {
     static const struct { const char *code; UiTextId name; } langs[] = {
-        {"en", UI_MENU_LANGNAME_EN}, {"fr", UI_MENU_LANGNAME_FR}, {"zh-Hans", UI_MENU_LANGNAME_ZH_HANS},
+        {"en", UI_MENU_LANGNAME_EN}, {"de", UI_MENU_LANGNAME_DE}, {"es", UI_MENU_LANGNAME_ES},
+        {"fr", UI_MENU_LANGNAME_FR}, {"id", UI_MENU_LANGNAME_ID}, {"it", UI_MENU_LANGNAME_IT},
+        {"nl", UI_MENU_LANGNAME_NL}, {"pl", UI_MENU_LANGNAME_PL}, {"pt-BR", UI_MENU_LANGNAME_PT_BR},
+        {"tr", UI_MENU_LANGNAME_TR}, {"vi", UI_MENU_LANGNAME_VI}, {"ru", UI_MENU_LANGNAME_RU}, {"ja", UI_MENU_LANGNAME_JA},
+        {"ko", UI_MENU_LANGNAME_KO}, {"zh-Hans", UI_MENU_LANGNAME_ZH_HANS}, {"zh-Hant", UI_MENU_LANGNAME_ZH_HANT},
     };
     enum { N = sizeof langs / sizeof *langs + 1 };
     const char *vals[N], *names[N];
