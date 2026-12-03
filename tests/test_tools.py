@@ -705,6 +705,23 @@ class RenameOldDistTest(unittest.TestCase):
         self.assertFalse((new / "romfs").exists())
         self.assertTrue(self.old.is_dir())
         self.assertIn("held open by another program", buf.getvalue())
+        return new
+
+    def test_copied_folder_goes_once_the_game_ran(self):
+        import os
+        new = self.test_copied_when_windows_refuses()
+        mark = new / make_build.COPIED_MARK
+        with redirect_stdout(io.StringIO()):
+            make_build.rename_old_dist()   # the game has not run from the new folder yet
+        self.assertTrue(self.old.is_dir())
+        (new / "logs").mkdir(exist_ok=True)
+        (new / "logs/game.log").write_text("run\n")
+        os.utime(mark, (mark.stat().st_mtime - 60,) * 2)
+        with redirect_stdout(io.StringIO()):
+            make_build.rename_old_dist()
+        self.assertFalse(self.old.exists())
+        self.assertFalse(mark.exists())
+        self.assertEqual((new / "profile/save/data").read_bytes(), b"save")
 
 
 class MakePromptsTest(unittest.TestCase):

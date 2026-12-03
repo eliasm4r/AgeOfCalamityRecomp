@@ -122,7 +122,8 @@ TEXT = {
     "folder_ok": "folder ready: {0}",
     "dist_moved": "the game folder {0} is now {1} (saves and settings.ini kept)",
     "dist_copied": "the game folder {0} is held open by another program: saves, settings.ini and mods copied into {1}; "
-                   "{0} can be deleted once the new version runs",
+                   "{0} is deleted once the new version has run",
+    "dist_dropped": "the old game folder {0} is deleted (its saves and settings are in the new one)",
     "dist_move_failed": "could not rename the game folder {0} to {1} ({2}): close the game and anything open in that "
                         "folder, then press the button again",
     "left": "about {0} min left",
@@ -491,6 +492,7 @@ def rename_old_dist() -> None:
     """Up to 0.3.11 the game folders were dist/windows and dist/steamdeck: an update renames them (saves, settings.ini,
     logs and the shader cache live there), unless the new one is already there."""
     for old, new in ((ROOT / "dist/windows", WIN_DIST), (ROOT / "dist/steamdeck", DECK_DIST)):
+        drop_copied_dist(old, new)
         if old.is_dir() and not new.exists():
             for attempt in range(5):   # an antivirus scan or the search indexer lets go after a moment
                 try:
@@ -504,6 +506,26 @@ def rename_old_dist() -> None:
                 copy_old_dist(old, new, error)
 
 
+# Left in the new game folder by copy_old_dist: the old folder goes once the game ran from the new one
+COPIED_MARK = "old-folder-copied.txt"
+
+
+def drop_copied_dist(old: Path, new: Path) -> bool:
+    """The old folder copy_old_dist copied, deleted once the game ran from the new folder (its game.log is newer than
+    the copy) and nothing holds it anymore; else left for next time. The setup does the same at start and at close
+    (setup.py drop_copied_dist). 1: deleted."""
+    mark = new / COPIED_MARK
+    try:
+        if not old.is_dir() or not mark.is_file() or (new / "logs/game.log").stat().st_mtime <= mark.stat().st_mtime:
+            return False
+        shutil.rmtree(old)
+    except OSError:
+        return False
+    mark.unlink(missing_ok=True)
+    out(tr("dist_dropped", old))
+    return True
+
+
 # What the build puts back in the game folder anyway and is too big to copy (10.9 GiB) when the old folder cannot be
 # renamed; the rest is copied, so the setup still finds an installed game should the build stop
 REBUILT = {"romfs"}
@@ -511,8 +533,8 @@ REBUILT = {"romfs"}
 
 def copy_old_dist(old: Path, new: Path, error: OSError) -> None:
     """Windows refuses to rename a folder while any program holds a file in it (an Explorer window, an antivirus): the
-    saves (profile), settings.ini, mods, logs and caches are copied into the new folder instead, and the old one stays
-    for the player to delete."""
+    saves (profile), settings.ini, mods, logs and caches are copied into the new folder instead, and the old one goes
+    later (drop_copied_dist)."""
     def skip(folder, names):
         return [n for n in names if Path(folder) == old and n in REBUILT]
     try:
@@ -525,6 +547,7 @@ def copy_old_dist(old: Path, new: Path, error: OSError) -> None:
     except OSError:
         shutil.rmtree(new, ignore_errors=True)
         raise StepFailed(tr("dist_move_failed", old, new, error))
+    (new / COPIED_MARK).write_text(f"{old}\n", encoding="utf-8")
     out(tr("dist_copied", old, new))
 
 

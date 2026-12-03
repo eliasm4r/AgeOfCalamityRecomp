@@ -84,6 +84,20 @@ def game_dir(root=None):
     return old if old.is_dir() and not new.exists() else new
 
 
+def drop_copied_dist(root=None):
+    """tools/make_build.py drop_copied_dist: the old game folder an update copied (Windows would not rename it), deleted
+    once the game ran from the new one and nothing holds it anymore; else left for next time."""
+    dist = (root or ROOT) / "dist"
+    for old, new in ((dist / "windows", dist / "AgeOfCalamityRecomp"), (dist / "steamdeck", dist / "AgeOfCalamityRecomp-SteamDeck")):
+        mark = new / "old-folder-copied.txt"
+        try:
+            if old.is_dir() and mark.is_file() and (new / "logs/game.log").stat().st_mtime > mark.stat().st_mtime:
+                shutil.rmtree(old)
+                mark.unlink()
+        except OSError:
+            pass
+
+
 def game_ready(root=None):
     return (game_dir(root) / ("AgeOfCalamityRecomp.exe" if WIN else "AgeOfCalamityRecomp")).is_file()
 
@@ -110,6 +124,29 @@ def default_install():
     if local and local.isascii():
         return Path(local) / "AgeOfCalamityRecomp"
     return Path(os.environ.get("SystemDrive", "C:") + "\\") / "AgeOfCalamityRecomp"
+
+
+def remembered_file():
+    """Where the package remembers the last install folder (#38): the setup starts from a fresh unpacked copy each time."""
+    local = os.environ.get("LOCALAPPDATA", "")
+    return Path(local) / "AgeOfCalamityRecomp-install.txt" if WIN and local else None
+
+
+def remembered_install():
+    """The install folder of the last build, while it still holds an install (its setup.ini)."""
+    path = remembered_file()
+    text = read_text(path).strip() if path else ""
+    folder = Path(text) if text else None
+    return folder if folder and folder.is_absolute() and (folder / "setup.ini").is_file() else None
+
+
+def remember_install(folder):
+    path = remembered_file()
+    if path:
+        try:
+            path.write_text(f"{folder}\n", encoding="utf-8")
+        except OSError:
+            pass
 
 
 def install_problem(text):
@@ -392,6 +429,9 @@ class App:
         if PACKAGED:
             global ROOT
             ROOT = default_install()   # its setup.ini, if any, brings back the dump folder of the last build
+            if ROOT != BUNDLE:   # (not an install itself): the folder the last build went into
+                ROOT = remembered_install() or ROOT
+        drop_copied_dist()
         self.settings = Settings()
         self.events = queue.Queue()
         self.build = None
@@ -759,6 +799,7 @@ class App:
                 ROOT.mkdir(parents=True, exist_ok=True)
             except OSError as error:
                 return messagebox.showwarning(T["window"], str(error), parent=self.root)
+            remember_install(ROOT)
         self.save_choices()
         s = self.settings.values
         if self.updating:
@@ -981,6 +1022,7 @@ class App:
                 self.save_choices()
             except tkinter.TclError:
                 pass
+        drop_copied_dist()
         self.root.destroy()
 
 
