@@ -639,7 +639,7 @@ class MakeBuildUpdateTest(unittest.TestCase):
         from types import SimpleNamespace
         self.tmp = tempfile.TemporaryDirectory()
         self.root, make_build.ROOT = make_build.ROOT, Path(self.tmp.name)
-        self.args = SimpleNamespace(update=True, windows=False, deck=False, send=False,
+        self.args = SimpleNamespace(update=True, check_only=False, windows=False, deck=False, send=False,
                                     game_dir=Path(self.tmp.name) / "no dump here", keys=Path("no.keys"))
 
     def tearDown(self):
