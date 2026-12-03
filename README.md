@@ -77,9 +77,10 @@ yet (above 60 the game steps by the real time of each frame, as in the TotK reco
      own** and pick the base game, the update, `prod.keys` and each DLC (**Add...**) where they are;
    - tick **Windows (this PC)**, **Steam Deck / Linux**, or both;
    - press **Build** and let the PC work. The first time takes **20 to 30 minutes**; **Show details** shows the full log.
-4. When it is done, press **Play**. Later, start the game from the **AgeOfCalamityRecomp** shortcut (Start Menu, and
-   the desktop if you left the box ticked). Its settings are in the game itself: press **F1**, or Minus + Plus on a
-   controller. The extracted zip can be deleted once the game is installed.
+4. When it is done, press **Play**. Later, start the game from the **AgeOfCalamityRecomp** shortcut (Start Menu, the
+   install folder, and the desktop if you left the box ticked; the game itself is in `dist\AgeOfCalamityRecomp`). Its
+   settings are in the game itself: press **F1**, or Minus + Plus on a controller. The extracted zip can be deleted
+   once the game is installed.
 
 The setup downloads the free build tools it needs (about 2 GB: a compiler, and on Windows a private WSL Linux for
 the Steam Deck version), extracts the game code from your files, translates it and compiles it. On systems whose

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+- **A shortcut to the game at the top of the install folder**, next to the Start Menu one: the game itself is in
+  `dist\AgeOfCalamityRecomp`.
+
 ### Fixed
 - **Update from 0.3.x stopped at "could not rename the game folder"** (#39): when another program holds a file in
   `dist/windows` (an Explorer window, an antivirus), the setup now tries again for a few seconds, then copies the saves,

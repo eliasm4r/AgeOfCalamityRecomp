@@ -917,10 +917,13 @@ class App:
                                                                  path=ROOT / "build" / "logs" / "setup.log"), parent=self.root)
 
     def make_shortcuts(self):
-        """The game in the Start Menu, and on the desktop when the box is ticked: shortcuts to the game's own exe, which
-        carries the icon (the setup exe is Python's signed pythonw.exe and keeps Python's icon)."""
+        """The game in the Start Menu, at the top of the install folder (the exe is in dist/AgeOfCalamityRecomp), and on the
+        desktop when the box is ticked: shortcuts to the game's own exe, which carries the icon (the setup exe is Python's
+        signed pythonw.exe and keeps Python's icon)."""
         exe = game_dir() / "AgeOfCalamityRecomp.exe"
         folders = [shell_folder(0x02)] + ([shell_folder(0x10)] if self.shortcut.get() else [])   # Programs, Desktop
+        if PACKAGED:   # (the repository copy keeps its top folder as git has it)
+            folders.append(ROOT)
         for folder in folders:
             try:
                 create_shortcut(folder / (SHORTCUT_NAME + ".lnk"), exe, game_dir())
