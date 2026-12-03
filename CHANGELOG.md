@@ -6,6 +6,9 @@
 - **Anonymous player count** (F1 > Advanced > Share info, on by default): every 5 minutes the game sends a
   number drawn at each start, its system, version, average fps, resolution and render scale; the server adds the
   country and keeps no address. It shows me how the game runs on players' PCs. No name, no account, no file.
+- **Frame generation** (F1 > Display > Frame generation, off by default): AMD FSR 3 makes a picture between each two
+  frames while the game runs at 60, for PCs that cannot go much above 60. A native high frame rate stays smoother
+  and more responsive where the PC can run it. Off with DLAA, HDR or a frame limit of 60 or less.
 - **A shortcut to the game at the top of the install folder**, next to the Start Menu one: the game itself is in
   `dist\AgeOfCalamityRecomp`.
 
