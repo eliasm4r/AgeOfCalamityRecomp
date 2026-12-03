@@ -22,6 +22,9 @@
   rupees, power, materials, Korok seeds and the rest work again, at every resolution.
 - **The setup remembers where the game is installed** (#38): it opens on the folder of the last build instead of the
   default one in AppData.
+- **Stutters in big battles**: a frame of 40-70 ms came every few seconds when many enemies were on screen. A write
+  to graphics memory the game had not touched for a while waited for a Windows memory query that other threads kept
+  busy; that query is skipped now. The replayed big battle went from 2-6 such frames to none.
 
 ## 0.4.0
 

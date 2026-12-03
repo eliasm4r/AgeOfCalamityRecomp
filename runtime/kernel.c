@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "cfg.h"
+#include "prof.h"
 #include "dispatch.h"
 #include "host.h"
 #include "kernel.h"
@@ -1571,6 +1572,14 @@ static void thread_main(void *p) {
     RtThread *t = p;
     tcur = t;
     t->tid = plat_thread_id();
+    {   // ACR_PROFILE_HANDLE=<guest thread handle>[,<handle>...]: the profiler samples those threads only (prof_win.c)
+        const char *e = cfg_get("ACR_PROFILE_HANDLE");
+        for (int k = 0; e && *e && k < PROF_PICK_N; k++) {
+            char *end;
+            if (strtoul(e, &end, 0) == t->handle) prof_pick_tid[k] = t->tid;
+            e = *end == ',' ? end + 1 : NULL;
+        }
+    }
     PlatIntr *self = ap_open_self();
     lock();
     t->hthr = self;

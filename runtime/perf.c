@@ -13,7 +13,7 @@
 #include "prof.h"
 #include "platform/platform.h"
 
-volatile uint32_t prof_render_tid, prof_main_tid, prof_replay_tid;
+volatile uint32_t prof_render_tid, prof_main_tid, prof_replay_tid, prof_pick_tid[PROF_PICK_N];
 
 __attribute__((weak)) int prof_sampler_start(void) {
     if (cfg_get("ACR_PROFILE")) rt_log("prof: ACR_PROFILE: no sampling profiler on this OS");
@@ -324,8 +324,8 @@ void perf_present(uint64_t frame) {
         n++;
         if (d > max) max = d, memcpy(worst_ns, frame_ns, sizeof worst_ns);
         if (d >= slow_ns)
-            rt_log("perf: slow frame %llu: %.1f ms; blocked pipeline %.1f xlate %.1f texture %.1f astc %.1f fence %.1f pacing %.1f",
-                   (unsigned long long)frame, d / 1e6, frame_ns[PERF_PIPE] / 1e6, frame_ns[PERF_XLATE] / 1e6,
+            rt_log("perf: slow frame %llu (world %.3f s): %.1f ms; blocked pipeline %.1f xlate %.1f texture %.1f astc %.1f fence %.1f pacing %.1f",
+                   (unsigned long long)frame, frame_step_world_us() / 1e6, d / 1e6, frame_ns[PERF_PIPE] / 1e6, frame_ns[PERF_XLATE] / 1e6,
                    frame_ns[PERF_TEX] / 1e6, frame_ns[PERF_ASTC] / 1e6, frame_ns[PERF_FENCE] / 1e6,
                    frame_ns[PERF_PACE] / 1e6);
     }
