@@ -976,7 +976,7 @@ static void probe_menu_text(void) {
     CHECK(!ui_text_defined("en", UI_TEXT_COUNT) && !*ui_text_in("ru", UI_TEXT_COUNT), "an id past the catalog gives text");
     // languages without a menu translation fall back to English for it, and keep their own keyboard texts
     CHECK(!strcmp(ui_text_in("ru", UI_MENU_CONTINUE), ui_text_in("en", UI_MENU_CONTINUE)), "ru menu text is not English");
-    static const char *const menu_langs[] = {"fr"};
+    static const char *const menu_langs[] = {"fr", "zh-Hans"};
     for (size_t l = 0; l < sizeof menu_langs / sizeof *menu_langs; l++)
         for (int id = 0; id < (int)UI_TEXT_COUNT; id++) {
             char a[64], b[64];

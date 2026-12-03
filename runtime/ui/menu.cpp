@@ -751,7 +751,7 @@ static void tab_game(float scale) {
 // redraws in the new language at once (menu_text reads the setting).
 static void row_menu_lang(void) {
     static const struct { const char *code; UiTextId name; } langs[] = {
-        {"en", UI_MENU_LANGNAME_EN}, {"fr", UI_MENU_LANGNAME_FR},
+        {"en", UI_MENU_LANGNAME_EN}, {"fr", UI_MENU_LANGNAME_FR}, {"zh-Hans", UI_MENU_LANGNAME_ZH_HANS},
     };
     enum { N = sizeof langs / sizeof *langs + 1 };
     const char *vals[N], *names[N];
