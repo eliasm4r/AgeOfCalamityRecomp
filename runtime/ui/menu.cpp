@@ -1004,6 +1004,8 @@ static void action_done(ActionNote &a, bool ok) { a = {plat_now_ns() + 300000000
 static void tab_advanced(float scale) {
     static ActionNote copy_note, log_note;
     opt_begin("##advanced", scale);
+    opt_group(UI_MENU_GROUP_SHARE);
+    opt_toggle("ACR_SHARE_INFO", UI_MENU_SHARE_INFO, UI_MENU_SHARE_INFO_DESC);
     opt_text(UI_MENU_ADV_WARNING, true);
 
     opt_group(UI_MENU_GROUP_SCHED);

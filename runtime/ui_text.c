@@ -336,6 +336,8 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_SCHED] = "Scheduling", [UI_MENU_GROUP_SHADERS] = "Shaders and pipelines",
     [UI_MENU_GROUP_TEXMEM] = "Textures and memory", [UI_MENU_GROUP_FIXES] = "Render fixes",
     [UI_MENU_GROUP_VULKAN] = "Vulkan", [UI_MENU_GROUP_DIAG] = "Diagnostics",
+    [UI_MENU_GROUP_SHARE] = "Help the project", [UI_MENU_SHARE_INFO] = "Share info",
+    [UI_MENU_SHARE_INFO_DESC] = "Every 5 minutes the game sends a few anonymous numbers: system, game version, average fps, resolution and country. They show me how the game runs on players' PCs, so I know what to fix first. No name, no account, no file, no hardware id, and no IP address is kept. It costs no performance.",
     [UI_MENU_ASYNC_PREEMPT] = "Virtual core preemption",
     [UI_MENU_ASYNC_PREEMPT_DESC] = "Lets one game thread interrupt another. Keep the default unless troubleshooting.",
     [UI_MENU_PREEMPT_OFF] = "Off", [UI_MENU_PREEMPT_ON] = "On", [UI_MENU_PREEMPT_INHERIT] = "Inheritance only",
@@ -791,6 +793,8 @@ static const char *const text_fr[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_SCHED] = "Ordonnancement", [UI_MENU_GROUP_SHADERS] = "Shaders et pipelines",
     [UI_MENU_GROUP_TEXMEM] = "Textures et mémoire", [UI_MENU_GROUP_FIXES] = "Corrections du rendu",
     [UI_MENU_GROUP_VULKAN] = "Vulkan", [UI_MENU_GROUP_DIAG] = "Diagnostic",
+    [UI_MENU_GROUP_SHARE] = "Aider le projet", [UI_MENU_SHARE_INFO] = "Partager les infos",
+    [UI_MENU_SHARE_INFO_DESC] = "Toutes les 5 minutes, le jeu envoie quelques chiffres anonymes : système, version du jeu, fps moyen, résolution et pays. Ils me montrent comment le jeu tourne chez les joueurs, pour savoir quoi corriger en premier. Aucun nom, aucun compte, aucun fichier, aucun identifiant du PC, et aucune adresse IP n'est gardée. Ça ne coûte aucune performance.",
     [UI_MENU_ASYNC_PREEMPT] = "Préemption des cœurs virtuels",
     [UI_MENU_ASYNC_PREEMPT_DESC] = "Permet à un thread du jeu d'en interrompre un autre. Gardez la valeur par défaut "
                                    "sauf en cas de problème.",

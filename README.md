@@ -129,7 +129,10 @@ To remove everything, delete the install folder; on Windows also run `wsl --unre
 - **Memory**: 8 GB of RAM, 16 GB recommended
 - **Graphics**: a Vulkan 1.3 graphics card (any recent NVIDIA, AMD or Intel)
 - **Disk space**: about 46 GB during the first build, about 26 GB afterwards
-- **Internet**: only for the first build, to download the tools
+- **Internet**: for the first build, to download the tools. While you play, the game sends an anonymous player count
+  every 5 minutes (a number drawn at each start, system, version, average fps, resolution and country; no name, no
+  account, no file, no IP address kept). It helps me see how the game runs and what to fix. Switch it off in
+  F1 > Advanced > Share info.
 - **Game**: your own dump of the base game, update **1.3.0** and optionally the DLCs, with your `prod.keys`
 
 <br>
