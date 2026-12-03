@@ -503,6 +503,13 @@ site cursor main ce4fdc bd41e183 bd41e183 @page:x12 bd400184 1e240863   # ldr s3
 # time: at 60 fps it moved twice as fast. Found with runtime/stepscan.c (the reader of the stick on that map). The speed
 # is multiplied by the same ratio; x9 (loaded again right after) and s5 (unused from there) are scratch.
 site cursor main f20128 1e240840 @page:x9 bd400125 1e250884 1e240840   # fmul s0,s2,s4 ; s4 (speed) *= [page]
+# The facilities' trees (the Royal Ancient Lab's research, "Installations") move their cursor in main+0xb546f0: the
+# stick's step ([this+0x13bc], [this+0x13c0], integers set from the stick by main+0xb56300) times the speed at
+# [param+0x1e0] (s3, used for both axes) is added to the cursor's position, which main+0xb58d50 then writes to its pane,
+# once per update with no frame time: at 120 fps it moved 4 times as fast as at 30. Found with runtime/stepscan.c (the
+# pane's translation moved 18.75 per frame at 60 and at 120, then its writer). The speed is multiplied by the same
+# ratio; x9 (the param pointer, loaded again before its next use) and s4 (written before it is read) are scratch.
+site cursor main b54984 1e220862 @page:x9 bd400124 1e240863 1e220862   # fmul s2,s3,s2 ; s3 (speed) *= [page]
 # Cutscenes (in-engine events): the event manager main+0x857510 steps the event's clock, a count of 30 Hz frames, by one
 # per update (main+0x857d7c: elapsed + 1, main+0x857da0: frames left - 1). The event script (main+0x192a410 runs it)
 # gets that frame and poses the actors, the camera and the dialogue at it (main+0x1646810 -> main+0x1437d10 sets a

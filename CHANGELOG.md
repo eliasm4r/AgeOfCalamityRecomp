@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.1
+
+### Added
+- **The F1 menu in Simplified Chinese** (#32): F1 > Language > Menu language > 简体中文, or Automatic on a Chinese
+  system. It uses the system's Chinese font (Microsoft YaHei on Windows, Noto CJK on Linux); without one the menu stays
+  in English.
+
+### Fixed
+- **The cursor of the Royal Ancient Lab's research tree ran too fast above 30 fps** (Facilities): it moved once per
+  frame, 4 times as fast at 120 fps. It now keeps the game's speed at every frame rate, like the world map's cursor.
+
 ## 0.5.0
 
 ### Added
