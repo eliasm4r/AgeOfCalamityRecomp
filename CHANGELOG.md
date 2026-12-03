@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
 ### Added
 - **Anonymous player count** (F1 > Advanced > Share info, on by default): every 5 minutes the game sends a
