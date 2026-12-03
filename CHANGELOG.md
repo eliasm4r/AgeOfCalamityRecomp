@@ -11,6 +11,9 @@
   `dist/windows` (an Explorer window, an antivirus), the setup now tries again for a few seconds, then copies the saves,
   settings and mods into `dist/AgeOfCalamityRecomp` and goes on. The old folder is deleted by itself once the game
   has run from the new one.
+- **Cheats that write a fixed address did nothing** (#15): the game was given 96 MiB more memory than on the Switch,
+  so all its data sat 96 MiB further and those cheats wrote to an unused place. It now gets the Switch's amount:
+  rupees, power, materials, Korok seeds and the rest work again, at every resolution.
 - **The setup remembers where the game is installed** (#38): it opens on the folder of the last build instead of the
   default one in AppData.
 

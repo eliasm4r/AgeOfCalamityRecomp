@@ -28,7 +28,12 @@
 #define ALIAS_SIZE (64 * GiB)
 #define ALIAS_ALIGN (4 * GiB)
 #define ALIAS_PAGES (ALIAS_SIZE / PAGE)
-#define DEFAULT_POOL 0xCD500000ull       // retail application pool
+// The memory the game sees (GetInfo 6 and 21; it sets its heap to this less its code): the 3285 MiB application pool
+// less 96 MiB, as on the Switch and the emulators. With the whole pool the heap was 96 MiB larger and the game's data
+// sat 96 MiB higher, so every cheat that writes a fixed heap address wrote to an unused page (#15; measured 2026-12-03:
+// the "Infinite Rods" pointer chain reached heap+0x53f77210, the fixed-address "Infinite Fire Rod" heap+0x4df77210;
+// with this pool both reach heap+0x4df77210). The resolution's pool growth comes after the game's data and moves none.
+#define DEFAULT_POOL 0xC7500000ull
 #define SYSTEM_RESOURCE_BUDGET (32ull << 20)
 #define MAX_STACK_MAPS 4096
 #define REEXEC_LIMIT 20
