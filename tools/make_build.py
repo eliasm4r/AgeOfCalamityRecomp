@@ -121,6 +121,8 @@ TEXT = {
     "missing_file": "missing {0}",
     "folder_ok": "folder ready: {0}",
     "dist_moved": "the game folder {0} is now {1} (saves and settings.ini kept)",
+    "dist_copied": "the game folder {0} is held open by another program: saves, settings.ini and mods copied into {1}; "
+                   "{0} can be deleted once the new version runs",
     "dist_move_failed": "could not rename the game folder {0} to {1} ({2}): close the game and anything open in that "
                         "folder, then press the button again",
     "left": "about {0} min left",
@@ -490,11 +492,40 @@ def rename_old_dist() -> None:
     logs and the shader cache live there), unless the new one is already there."""
     for old, new in ((ROOT / "dist/windows", WIN_DIST), (ROOT / "dist/steamdeck", DECK_DIST)):
         if old.is_dir() and not new.exists():
-            try:
-                old.rename(new)
-            except OSError as e:
-                raise StepFailed(tr("dist_move_failed", old, new, e))
-            out(tr("dist_moved", old, new))
+            for attempt in range(5):   # an antivirus scan or the search indexer lets go after a moment
+                try:
+                    old.rename(new)
+                    out(tr("dist_moved", old, new))
+                    break
+                except OSError as e:
+                    error = e
+                    time.sleep(1)
+            else:
+                copy_old_dist(old, new, error)
+
+
+# What the build puts back in the game folder anyway and is too big to copy (10.9 GiB) when the old folder cannot be
+# renamed; the rest is copied, so the setup still finds an installed game should the build stop
+REBUILT = {"romfs"}
+
+
+def copy_old_dist(old: Path, new: Path, error: OSError) -> None:
+    """Windows refuses to rename a folder while any program holds a file in it (an Explorer window, an antivirus): the
+    saves (profile), settings.ini, mods, logs and caches are copied into the new folder instead, and the old one stays
+    for the player to delete."""
+    def skip(folder, names):
+        return [n for n in names if Path(folder) == old and n in REBUILT]
+    try:
+        shutil.copytree(old, new, ignore=skip, dirs_exist_ok=True)
+    except shutil.Error as e:
+        lost = [src for src, _, _ in e.args[0] if Path(src).name == "settings.ini" or "profile" in Path(src).parts]
+        if lost:
+            shutil.rmtree(new, ignore_errors=True)
+            raise StepFailed(tr("dist_move_failed", old, new, error))
+    except OSError:
+        shutil.rmtree(new, ignore_errors=True)
+        raise StepFailed(tr("dist_move_failed", old, new, error))
+    out(tr("dist_copied", old, new))
 
 
 def game_open() -> bool:

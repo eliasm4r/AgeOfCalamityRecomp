@@ -669,6 +669,44 @@ class MakeBuildUpdateTest(unittest.TestCase):
                 make_build.s_romfs(self.args)
 
 
+class RenameOldDistTest(unittest.TestCase):
+    """Up to 0.3.11 the game folder was dist/windows: an update renames it, or copies it when Windows refuses (#39)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        self.saved = make_build.ROOT, make_build.WIN_DIST, make_build.DECK_DIST
+        make_build.ROOT, make_build.WIN_DIST, make_build.DECK_DIST = root, root / "dist/new", root / "dist/new-deck"
+        self.old = root / "dist/windows"
+        (self.old / "profile/save").mkdir(parents=True)
+        (self.old / "profile/save/data").write_bytes(b"save")
+        (self.old / "settings.ini").write_text("fps_limit = 144\n")
+        (self.old / "romfs").mkdir()
+        (self.old / "romfs/romfs.bin").write_bytes(b"big")
+
+    def tearDown(self):
+        make_build.ROOT, make_build.WIN_DIST, make_build.DECK_DIST = self.saved
+        self.tmp.cleanup()
+
+    def test_renamed(self):
+        with redirect_stdout(io.StringIO()):
+            make_build.rename_old_dist()
+        self.assertFalse(self.old.exists())
+        self.assertEqual((make_build.WIN_DIST / "profile/save/data").read_bytes(), b"save")
+
+    def test_copied_when_windows_refuses(self):
+        denied = PermissionError(5, "Access is denied")
+        with mock.patch.object(Path, "rename", side_effect=denied), mock.patch.object(make_build.time, "sleep"), \
+                redirect_stdout(io.StringIO()) as buf:
+            make_build.rename_old_dist()
+        new = make_build.WIN_DIST
+        self.assertEqual((new / "profile/save/data").read_bytes(), b"save")
+        self.assertEqual((new / "settings.ini").read_text(), "fps_limit = 144\n")
+        self.assertFalse((new / "romfs").exists())
+        self.assertTrue(self.old.is_dir())
+        self.assertIn("held open by another program", buf.getvalue())
+
+
 class MakePromptsTest(unittest.TestCase):
     """tools/make_prompts.py: BC3 both ways, the fingerprint runtime/prompts.c checks, the drawings."""
 

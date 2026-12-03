@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **Update from 0.3.x stopped at "could not rename the game folder"** (#39): when another program holds a file in
+  `dist/windows` (an Explorer window, an antivirus), the setup now tries again for a few seconds, then copies the saves,
+  settings and mods into `dist/AgeOfCalamityRecomp` and goes on. The old folder can be deleted afterwards.
+
 ## 0.4.0
 
 ### Added
