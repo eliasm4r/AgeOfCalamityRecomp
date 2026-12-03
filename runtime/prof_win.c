@@ -363,7 +363,10 @@ int prof_sampler_start(void) {
 // dump of a present at least slow_ns after the previous one (d 0 on the first present).
 void prof_sampler_frame(uint64_t frame, uint64_t now, uint64_t d) {
     cur_frame = frame;
-    if (slow_ns && d >= slow_ns && !dump_hi) {
+    // with ACR_PROFILE_FRAMES, only the slow frames in that window are dumped: the loads before it used up the dumps
+    int out = (frame_hi && (frame < frame_lo || frame >= frame_hi)) ||
+              (world_hi && (frame_step_world_us() < world_lo || frame_step_world_us() >= world_hi));
+    if (slow_ns && d >= slow_ns && !dump_hi && !out) {
         dump_lo = (LONG64)(now - d - 20000000ull);
         dump_frame = (LONG64)frame;
         InterlockedExchange64(&dump_hi, (LONG64)now);
