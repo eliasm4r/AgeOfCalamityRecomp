@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.5.2
+
+Thanks to lustrousdragon for testing every ultrawide build at 32:9 and sending screenshots each time: most of the
+ultrawide fixes since 0.3.8 come from those reports (#7).
+
+### Fixed
+- **Ultrawide results screen** (#7): at 32:9 a second copy of the EX challenge list showed on the left, and the
+  leader's pill stayed far to the left of the rest. The list now shows once, the pill sits under the weapons won, and
+  the rupees and Victory stay at the right edge.
+- **Ultrawide menus** (#7): the Options menu's column, the mission preparation's Buy button and the results screen's
+  lists no longer go to the side or off screen. Only the battle HUD moves to the screen's edges.
+- **16:10 special attacks**: the dark bands of a special attack now reach the top and bottom of the screen instead of
+  stopping at the 16:9 edges.
+- **A mod switched off in F1 > Mods kept its code cheats on**: they now go off with the mod.
+
+### Known issues
+- **16:10 Loot tab**: in the pause menu's Loot tab the grid sits too low and its last row is cut.
+
 ## 0.5.1
 
 ### Added
