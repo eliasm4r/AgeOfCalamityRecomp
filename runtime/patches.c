@@ -142,6 +142,17 @@ void rt_patch_switch(int set, int on) {
     repick(set);
 }
 
+// Switches off every set whose name starts with prefix (cheats.c: the code cheats, whose switches the settings keep
+// even when their mod is off or gone; cheats_init switches the loaded ones on again).
+void rt_patch_off_prefix(const char *prefix) {
+#if RT_PATCH_COUNT
+    size_t n = strlen(prefix);
+    for (int i = 0; i < RT_PATCH_COUNT; i++)
+        if (!strncmp(sets[i].name, prefix, n) && rt_patch_on[i]) rt_patch_switch(i, 0);
+#else
+    (void)prefix;
+#endif
+}
 void *rt_patch_page(void) {
 #if RT_PATCH_COUNT
     return page;

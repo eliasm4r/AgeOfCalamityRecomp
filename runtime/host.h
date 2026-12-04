@@ -311,6 +311,7 @@ void rt_patch_switch(int set, int on);                     // at run time (live 
 void rt_patch_rank(int set, int rank);                     // an ordered set's rank (0 first: the Mods tab's position)
 void rt_patch_picks(void);                                 // every contested site's pick from the sets on and ranks
                                                            // the next time it runs
+void rt_patch_off_prefix(const char *prefix);              // every set named prefix* off (cheats.c)
 void *rt_patch_page(void);                                 // the page the patched code reads (NULL without the table)
 void frame_step_init(void);                                // reads the frame rate setting (ACR_FPS_LIMIT)
 int frame_step_interval(void);                             // vsyncs per game frame: 2 at 30 fps, 1 above

@@ -609,6 +609,9 @@ void cheats_init(void) {
     g_code_end = m->base + ((m->text_end + 0xFFF) & ~0xFFFull);
     snprintf(g_file, sizeof g_file, "%s.txt", bid);
     mods_scan();
+    // a code cheat's set took its switch from the settings at start (patches.c), its mod's state unknown there: off
+    // until a loaded cheat of an enabled mod switches it on below
+    rt_patch_off_prefix("cheat_");
     for (int k = 0; k < mods_count(); k++) {   // the Mods tab's order, top first
         const ModInfo *mod = mods_at(k);
         if (!mod->enabled || mod->problem != MOD_OK || !mod->cheats[0] || !find_file(mod->cheats, path, sizeof path))
@@ -670,6 +673,7 @@ void cheats_init(void) {
         c->info.note = c->note;
         const char *v = cfg_get(c->info.key);
         c->on = kind == CHEAT_MASTER || (v && *v && strcmp(v, "0") != 0);
+        if ((kind == CHEAT_CODE || kind == CHEAT_MASTER) && c->set >= 0) rt_patch_switch(c->set, c->on);
         if (kind == CHEAT_KEY && c->set >= 0) rt_patch_switch(c->set, 0);   // on while the buttons are held
         if (kind == CHEAT_KEY || kind == CHEAT_DATA || (kind == CHEAT_MASTER && c->set < 0)) g_vm = 1;
         counts[kind]++;
