@@ -212,6 +212,14 @@ static void fps_block(double dt) {
     static double acc30;
     uint8_t *page = rt_patch_page();
     if (page) {
+        // +2192: presents left with the results screen open (set aspect main+0x18ce740 sets 4 while its panes update,
+        // resolution.c): count down
+        uint32_t results_left;
+        memcpy(&results_left, page + 2192, sizeof results_left);
+        if (results_left) {
+            results_left--;
+            memcpy(page + 2192, &results_left, sizeof results_left);
+        }
         float ratio = (float)(vs / 2.0);
         memcpy(page, &ratio, sizeof ratio);
         acc30 += vs / 2.0;

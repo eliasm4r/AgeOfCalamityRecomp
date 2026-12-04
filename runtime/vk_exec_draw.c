@@ -2438,6 +2438,30 @@ static void skip_note(VkExec *ex, const char *why, int32_t count) {
 }
 #define SKIP(why_) do { skip_note(ex, (why_), count); return 0; } while (0)
 
+// The results screen (issue #7): its lists are drawn into capture textures from panes the game parks out of the
+// 16:9 screen, then shown in place; a second draw (this vertex + fragment pair, the SPIR-V hashes vk_dump.c prints)
+// writes the capture back where its panes are parked, off screen at 16:9 but in sight at 32:9: dropped while the
+// results screen is open (patch page +2192, set by the aspect patches and counted down by frame_rate.c).
+static uint64_t spirv_hash(const GfxShader *s) {
+    static _Thread_local struct { const GfxShader *s; uint64_t h; } tab[64];
+    static _Thread_local unsigned next;
+    for (unsigned i = 0; i < 64; i++)
+        if (tab[i].s == s) return tab[i].h;
+    uint64_t words = 0, h = 0xcbf29ce484222325ull;
+    const uint8_t *b = (const uint8_t *)gfx_shader_spirv(s, &words);
+    for (uint64_t i = 0; b && i < words * 4; i++) h = (h ^ b[i]) * 0x100000001b3ull;
+    tab[next].s = s, tab[next].h = h, next = (next + 1) % 64;
+    return h;
+}
+
+static int results_copy_back(const GfxShader *vs, const GfxShader *fs) {
+    const uint8_t *page = rt_patch_page();
+    uint32_t left;
+    if (!page || !vs || !fs) return 0;
+    memcpy(&left, page + 2192, sizeof left);
+    return left && spirv_hash(vs) == 0x4175f05f9fa69ab8ull && spirv_hash(fs) == 0x62e362a88a6b8b54ull;
+}
+
 static int prepare_draw(VkExec *ex, int prim, int32_t count, int restart) {
     if (ex->render_disabled) SKIP("rendering disabled");
     cb_res(ex);
@@ -2473,6 +2497,7 @@ static int prepare_draw(VkExec *ex, int prim, int32_t count, int restart) {
             memo_key(ex, gen, &SM.k), SM.vs = vs, SM.fs = fs, SM.has_fs = has_fs, SM.valid = 1;
     }
     if (!has_vs) { warn_once(W_NO_VS, "a draw with a program that has no vertex stage is skipped"); SKIP("no vertex stage"); }
+    if (results_copy_back(vs, has_fs ? fs : NULL)) SKIP("results screen capture copy-back");
     // A draw into a target the previous frame did not render (or into none) waits for a pending shader or pipeline:
     // one-shot draws (volumes and LUTs generated once, later only sampled) would leave their target empty for the
     // session. A draw into per-frame targets is skipped until they are ready and comes back next frame.

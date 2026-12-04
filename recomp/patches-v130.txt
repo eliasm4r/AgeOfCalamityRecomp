@@ -166,6 +166,19 @@ site aspect main 189ead8 1e201820 1e201820 @page:x17 bd408a30 bd418a31 5e30e512 
 # The UI's ortho cameras take the layout's height (page +444, 1920 over the aspect) where they took 1080 (page +396).
 site aspect main 18ac488 1e2418c4 @page:x17 bd418e30 bd41be31 5e30e492 2eb21e24 1e2418c4   # fdiv s4,s6,s4 -> height 1080 -> the layout's
 site aspect main 18fdde8 1e3b1b9b @page:x8 bd418d04 bd41bd05 5e24e766 2ea61cbb 1e3b1b9b   # the same, pause menu
+# A special attack's dark bands (bb6cf566 at y 540, c31e9ac5 at y -540: the edges of a 16:9 screen) are stretched in
+# y about the centre by lh/1080 (+2160) as the world matrix is stored, so they reach the edges of a taller output
+# (16:10) without leaving it (moved out by the margin, they vanished); every other pane, and every output 16:9 or
+# wider, gets {1, 1, 1, 1}. The matrix rows are {x, y, z, w} with the place in the last, so one lane scales all of y.
+site aspect main 18cea84 ad000130 @page:x10 bd40c264 0e040484 fd443145 2ea58c84 2ea4a484 4e040484 3dc21d45 4f03f606 6e661ca4 6e24de10 6e24dc00 6e24de31 6e24dc21 ad000130   # stp q16,q0,[x9]
+# The results screen keeps the HUD's panes, built in the battle with the margin; a child takes the full build only when
+# its parent's does, else the short path keeps the margin: the leader's pill stayed 960 left of the screen's 16:9 area
+# (issue #7). Each update of a pane: one named at page +2176 (the results screen's) sets page +2192 to 4 (the present
+# counts it down); while that is not 0, a child pane further left than page +2128 (the margin + 400 to the left)
+# clears its "built" bit (pane+0x104 bit 3, w8 here) and takes the full build, where it gets no margin
+# (main+0x18ce9ac). The rupees and Victoire (right, a top pane) keep theirs, as in the battle. x9, x10 and v16-v21 are
+# free there.
+site aspect main 18ce740 b50008b4 @page:x9 b940c26a 4e040d50 3dc22131 6eb08e31 6eb0aa31 4f000492 4e321e31 bd489132 2eb16652 bd089132 f940726a bd403153 bd485134 7eb3e693 0eb28e55 0e351e73 1e26026a f9406a69 dac01129 d346fd29 52000129 531d7129 0a09014a 0a2a0108 b50008b4   # cbnz x20,0x18ce854
 # The UI's pieces against a side of the screen go to that side of a wider one (#7: the hearts in the top left corner,
 # the minimap in the bottom right one, the title menu on the right). The layouts place their panes in 1920x1080 units
 # around the screen's centre, nearly all with the centre of their parent as origin (the high nibble of pane+0x10d, 1;
@@ -188,15 +201,19 @@ site aspect main 18ce758 f9406a69 f9406a69 b9410a68 531f7908 350007e8   # + cbnz
 # move out by the vertical margin (page +432) above or below: the camp map's frame, the HUD's top and bottom rows.
 # Their y origin goes to v3's second lane through v7 (free there); s6 itself stays as it was.
 # The pane named at page +324 (the item pick-up window's Null_pos, x 550; issue #7) moves from page +328 (540) on.
-site aspect main 18ce9ac 6e0c04c3 @page:x8 f940766a bd403150 bd40c265 bd414507 7ee78ca5 bd410107 bd414911 2ea51e27 1e20c205 7e27e4a5 bd410a71 5ea0da31 0e311ca5 f940712a bd403151 5ea0da31 0e251e31 1e26022a bd40c125 4e0404a5 3dc04507 6ea58ce7 3dc04911 6ea58e31 4eb11ce7 3dc04d11 6ea58e31 4eb11ce7 6eb0a8e7 1e270151 0e271e31 bd40d907 0f046405 2ea51e07 0e311ce7 1e272863 f940766a bd403550 1e20c205 bd41c507 7e27e4a5 bd410a71 5ea0da31 0e311ca5 f940712a bd403551 5ea0da31 0e311ca5 bd40c131 4e040631 3dc04507 6eb18ce7 3dc04910 6eb18e10 4eb01ce7 3dc04d10 6eb18e10 4eb01ce7 6eb0a8e7 0e271ca5 f940766a bd403550 bd41b107 0f046411 2eb11e07 0e251ce7 1e2728c7 6e0c04e3   # ins v3.s[1],v6.s -> + the vertical margin (16:10)[0] -> x origin + the margin, outwards, for a piece far from the centre
+# Neither moves while page +2192 is not 0 (the results screen is open, set aspect main+0x18ce740 above).
+site aspect main 18ce9ac 6e0c04c3 @page:x8 f940766a bd403150 bd40c265 bd414507 7ee78ca5 bd410107 bd414911 2ea51e27 1e20c205 7e27e4a5 bd410a71 5ea0da31 0e311ca5 f940712a bd403151 5ea0da31 0e251e31 1e26022a bd40c125 4e0404a5 3dc04507 6ea58ce7 3dc04911 6ea58e31 4eb11ce7 3dc04d11 6ea58e31 4eb11ce7 6eb0a8e7 1e270151 0e271e31 bd40d907 0f046405 2ea51e07 0e311ce7 bd489105 0ea098a5 0e251ce7 1e272863 f940766a bd403550 1e20c205 bd41c507 7e27e4a5 bd410a71 5ea0da31 0e311ca5 f940712a bd403551 5ea0da31 0e311ca5 bd40c131 4e040631 3dc04507 6eb18ce7 3dc04910 6eb18e10 4eb01ce7 3dc04d10 6eb18e10 4eb01ce7 6eb0a8e7 0e271ca5 f940766a bd403550 bd41b107 0f046411 2eb11e07 0e251ce7 bd489110 0ea09a10 0e301ce7 1e2728c7 6e0c04e3   # ins v3.s[1],v6.s -> + the vertical margin (16:10)[0] -> x origin + the margin, outwards, for a piece far from the centre
 # A layout's top pane (no parent: the hearts' row at x -890) gets the same: its world matrix is its local one times
-# the identity (main+0x18ce8dc), whose last row (v3) takes the margin as x; not the one named at page +320 (the
-# Allies menu's character pills, whose first, Link's, is that far out too and must stay with the others) nor the one
-# named at page +332 (Null_0000, the root of a name and gauge over a unit: the marker update sets its x, and the
-# margin pushed the markers away from their units, issue #7) nor the one at page +336 (Null_worldmap_size at x 627:
-# moved, the camp map was drawn in the right part of the screen only). x8, x9 (both loaded right after), v4, v5, v16 and v17
-# are free there. Its y (16:10) the same way, from page +452 and +432, as v3's second lane.
-site aspect main 18ce8dc f84f4268 @page:x8 f9407669 bd403130 1e20c205 bd410111 7e31e4a5 bd410a71 5ea0da31 0e311ca5 bd40c271 bd414104 2eb18c84 0e641ca5 bd414d04 2eb18c84 0e641ca5 bd415104 2eb18c84 0e641ca5 bd40d911 0f046404 2ea41e11 0e251e31 6e040623 f9407669 bd403530 1e20c205 bd41c511 7e31e4a5 bd410a71 5ea0da31 0e311ca5 bd40c271 bd414104 2eb18c84 0e641ca5 bd414d04 2eb18c84 0e641ca5 bd415104 2eb18c84 0e641ca5 bd41b111 0f046404 2ea41e11 0e251e31 6e0c0623 f84f4268   # ldur x8,[x19,#0xf4] -> the margin, outwards, for a top pane far from the centre
+# the identity (main+0x18ce8dc), whose last row (v3) takes the margin as x; only the top panes named at page +2048 (16
+# name hashes, the battle HUD's, found by logging every top pane the margin moved) move so. Any other stays around
+# the centre: menus have top panes that far out too (the Allies menu's pills, the Options menu's column, the mission
+# preparation's Buy button, the results screen's lists, the camp map's Null_worldmap_size, the roots of the markers
+# over units), and moved they went to the side or off screen (issue #7). x8, x9 (both loaded right after), v4, v5,
+# v16 and v17 are free there; v16 waits at page +2124 while the list is compared. Its y (16:10) from page +452 and
+# +432, as v3's second lane, as before that list: every top pane far enough up or down moves (the hearts' row, the
+# minimap) but the ones named at page +320 (the Allies menu's pills), +332 (Null_0000, a marker's root) and +336
+# (Null_worldmap_size).
+site aspect main 18ce8dc f84f4268 @page:x8 f9407669 bd403130 1e20c205 bd410111 7e31e4a5 bd410a71 5ea0da31 0e311ca5 bd084d10 bd40c271 4e040631 3dc20104 6eb18c84 3dc20510 6eb18e10 4eb01c84 3dc20910 6eb18e10 4eb01c84 3dc20d10 6eb18e10 4eb01c84 6eb0a884 0e241ca5 bd484d10 bd40d911 0f046404 2ea41e11 0e251e31 6e040623 f9407669 bd403530 1e20c205 bd41c511 7e31e4a5 bd410a71 5ea0da31 0e311ca5 bd40c271 bd414104 2eb18c84 0e641ca5 bd414d04 2eb18c84 0e641ca5 bd415104 2eb18c84 0e641ca5 bd41b111 0f046404 2ea41e11 0e251e31 6e0c0623 f84f4268   # ldur x8,[x19,#0xf4] -> the margin, outwards, for a top pane far from the centre
 # Markers over units (an enemy's name and gauge, an ally's name; issue #7) sat at half their distance from the centre
 # at 32:9. The marker update (main+0xd80ed0) places a point at the viewport's x + w/2 + w/2 * its projected x, the
 # viewport 1920 wide: with the wide projection the screen's edges came to the 16:9 area's. The projected x is now

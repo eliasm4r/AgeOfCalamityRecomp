@@ -238,19 +238,36 @@ void res_init(void) {
         const uint32_t sided[12] = {0x816d28f4, 0x6b2fd711, 0xe04b0544, 0x62d3cf35, 0x892704bd, 0x135b5c49,
                                     0x6c7f2824, 0x73886f1d, 0x9bf4d2da, 0xedb07d15};
         memcpy(page + 272, sided, sizeof sided);
-        // +320: the top pane that stays (set aspect main+0x18ce8dc): the Allies menu's character pills
-        const uint32_t pill = 0xbf6759b8;
+        // +2048: the top panes (no parent) that may move out so (set aspect main+0x18ce8dc), 16 name hashes: the battle
+        // HUD's and the parked pieces of the mission preparation, found by logging every top pane the margin moved
+        // (2026-12-04; the last slots repeat the first). Every other top pane stays around the centre: the Options
+        // menu's column, the preparation's Buy button and the results screen's lists went to the side or off screen
+        // (issue #7), as the Allies menu's pills, the markers over units and the camp map had before
+        const uint32_t moving[16] = {0xaef06207, 0xcd5e8428, 0xebcca649, 0xc7fe8acf, 0x6ae49221, 0x892704bd,
+                                     0x477bd969, 0x70f4ad9a, 0xf9b987e2, 0x19189176, 0xaef06207, 0xaef06207,
+                                     0xaef06207, 0xaef06207, 0xaef06207, 0xaef06207};
+        memcpy(page + 2048, moving, sizeof moving);
+        // +2176: the results screen's panes (its EX challenge lists' roots and its main layout); while one of them
+        // updates, page +2192 stays above 0: a HUD piece it keeps far left (+2128: x under -(margin + 400), the
+        // leader's pill) is built again without the margin, and vk_exec_draw.c drops its capture copy-backs (set
+        // aspect main+0x18ce740)
+        const float results_left = -(margin + 400.0f);
+        memcpy(page + 2128, &results_left, sizeof results_left);
+        const uint32_t results[4] = {0x59010e47, 0x814f6fda, 0x609e4a8a, 0xe88c0797};
+        memcpy(page + 2176, results, sizeof results);
+        // +320, +332: two top panes that stay in y (16:10; set aspect main+0x18ce8dc): the Allies menu's character pills
+        // and Null_0000, the root of a marker over a unit (the marker update sets its place)
+        const uint32_t pill = 0xbf6759b8, marker = 0xa83eb228;
         memcpy(page + 320, &pill, sizeof pill);
+        memcpy(page + 332, &marker, sizeof marker);
         // +324, +328: a piece that moves out from nearer the centre, and how near: the item pick-up window (Null_pos at
         // x 550, under the HUD's Null_top); a menu's item circles (Parts_list_btn_item_cir) at 558 must stay
         const uint32_t near_hash = 0x725b64bc;
         const float near_side = 540.0f;
         memcpy(page + 324, &near_hash, sizeof near_hash);
         memcpy(page + 328, &near_side, sizeof near_side);
-        // +332: another top pane that stays: the root of a marker over a unit (Null_0000), placed by the marker update
-        const uint32_t marker = 0xa83eb228;
-        memcpy(page + 332, &marker, sizeof marker);
-        // +336: and the camp map's size and place (Null_worldmap_size, x 627)
+        // +336: the camp map's size and place (Null_worldmap_size): it stays in y (16:10), and a pane under it gets no
+        // side fill (set aspect main+0x18ce8dc and main+0x18f1fa8)
         const uint32_t worldmap = 0x9462b27e;
         memcpy(page + 336, &worldmap, sizeof worldmap);
         // +340, +344: the margin and 1920 + the margin as ints, the on-screen bounds of the units' names and gauges
@@ -269,6 +286,13 @@ void res_init(void) {
         float tall[14] = {lw < BASE_W ? aspect * 9.0f / 16.0f : 1.0f, (float)BASE_H, k, -k, kv, kv, 1.0f, -1.0f, 1.0f, 1.0f,
                           vm, (float)BASE_H, 2 * vm / BASE_H, lh};
         memcpy(page + 392, tall, sizeof tall);
+        // +2144, +2160: a special attack's dark bands (two pieces at y 540 and -540, the edges of a 16:9 screen) and
+        // the stretch they get in y, lh over 1080 about the centre, so they reach the edges of a taller output (16:10;
+        // set aspect main+0x18cea84); 1 at 16:9 and wider
+        const uint32_t bands[2] = {0xbb6cf566, 0xc31e9ac5};
+        const float stretch[4] = {1.0f, lh / BASE_H, 1.0f, 1.0f};
+        memcpy(page + 2144, bands, sizeof bands);
+        memcpy(page + 2160, stretch, sizeof stretch);
         // +452: how far from the centre in y a UI piece is against the top or the bottom, which moves it out by the
         // vertical margin (+432; set aspect main+0x18ce9ac, 16:10)
         const float top_bottom = 420.0f;   // the camp map's area name (410) and Play together (402) stay
