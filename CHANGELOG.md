@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **16:10 Loot tab**: the grid of the pause menu's Loot tab sat too low and its last row was cut. It is back in place,
+  four full rows.
+
 ## 0.5.2
 
 Thanks to lustrousdragon for testing every ultrawide build at 32:9 and sending screenshots each time: most of the

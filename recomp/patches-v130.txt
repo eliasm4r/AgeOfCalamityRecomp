@@ -211,9 +211,10 @@ site aspect main 18ce9ac 6e0c04c3 @page:x8 f940766a bd403150 bd40c265 bd414507 7
 # over units), and moved they went to the side or off screen (issue #7). x8, x9 (both loaded right after), v4, v5,
 # v16 and v17 are free there; v16 waits at page +2124 while the list is compared. Its y (16:10) from page +452 and
 # +432, as v3's second lane, as before that list: every top pane far enough up or down moves (the hearts' row, the
-# minimap) but the ones named at page +320 (the Allies menu's pills), +332 (Null_0000, a marker's root) and +336
-# (Null_worldmap_size).
-site aspect main 18ce8dc f84f4268 @page:x8 f9407669 bd403130 1e20c205 bd410111 7e31e4a5 bd410a71 5ea0da31 0e311ca5 bd084d10 bd40c271 4e040631 3dc20104 6eb18c84 3dc20510 6eb18e10 4eb01c84 3dc20910 6eb18e10 4eb01c84 3dc20d10 6eb18e10 4eb01c84 6eb0a884 0e241ca5 bd484d10 bd40d911 0f046404 2ea41e11 0e251e31 6e040623 f9407669 bd403530 1e20c205 bd41c511 7e31e4a5 bd410a71 5ea0da31 0e311ca5 bd40c271 bd414104 2eb18c84 0e641ca5 bd414d04 2eb18c84 0e641ca5 bd415104 2eb18c84 0e641ca5 bd41b111 0f046404 2ea41e11 0e251e31 6e0c0623 f84f4268   # ldur x8,[x19,#0xf4] -> the margin, outwards, for a top pane far from the centre
+# minimap) but the ones named at page +320 (the Allies menu's pills), +332 (Null_0000, a marker's root), +336
+# (Null_worldmap_size) and +2136 (the pause menu's Loot tab content, parked at y -733 and drawn into a capture whose
+# rectangle stays: moved, its grid sat 60 low in it and lost its last row at 16:10).
+site aspect main 18ce8dc f84f4268 @page:x8 f9407669 bd403130 1e20c205 bd410111 7e31e4a5 bd410a71 5ea0da31 0e311ca5 bd084d10 bd40c271 4e040631 3dc20104 6eb18c84 3dc20510 6eb18e10 4eb01c84 3dc20910 6eb18e10 4eb01c84 3dc20d10 6eb18e10 4eb01c84 6eb0a884 0e241ca5 bd484d10 bd40d911 0f046404 2ea41e11 0e251e31 6e040623 f9407669 bd403530 1e20c205 bd41c511 7e31e4a5 bd410a71 5ea0da31 0e311ca5 bd40c271 bd414104 2eb18c84 0e641ca5 bd414d04 2eb18c84 0e641ca5 bd415104 2eb18c84 0e641ca5 bd485904 2eb18c84 0e641ca5 bd41b111 0f046404 2ea41e11 0e251e31 6e0c0623 f84f4268   # ldur x8,[x19,#0xf4] -> the margin, outwards, for a top pane far from the centre
 # Markers over units (an enemy's name and gauge, an ally's name; issue #7) sat at half their distance from the centre
 # at 32:9. The marker update (main+0xd80ed0) places a point at the viewport's x + w/2 + w/2 * its projected x, the
 # viewport 1920 wide: with the wide projection the screen's edges came to the 16:9 area's. The projected x is now

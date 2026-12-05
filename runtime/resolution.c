@@ -270,6 +270,10 @@ void res_init(void) {
         // side fill (set aspect main+0x18ce8dc and main+0x18f1fa8)
         const uint32_t worldmap = 0x9462b27e;
         memcpy(page + 336, &worldmap, sizeof worldmap);
+        // +2136: a fourth top pane that stays in y: the pause menu's Loot tab content (parked off screen at y -733 and
+        // drawn into a capture whose rectangle stays; moved, the grid sat 60 low in it, its last row cut at 16:10)
+        const uint32_t loot = 0x915a9dcc;
+        memcpy(page + 2136, &loot, sizeof loot);
         // +340, +344: the margin and 1920 + the margin as ints, the on-screen bounds of the units' names and gauges
         const int32_t bounds[2] = {(int32_t)lroundf(margin), BASE_W + (int32_t)lroundf(margin)};
         memcpy(page + 340, bounds, sizeof bounds);
