@@ -14,13 +14,15 @@ No emulator, sharper resolutions, keyboard, mouse and modern controllers.
 [![Downloads](https://img.shields.io/github/downloads/eliasm4r/AgeOfCalamityRecomp/total?style=for-the-badge&color=2e7d32)](https://github.com/eliasm4r/AgeOfCalamityRecomp/releases)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20Steam%20Deck-0078d4?style=for-the-badge)](#requirements)
 [![License](https://img.shields.io/badge/license-GPL--3.0-6a3d1b?style=for-the-badge)](LICENSE)
+[![Discord](https://img.shields.io/badge/discord-join-5865f2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/QynX7J6JFU)
 
 **[Download](https://github.com/eliasm4r/AgeOfCalamityRecomp/releases/latest)** ·
 **[Install](#install)** ·
 **[Steam Deck](#steam-deck)** ·
 **[Controls](#controls)** ·
 **[FAQ](#faq)** ·
-**[Changelog](CHANGELOG.md)**
+**[Changelog](CHANGELOG.md)** ·
+**[Discord](https://discord.gg/QynX7J6JFU)**
 
 </div>
 
@@ -33,7 +35,7 @@ No emulator, sharper resolutions, keyboard, mouse and modern controllers.
 
 > [!NOTE]
 > **Early access.** The game boots, plays its missions and battles, and saves, but expect rough edges. Please
-> [report what you find](https://github.com/eliasm4r/AgeOfCalamityRecomp/issues).
+> [report what you find](https://github.com/eliasm4r/AgeOfCalamityRecomp/issues) or come say hi on [Discord](https://discord.gg/QynX7J6JFU).
 
 <br>
 
