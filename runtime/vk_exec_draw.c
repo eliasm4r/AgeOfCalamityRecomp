@@ -2468,16 +2468,19 @@ static int results_copy_back(const GfxShader *vs, const GfxShader *fs) {
 // aspect main+0x18ce9ac). Each such quad is drawn here as five: its sides (past FS_SPLIT_L and FS_SPLIT_R in the picture's
 // 1920) moved out by the margin, the middle as it was, and the gaps between filled with the picture's columns at the
 // splits (the frame's thin line). Its tiled layers (u spanning several repeats: the vertical lines in the side
-// bars) keep their texel size instead: u spreads with the width. This vertex + fragment pair (the SPIR-V hashes
+// bars) keep their texel size instead: u spreads with the width. At a taller output (16:10, issue #44) the frame's
+// brown pieces move out in y by the vertical margin instead, and these layers stayed at the 16:9 edges: frame_tall
+// moves them the same way. This vertex + fragment pair (the SPIR-V hashes
 // vk_dump.c prints) draws them; prepare_draw sets frame_strip, op_draw_idx calls frame_slice.
 static int frame_strip;
 
 static int frame_strip_shaders(const GfxShader *vs, const GfxShader *fs) {
     const uint8_t *page = rt_patch_page();
-    float margin;
+    float margin, vm;
     if (!page || !vs || !fs) return 0;
     memcpy(&margin, page + 216, sizeof margin);
-    return margin > 0 && spirv_hash(vs) == 0xbc173f451ae46a51ull && spirv_hash(fs) == 0x8047005488161400ull;
+    memcpy(&vm, page + 432, sizeof vm);
+    return (margin > 0 || vm > 0) && spirv_hash(vs) == 0xbc173f451ae46a51ull && spirv_hash(fs) == 0x8047005488161400ull;
 }
 
 static int prepare_draw(VkExec *ex, int prim, int32_t count, int restart) {
@@ -2672,6 +2675,42 @@ static void fs_vertex(float *o, const float *l, const float *r, float t, float x
     o[0] = x;
 }
 
+// The same layers at a taller output (16:10): each quad drawn with its y moved like the frame's pieces. A quad about
+// its pane's origin (a picture 1080 high about the centre, the tiled lines) stretches by lh / 1080; one wholly below its
+// origin hangs from a pane at the top and moves up by the vertical margin, one wholly above it down by the margin.
+static int frame_tall(VkExec *ex, const p_draw_idx *d, const uint16_t *ix, const uint8_t *vb) {
+    const uint8_t *page = rt_patch_page();
+    float vm, lh;
+    memcpy(&vm, page + 432, sizeof vm);
+    memcpy(&lh, page + 444, sizeof lh);
+    if (vm <= 0) return 0;
+    static _Thread_local float verts[FS_MAX_QUADS * 6][FS_WORDS];
+    for (int j = 0; j < d->count; j++) {
+        uint64_t at = ((uint64_t)d->base_vertex + ix[j]) * FS_STRIDE;
+        if (ex->vbuf[0].size && at + FS_STRIDE > ex->vbuf[0].size) return 0;
+        memcpy(verts[j], vb + at, FS_STRIDE);
+    }
+    for (int i = 0; i < d->count / 6; i++) {
+        float ytop = verts[6 * i][1], ybot = ytop;
+        for (int j = 1; j < 6; j++) {
+            float y = verts[6 * i + j][1];
+            ytop = y > ytop ? y : ytop, ybot = y < ybot ? y : ybot;
+        }
+        for (int j = 0; j < 6; j++) {
+            float *y = &verts[6 * i + j][1];
+            *y = ytop > 0 && ybot < 0 ? *y * lh / 1080.0f : ybot >= 0 ? *y - vm : *y + vm;
+        }
+    }
+    VkBuffer buf;
+    VkDeviceSize off, size = (VkDeviceSize)d->count * FS_STRIDE, stride = FS_STRIDE;
+    memcpy(scratch(ex, size, &buf, &off), verts, (size_t)size);
+    vkCmdBindVertexBuffers2(ex->cb, 0, 1, &buf, &off, &size, vk_pipeline_vertex_input_dynamic() ? NULL : &stride);
+    B.vb_valid = 0;   // the next draw binds its streams again
+    vkCmdDraw(ex->cb, (uint32_t)d->count, 1, 0, (uint32_t)d->base_instance);
+    ex->recorded++;
+    return 1;
+}
+
 // Draws d's quads (16-bit indices, two triangles each) itself when one of them is such a layer; 0: draw it as usual.
 static int frame_slice(VkExec *ex, const p_draw_idx *d) {
     const uint8_t *page = rt_patch_page();
@@ -2685,6 +2724,7 @@ static int frame_slice(VkExec *ex, const p_draw_idx *d) {
     const uint16_t *ix = (const uint16_t *)(uintptr_t)d->ibuf;
     const uint8_t *vb = (const uint8_t *)(uintptr_t)ex->vbuf[0].address;
     int nq = d->count / 6, any = 0;
+    if (margin <= 0) return frame_tall(ex, d, ix, vb);
     int mode[FS_MAX_QUADS];
     const float *q[FS_MAX_QUADS][4];   // per quad: top left, top right, bottom left, bottom right
     float half = lw / 2;
