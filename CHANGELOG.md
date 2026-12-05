@@ -7,6 +7,9 @@
   four full rows.
 - **Ultrawide camp map** (#7): the two columns of blue Sheikah text stayed at the 16:9 edges, over the map. They now
   sit at the screen's edges.
+- **Ultrawide camp map frame** (#7): the blue glow behind the frame's corners stretched far toward the centre, and the
+  vertical blue lines in the side bars were spread twice as wide at 32:9. The glow now sits behind its corners as
+  at 16:9, and the lines keep their spacing.
 
 ## 0.5.2
 

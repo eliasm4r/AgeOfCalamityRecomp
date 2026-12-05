@@ -2462,6 +2462,24 @@ static int results_copy_back(const GfxShader *vs, const GfxShader *fs) {
     return left && spirv_hash(vs) == 0x4175f05f9fa69ab8ull && spirv_hash(fs) == 0x62e362a88a6b8b54ull;
 }
 
+// The camp map's frame at a wider output (issue #7): its glow layers are pictures 1920 wide laid out like the 16:9
+// frame (u 0 to 1920/2048 of a 2048 atlas), which the side fill (main+0x18f1fa8) widens to the layout's width; their
+// corner glows then stretched twice as wide at 32:9 while the frame's brown pieces moved out whole by the margin (set
+// aspect main+0x18ce9ac). Each such quad is drawn here as five: its sides (past FS_SPLIT_L and FS_SPLIT_R in the picture's
+// 1920) moved out by the margin, the middle as it was, and the gaps between filled with the picture's columns at the
+// splits (the frame's thin line). Its tiled layers (u spanning several repeats: the vertical lines in the side
+// bars) keep their texel size instead: u spreads with the width. This vertex + fragment pair (the SPIR-V hashes
+// vk_dump.c prints) draws them; prepare_draw sets frame_strip, op_draw_idx calls frame_slice.
+static int frame_strip;
+
+static int frame_strip_shaders(const GfxShader *vs, const GfxShader *fs) {
+    const uint8_t *page = rt_patch_page();
+    float margin;
+    if (!page || !vs || !fs) return 0;
+    memcpy(&margin, page + 216, sizeof margin);
+    return margin > 0 && spirv_hash(vs) == 0xbc173f451ae46a51ull && spirv_hash(fs) == 0x8047005488161400ull;
+}
+
 static int prepare_draw(VkExec *ex, int prim, int32_t count, int restart) {
     if (ex->render_disabled) SKIP("rendering disabled");
     cb_res(ex);
@@ -2498,6 +2516,7 @@ static int prepare_draw(VkExec *ex, int prim, int32_t count, int restart) {
     }
     if (!has_vs) { warn_once(W_NO_VS, "a draw with a program that has no vertex stage is skipped"); SKIP("no vertex stage"); }
     if (results_copy_back(vs, has_fs ? fs : NULL)) SKIP("results screen capture copy-back");
+    frame_strip = frame_strip_shaders(vs, has_fs ? fs : NULL);
     // A draw into a target the previous frame did not render (or into none) waits for a pending shader or pipeline:
     // one-shot draws (volumes and LUTs generated once, later only sampled) would leave their target empty for the
     // session. A draw into per-frame targets is skipped until they are ready and comes back next frame.
@@ -2640,6 +2659,115 @@ extern uint32_t vk_dump_draw_first, vk_dump_draw_count;   // vk_dump.c (ACR_DUMP
 extern int vk_dump_draw_indexed;                           // 0, or 1 + the NVN index type
 extern uint64_t vk_dump_draw_ibuf;
 
+#define FS_STRIDE 44           // these quads' vertex: position, float attributes, a colour word at 36
+#define FS_WORDS (FS_STRIDE / 4)
+#define FS_MAX_QUADS 16
+#define FS_SPLIT_L -500.0f     // where the picture's sides start (in its 1920 about the centre): a clear column
+#define FS_SPLIT_R 712.0f      // between the pieces that stay and the corners (the ring at the top right, 580 to
+                               // 704, stays; the ring at the bottom left, -616 to -540, moves out with its corner)
+
+static void fs_vertex(float *o, const float *l, const float *r, float t, float x) {   // l, r: the quad's ends at a y
+    for (int w = 0; w < FS_WORDS; w++) o[w] = l[w] + (r[w] - l[w]) * t;
+    memcpy(&o[9], &l[9], 4);   // the colour word as it is
+    o[0] = x;
+}
+
+// Draws d's quads (16-bit indices, two triangles each) itself when one of them is such a layer; 0: draw it as usual.
+static int frame_slice(VkExec *ex, const p_draw_idx *d) {
+    const uint8_t *page = rt_patch_page();
+    float margin, lw;
+    memcpy(&margin, page + 216, sizeof margin);
+    memcpy(&lw, page + 228, sizeof lw);
+    if (d->prim != NVN_DRAW_PRIMITIVE_TRIANGLES || d->itype != NVN_INDEX_TYPE_UNSIGNED_SHORT || d->count % 6 ||
+        d->count > 6 * FS_MAX_QUADS || d->instances > 1 || ex->pipe.vstream[0].stride != FS_STRIDE ||
+        !ex->vbuf[0].address || d->base_vertex < 0)
+        return 0;
+    const uint16_t *ix = (const uint16_t *)(uintptr_t)d->ibuf;
+    const uint8_t *vb = (const uint8_t *)(uintptr_t)ex->vbuf[0].address;
+    int nq = d->count / 6, any = 0;
+    int mode[FS_MAX_QUADS];
+    const float *q[FS_MAX_QUADS][4];   // per quad: top left, top right, bottom left, bottom right
+    float half = lw / 2;
+    for (int i = 0; i < nq; i++) {
+        const float *v[6];
+        for (int k = 0; k < 6; k++) {
+            uint64_t at = ((uint64_t)d->base_vertex + ix[6 * i + k]) * FS_STRIDE;
+            if (ex->vbuf[0].size && at + FS_STRIDE > ex->vbuf[0].size) return 0;
+            v[k] = (const float *)(const void *)(vb + at);
+        }
+        float ytop = v[0][1], ybot = v[0][1];
+        for (int k = 1; k < 6; k++) ytop = v[k][1] > ytop ? v[k][1] : ytop, ybot = v[k][1] < ybot ? v[k][1] : ybot;
+        const float *c[4] = {NULL, NULL, NULL, NULL};
+        for (int k = 0; k < 6; k++) {
+            int side = v[k][0] == -half ? 0 : v[k][0] == half ? 1 : -1, row = v[k][1] == ytop ? 0 : v[k][1] == ybot ? 1 : -1;
+            if (side >= 0 && row >= 0) c[row * 2 + side] = v[k];
+        }
+        mode[i] = 0;
+        if (c[0] && c[1] && c[2] && c[3] && ytop != ybot) {
+            if (c[0][3] == 0.0f && c[1][3] == 0.9375f && c[2][3] == 0.0f && c[3][3] == 0.9375f) mode[i] = 1;   // a strip
+            else if (c[1][3] - c[0][3] > 1.5f && c[3][3] - c[2][3] > 1.5f) mode[i] = 2;                       // tiled
+        }
+        memcpy(q[i], c, sizeof c);
+        any |= mode[i];
+        if (!mode[i] && !(c[0] && c[1] && c[2] && c[3])) {   // another shape: keep its six vertices as they are
+            q[i][0] = v[0], q[i][1] = v[1], q[i][2] = v[2], q[i][3] = v[3];
+            mode[i] = -1;
+        }
+    }
+    if (!any) return 0;
+    static _Thread_local float verts[FS_MAX_QUADS * 20][FS_WORDS];   // five quads of four each at most
+    uint16_t out[FS_MAX_QUADS * 5 * 6];
+    int nv = 0, ni = 0;
+    float k = lw / 1920.0f;
+    // the five parts: picture x from a to b (of -960..960) drawn from x0 to x1
+    const float parts[5][4] = {{-960, FS_SPLIT_L, -960 - margin, FS_SPLIT_L - margin},
+                               {FS_SPLIT_L, FS_SPLIT_L, FS_SPLIT_L - margin, FS_SPLIT_L},
+                               {FS_SPLIT_L, FS_SPLIT_R, FS_SPLIT_L, FS_SPLIT_R},
+                               {FS_SPLIT_R, FS_SPLIT_R, FS_SPLIT_R, FS_SPLIT_R + margin},
+                               {FS_SPLIT_R, 960, FS_SPLIT_R + margin, 960 + margin}};
+    for (int i = 0; i < nq; i++) {
+        if (mode[i] < 0) {   // the original six vertices
+            for (int j = 0; j < 6; j++) {
+                uint64_t at = ((uint64_t)d->base_vertex + ix[6 * i + j]) * FS_STRIDE;
+                memcpy(verts[nv], vb + at, FS_STRIDE);
+                out[ni++] = (uint16_t)nv++;
+            }
+            continue;
+        }
+        int np = mode[i] == 1 ? 5 : 1;
+        for (int p = 0; p < np; p++) {
+            float ta = 0, tb = 1, x0 = q[i][0][0], x1 = q[i][1][0];
+            if (mode[i] == 1)
+                ta = (parts[p][0] + 960) / 1920, tb = (parts[p][1] + 960) / 1920, x0 = parts[p][2], x1 = parts[p][3];
+            for (int row = 0; row < 2; row++) {
+                const float *l = q[i][row * 2], *r = q[i][row * 2 + 1];
+                fs_vertex(verts[nv + row * 2], l, r, ta, x0);
+                fs_vertex(verts[nv + row * 2 + 1], l, r, tb, x1);
+                if (mode[i] == 2)
+                    for (int e = 0; e < 2; e++) {   // u (word 3) and the second layer's u (word 5) keep their texel size
+                        float *o = verts[nv + row * 2 + e];
+                        o[3] = l[3] + (o[3] - l[3]) * k;
+                        o[5] = l[5] + (o[5] - l[5]) * k;
+                    }
+            }
+            const uint16_t b0 = (uint16_t)nv;   // top left, top right, bottom left; top right, bottom right, bottom left
+            const uint16_t tri[6] = {b0, (uint16_t)(b0 + 1), (uint16_t)(b0 + 2), (uint16_t)(b0 + 1), (uint16_t)(b0 + 3),
+                                     (uint16_t)(b0 + 2)};
+            memcpy(out + ni, tri, sizeof tri);
+            nv += 4, ni += 6;
+        }
+    }
+    VkBuffer buf;
+    VkDeviceSize off, size = (VkDeviceSize)nv * FS_STRIDE, stride = FS_STRIDE;
+    memcpy(scratch(ex, size, &buf, &off), verts, (size_t)size);
+    vkCmdBindVertexBuffers2(ex->cb, 0, 1, &buf, &off, &size, vk_pipeline_vertex_input_dynamic() ? NULL : &stride);
+    B.vb_valid = 0;   // the next draw binds its streams again
+    bind_index(ex, out, sizeof *out * (size_t)ni, VK_INDEX_TYPE_UINT16);
+    vkCmdDrawIndexed(ex->cb, (uint32_t)ni, 1, 0, 0, (uint32_t)d->base_instance);
+    ex->recorded += 2;
+    return 1;
+}
+
 static void op_draw(VkExec *ex, const p_draw *d) {
     c0_binst = (uint32_t)d->base_instance;
     if (vk_dump_armed) vk_dump_draw_first = (uint32_t)d->first, vk_dump_draw_count = (uint32_t)d->count, vk_dump_draw_indexed = 0;
@@ -2700,6 +2828,7 @@ static void op_draw_idx(VkExec *ex, const p_draw_idx *d) {
         vk_dump_draw_ibuf = d->ibuf;
     if (d->count <= 0 || !prepare_draw(ex, d->prim, d->count, restart)) return;
     vk_exec_frame.draws++;
+    if (frame_strip && frame_slice(ex, d)) return;
     uint64_t bytes = (uint64_t)d->count * isize[d->itype];
     VkMemSpan sp;
     if (!vk_mem_resolve(d->ibuf, bytes, &sp)) return warn_once(W_INDEX, "index buffer %#llx is not backed: draws with it are skipped", (unsigned long long)d->ibuf);
