@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.4
 
 ### Fixed
 - **16:10 camp map frame** (#44): the blue glow of the frame's corners stayed at the 16:9 top and bottom edges, away
