@@ -143,7 +143,7 @@ def step_gen(args) -> Path:
     cmd = [sys.executable, str(ROOT / "recomp" / "gen.py"), "--exefs", str(args.exefs), "--out", str(out),
            "--modules", ",".join(MODULES), "--patches", str(patches)]
     # gen.py only measures free memory on Windows; here it limits the workers (each loads the modules: ~1.5 GB).
-    jobs = args.jobs or max(1, min(os.cpu_count() or 1, int(mem_available() * 0.8) // GEN_WORKER_MEM or 1))
+    jobs = args.jobs or max(1, min(default_jobs(), int(mem_available() * 0.8) // GEN_WORKER_MEM or 1))
     cmd += ["--jobs", str(jobs)]
     print("gen:", " ".join(cmd))
     try:
@@ -155,6 +155,13 @@ def step_gen(args) -> Path:
         subprocess.run(cmd, check=True)
     check_data()
     return out
+
+
+def default_jobs() -> int:
+    """Cores used when --jobs is not given: a quarter of them stays free (at least one), so the PC stays usable and a
+    laptop does not sit at 100 % for the whole build."""
+    cpus = os.cpu_count() or 1
+    return max(1, cpus - (cpus + 3) // 4)
 
 
 def ninja_escape(p: Path | str) -> str:
@@ -223,7 +230,7 @@ def step_guest(args, gen: Path) -> Path:
         print(f"guest: only the ninja file was written ({build_file})")
         return lib
     t0 = time.time()
-    cmd = [ninja, "-f", str(build_file)] + (["-j", str(args.jobs)] if args.jobs else [])
+    cmd = [ninja, "-f", str(build_file)] + ["-j", str(args.jobs or default_jobs())]
     subprocess.run(cmd, check=True, cwd=args.work)
     print(f"guest: done in {time.time() - t0:.0f} s ({lib.stat().st_size / 2**20:.0f} MiB)")
     return lib
@@ -429,7 +436,7 @@ def step_host(args, gen: Path, lib: Path) -> Path:
     build_file.write_text("\n".join(lines) + "\n")
     target = ["runtime"] if args.runtime_only else []
     t0 = time.time()
-    cmd = [ninja, "-f", str(build_file)] + (["-j", str(args.jobs)] if args.jobs else []) + ["-k", "0"] + target
+    cmd = [ninja, "-f", str(build_file)] + ["-j", str(args.jobs or default_jobs())] + ["-k", "0"] + target
     subprocess.run(cmd, check=True, cwd=args.work)
     print(f"host: done in {time.time() - t0:.0f} s -> {exe if not args.runtime_only else 'runtime objects'}")
     return exe
@@ -566,7 +573,7 @@ def step_dist(args, gen: Path, lib: Path) -> Path:
     build_file = args.work / "dist.ninja"
     build_file.write_text("\n".join(lines) + "\n")
     t0 = time.time()
-    subprocess.run([ninja, "-f", str(build_file)] + (["-j", str(args.jobs)] if args.jobs else []), check=True,
+    subprocess.run([ninja, "-f", str(build_file)] + ["-j", str(args.jobs or default_jobs())], check=True,
                    cwd=args.work)
     need_glibc = glibc_needed(exe)
     if need_glibc > GLIBC_MAX:
@@ -801,7 +808,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--work", type=Path, required=True, help="build folder on the Linux disk (e.g. ~/AgeOfCalamityRecomp-build)")
     ap.add_argument("--exefs", type=Path, default=ROOT / "build" / "v130" / "exefs")
-    ap.add_argument("--jobs", type=int, default=0, help="cores (default: all)")
+    ap.add_argument("--jobs", type=int, default=0, help="cores (default: three quarters of them)")
     ap.add_argument("--regen", action="store_true", help="generate the C again")
     ap.add_argument("--mods", type=Path, default=None, help="gen: the mods folder whose code cheats are built in")
     ap.add_argument("--big-jobs", type=int, default=0, help="giant functions compiled at once (default: from free RAM)")

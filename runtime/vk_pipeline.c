@@ -3033,7 +3033,15 @@ static void lb_warm_worker(void *arg) {
     }
 }
 
-// Preparation: every variant of <dir>/shader-prepared.bin on every core at normal priority.
+// The setup's shader prepare leaves a quarter of the cores free (at least one), so the PC stays usable and a laptop
+// does not sit at 100 % for the whole step.
+static int prep_cpus(void) {
+    int cpus = (int)plat_cpu_usable();
+    int n = cpus - (cpus + 3) / 4;
+    return n < 1 ? 1 : n;
+}
+
+// Preparation: every variant of <dir>/shader-prepared.bin on three quarters of the cores (prep_cpus).
 static void lb_warm_prepared(const char *dir) {
     char path[PLAT_PATH_MAX * 2 + 32];
     snprintf(path, sizeof path, "%s/shader-prepared.bin", dir);
@@ -3053,7 +3061,7 @@ static void lb_warm_prepared(const char *dir) {
     LB.n = n, LB.idle = 0, LB.t0 = now_ms();
     static const uint32_t no_pr[16], no_fs[4];
     lb_state(no_pr, no_fs);
-    int cpus = (int)plat_cpu_usable(), k = 0;
+    int cpus = prep_cpus(), k = 0;
     PlatThread *t[JR_SLOTS];
     for (int i = 0; i < cpus && i < JR_SLOTS; i++)
         if ((t[k] = plat_thread_new(lb_warm_worker, (void *)(intptr_t)k, "lib warm"))) k++;
@@ -3087,7 +3095,7 @@ int vk_pipeline_prepare_shaders(void) {
     }
     char dir[PLAT_PATH_MAX * 2];
     if (!cache_dir(dir, sizeof dir)) return 1;
-    int cpus = (int)plat_cpu_usable();
+    int cpus = prep_cpus();
     const char *pe = cfg_get("ACR_PREWARM_XLATE");   // no fixed default: half the CPUs, at most 16, when unset
     int procs = pe && *pe ? atoi(pe) : cpus / 2 > 16 ? 16 : cpus / 2;
     int rc = gfx_shader_prepare_seed(dir, cpus, procs < 1 ? 1 : procs);

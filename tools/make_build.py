@@ -1156,8 +1156,23 @@ def s_send(args) -> str:
     return "ok"
 
 
+def lower_priority() -> None:
+    """The build and the shader prepare use every core: below normal priority keeps the PC usable meanwhile (the
+    compilers and workers started from here inherit it) and costs nothing when the PC is otherwise idle."""
+    try:
+        if os.name == "nt":
+            import ctypes
+            k32 = ctypes.windll.kernel32
+            k32.SetPriorityClass(k32.GetCurrentProcess(), 0x4000)   # BELOW_NORMAL_PRIORITY_CLASS
+        else:
+            os.nice(10)
+    except Exception:
+        pass
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # the launcher reads UTF-8
+    lower_priority()
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--game-dir", type=Path, default=None,
                     help='folder with the NSPs and prod.keys (default "Game Files" when no --nsp is given)')
