@@ -233,10 +233,11 @@ void res_init(void) {
         const float side = 560.0f;
         memcpy(page + 256, &side, sizeof side);
         // +272: the parents (name hashes) whose pieces may move so: the battle HUD's (ally portraits, the groups by the
-        // minimap, the speaker's name), the title screen's root and the camp map's frame (its glyph strips and its four
-        // corner groups); other layouts (the camp map's list and tiles, menus) stay as they are
+        // minimap, the speaker's name), the title screen's root, the camp map's frame (its glyph strips and its four
+        // corner groups) and Null_L / Null_R, the camp map's columns of Sheikah text by the 16:9 edges (issue #7); other
+        // layouts (the camp map's list and tiles, menus) stay as they are
         const uint32_t sided[12] = {0x816d28f4, 0x6b2fd711, 0xe04b0544, 0x62d3cf35, 0x892704bd, 0x135b5c49,
-                                    0x6c7f2824, 0x73886f1d, 0x9bf4d2da, 0xedb07d15};
+                                    0x6c7f2824, 0x73886f1d, 0x9bf4d2da, 0xedb07d15, 0x5c9abd74, 0x9a0020fa};
         memcpy(page + 272, sided, sizeof sided);
         // +2048: the top panes (no parent) that may move out so (set aspect main+0x18ce8dc), 16 name hashes: the battle
         // HUD's and the parked pieces of the mission preparation, found by logging every top pane the margin moved

@@ -5,6 +5,8 @@
 ### Fixed
 - **16:10 Loot tab**: the grid of the pause menu's Loot tab sat too low and its last row was cut. It is back in place,
   four full rows.
+- **Ultrawide camp map** (#7): the two columns of blue Sheikah text stayed at the 16:9 edges, over the map. They now
+  sit at the screen's edges.
 
 ## 0.5.2
 
