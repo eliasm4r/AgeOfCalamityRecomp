@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.3
 
 ### Fixed
 - **16:10 Loot tab**: the grid of the pause menu's Loot tab sat too low and its last row was cut. It is back in place,
