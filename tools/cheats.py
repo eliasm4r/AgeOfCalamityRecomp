@@ -237,6 +237,15 @@ def skip_store(body, i):
     return s & 0x3B400000 == 0x39000000 and s & 0x1F == w & 0x1F   # str (unsigned offset), same Rt
 
 
+def adrp_at(w, at, site):
+    """adrp w, written at main+at, re-encoded for main+site: the same page from there."""
+    imm = ((w >> 3) & 0x1FFFFC) | ((w >> 29) & 3)
+    imm -= (imm & 0x100000) << 1   # 21 bits, signed
+    page = (at & ~0xFFF) + (imm << 12) - (site & ~0xFFF)
+    n = (page >> 12) & 0x1FFFFF
+    return (w & 0x9F00001F) | ((n & 3) << 29) | ((n >> 2) << 5)
+
+
 def cave_body(writes, caves, start, back, call):
     """The cave's words from start up to its ret (call) or its b to back."""
     body, a = [], start
@@ -271,7 +280,9 @@ def convert(main, writes):
             for i, x in enumerate(body):
                 if skip_store(body, i):
                     continue
-                if pc_relative(x):
+                if x & 0x9F000000 == 0x90000000:   # adrp: the same page from the site, where the body is lifted
+                    x = adrp_at(x, b[1] + 4 * i, a)
+                elif pc_relative(x):
                     raise ValueError(f'the code cave at main+{b[1]:X} has a branch or pc-relative instruction')
                 out.append(x)
             repl = out or [NOP]

@@ -305,7 +305,14 @@ def classify(m, md, bid, path, raw):
         data = {o: b for o, b in writes.items() if o not in code}
         if data and md is None:
             raise ValueError(f'it writes main\'s data at main+{min(data):X} (only code patches are supported)')
-        sites = convert(m, word_writes(m, code)) if code else {}
+        words = word_writes(m, code) if code else {}
+        # A code cave in .rodata's zero bytes (emulators run it: they do not keep .rodata from executing): its whole
+        # words join the code writes as a cave, inlined at the branch like one in .text's padding; the file's bytes
+        # still go into the data as well, for a literal the cave loads.
+        for a in sorted({o - o % 4 for o in data}):
+            if all(a + i in data for i in range(4)) and m.word(a) == 0 and a % 4 == 0:
+                words[a] = data[a] | data[a + 1] << 8 | data[a + 2] << 16 | data[a + 3] << 24
+        sites = convert(m, words) if code else {}
         runs, dropped = data_runs(md, data) if data else ([], 0)
         return 'code' if sites else 'data' if runs else 'empty', '', sites, runs, dropped
     except ValueError as e:
