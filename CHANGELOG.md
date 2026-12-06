@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.6
+
+### Added
+- **Xbox and PlayStation icons in more places**: the rune wheel shown while a button is held, the special attack icon
+  at the top left, the tabs, the L/R hints and the + button of the HUD now follow the button prompts setting.
+
+### Changed
+- **Settings that apply at once**: the button prompts and soft shadows change in game, without a restart. DLAA and
+  contact shadows do too when they were on at start.
+- **Setup**: the window fits the screen and scrolls when it is taller (long DLC lists), and the Update page is
+  clearer: the PC choice is locked, and a note says what ticking the Steam Deck does.
+
+### Fixed
+- **Button prompts changed in a mission kept some old icons** (L1 and R1 menus, settings menu): every button texture
+  already shown is now redrawn with the new buttons.
+
 ## 0.5.5
 
 ### Added
