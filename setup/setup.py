@@ -102,6 +102,17 @@ def game_ready(root=None):
     return (game_dir(root) / ("AgeOfCalamityRecomp.exe" if WIN else "AgeOfCalamityRecomp")).is_file()
 
 
+def dlc_label(path):
+    """A DLC's short name: "Pulse of the Ancients" for "Hyrule Warriors ... [DLC Pulse of the Ancients][0100...][v0].nsp",
+    else the file name without its [tags] and (notes)."""
+    name = Path(path).name
+    m = re.search(r"\[DLC ([^\]]+)\]", name)
+    if m:
+        return m.group(1).strip()
+    short = re.sub(r"\s*(\[[^\]]*\]|\([^)]*\))", "", Path(path).stem).strip()
+    return short or name
+
+
 def updatable(root=None):
     """An installed game with the code and data its first build extracted: it updates without the NSPs (make_build.py
     --update), like PokePark's setup."""
@@ -423,7 +434,7 @@ class App:
         use_tk()
         self.root = tkinter.Tk()
         self.root.title(T["window"])
-        self.root.resizable(False, False)
+        self.root.resizable(False, False)   # the window follows the page, up to the screen (fit)
         self.set_icon()
         self.root.protocol("WM_DELETE_WINDOW", self.close)
         if PACKAGED:
@@ -473,10 +484,81 @@ class App:
     def new_frame(self):
         if self.frame:
             self.frame.destroy()
-        self.frame = ttk.Frame(self.root, padding=16)
-        self.frame.grid(sticky="nsew")
-        ttk.Label(self.frame, text=T["title"], font=("Segoe UI", 13, "bold")).grid(row=0, column=0, columnspan=3, sticky="w")
+        else:   # the page sits in a canvas that scrolls when it is taller than the screen (high desktop scaling)
+            bg = ttk.Style().lookup("TFrame", "background") or self.root.cget("background")
+            self.canvas = tkinter.Canvas(self.root, highlightthickness=0, borderwidth=0, background=bg)
+            self.canvas.grid(row=0, column=0, sticky="nsew")
+            self.root.rowconfigure(0, weight=1)
+            self.root.columnconfigure(0, weight=1)
+            self.vbar = ttk.Scrollbar(self.root, command=self.canvas.yview)
+            self.canvas.configure(yscrollcommand=self.vbar.set)
+            self.canvas.bind("<Configure>", lambda e: self.bars())
+            self.root.bind_all("<MouseWheel>", lambda e: self.wheel(-1 if e.delta > 0 else 1, e))
+            self.root.bind_all("<Button-4>", lambda e: self.wheel(-1, e))
+            self.root.bind_all("<Button-5>", lambda e: self.wheel(1, e))
+        self.frame = ttk.Frame(self.canvas, padding=16)
+        self.canvas.delete("all")
+        self.canvas.yview_moveto(0)
+        self.page = self.canvas.create_window(0, 0, window=self.frame, anchor="nw")
+        self.frame.bind("<Configure>", lambda e: self.fit())
+        ttk.Label(self.frame, text=T["title"], font=("Segoe UI", 13, "bold"), image=self.title_icon(), compound="left",
+                  padding=(0, 0, 0, 4)).grid(row=0, column=0, columnspan=3, sticky="w")
         return self.frame
+
+    def title_icon(self):
+        """The game icon beside the title, about 40 points high (installer/icon.png, assets/icon.png in the sources)."""
+        if not hasattr(self, "_title_icon"):
+            self._title_icon = ""
+            for png in (HERE / "icon.png", BUNDLE / "assets" / "icon.png"):
+                try:
+                    image = tkinter.PhotoImage(file=str(png))
+                except tkinter.TclError:
+                    continue
+                points = self.root.winfo_fpixels("1i") / 72 * 30
+                self._title_icon = image.subsample(max(1, round(image.height() / points)))
+                break
+        return self._title_icon
+
+    def work_area(self):
+        """Top and bottom of the screen's usable area (above the taskbar), in the window's pixels."""
+        if WIN:
+            try:
+                r = (ctypes.c_long * 4)()
+                if ctypes.windll.user32.SystemParametersInfoW(0x30, 0, r, 0):   # SPI_GETWORKAREA
+                    return r[1], r[3]
+            except (AttributeError, OSError):
+                pass
+        return 0, self.root.winfo_screenheight() - 48
+
+    def fit(self):
+        """The window as tall as the page, but no taller than the screen's usable area, and moved up when its bottom
+        would be under the taskbar. Once the player resizes the window, Tk keeps their size and the canvas follows."""
+        w, h = self.frame.winfo_reqwidth(), self.frame.winfo_reqheight()
+        top, bottom = self.work_area()
+        title = max(self.root.winfo_rooty() - self.root.winfo_y(), round(self.root.winfo_fpixels("1i") / 96 * 32))
+        room = max(bottom - top - title - 8, 200)
+        self.canvas.configure(width=w, height=min(h, room), scrollregion=(0, 0, w, h))
+        self.root.minsize(min(w, 400), 200)
+        self.root.update_idletasks()
+        if self.root.winfo_y() + title + self.root.winfo_height() > bottom:
+            self.root.geometry(f"+{max(self.root.winfo_x(), 0)}+{top}")
+        self.bars()
+
+    def bars(self):
+        """The scroll bar while the page is taller than the canvas; the page as wide as the canvas."""
+        w, h = self.frame.winfo_reqwidth(), self.frame.winfo_reqheight()
+        self.canvas.itemconfigure(self.page, width=max(self.canvas.winfo_width(), w))
+        self.canvas.configure(scrollregion=(0, 0, max(self.canvas.winfo_width(), w), h))
+        if h > self.canvas.winfo_height() > 1:
+            self.vbar.grid(row=0, column=1, sticky="ns")
+        else:
+            self.vbar.grid_remove()
+            self.canvas.yview_moveto(0)
+
+    def wheel(self, step, event):
+        """The mouse wheel scrolls the page when it does not fit, except over the log (it scrolls itself)."""
+        if self.vbar.winfo_ismapped() and not isinstance(event.widget, tkinter.Text):
+            self.canvas.yview_scroll(step * 3, "units")
 
     # ---- build view
     def show_build(self):
@@ -502,7 +584,7 @@ class App:
             self.install_note.grid(row=2, column=0, columnspan=2, sticky="w")
             self.inputs += [entry, button]
         # The dump: one folder with everything, or each file chosen on its own (make_build.py --nsp / --keys)
-        src = ttk.Frame(f)
+        src = self.source_frame = ttk.Frame(f)   # hidden for an update, which reads no NSPs (refresh)
         src.grid(row=3, column=0, columnspan=3, sticky="we")
         src.columnconfigure(0, weight=1)
         self.source = tkinter.StringVar(value="files" if s["source"] == "files" else "folder")
@@ -546,7 +628,7 @@ class App:
         clear.grid(row=1, column=0, pady=(2, 0))
         self.source_inputs += [add, clear]
 
-        found = ttk.Frame(f)
+        found = self.found_frame = ttk.Frame(f)   # hidden while it has nothing to say (refresh)
         found.grid(row=5, column=0, columnspan=3, sticky="w", pady=(0, 12))
         self.found = []
         for i, name in enumerate(("base", "update", "dlc", "keys")):
@@ -581,7 +663,12 @@ class App:
         ttk.Label(box, text=T["deck_note"] if WIN else T["deck_note_linux"], **note).grid(
             row=row + 1, column=0, sticky="w", padx=(22, 0))
         self.inputs.append(d)
-        row += 2
+        # an update always redoes this PC's version: its box stays ticked and greyed (refresh)
+        self.this_pc = (w, self.windows) if WIN else (d, self.deck)
+        self.deck_update_note = ttk.Label(box, text=T["deck_update_note"], foreground="#b26a00",
+                                          wraplength=WIDTH - 40, justify="left")
+        self.deck_update_note.grid(row=row + 2, column=0, sticky="w", padx=(22, 0), pady=(4, 0))
+        row += 3
 
         # Only while the Deck is ticked: how the folder reaches it, and whether it is the first copy
         self.deck_panel = ttk.Frame(box)
@@ -662,7 +749,11 @@ class App:
         if not self.build:
             for w in [self.folder_entry, self.folder_button] + self.source_inputs:
                 w.configure(state="disabled" if self.updating else "normal")
-        names = [Path(d).name for d in self.dlcs]
+        if self.updating:
+            self.source_frame.grid_remove()
+        else:
+            self.source_frame.grid()
+        names = [dlc_label(d) for d in self.dlcs]
         self.dlc_text.configure(text=T["dlc_chosen"].format(n=len(names), names=", ".join(names)) if names
                                 else T["dlc_none"])
         if files:
@@ -689,12 +780,24 @@ class App:
             mark.configure(text="\u2713" if ok else ("\u2013" if optional else "\u2717"),
                            foreground="#1a7f37" if ok else ("#666" if optional else "#c62828"))
             text.configure(text=f"{T['update_nsp' if name == 'update' else name]}: {detail}")
+        if any(text.cget("text") for _, _, text in self.found):
+            self.found_frame.grid()
+        else:
+            self.found_frame.grid_remove()
         self.files_ok = ((found["base"] and found["update"]) or found["nsp"] >= 2) and found["keys"]
         if PACKAGED:
             self.install_note.configure(text=problem or (T["installed_here"] if self.updating else ""),
                                         foreground="#c62828" if problem else "#666")
         if not self.build:
             self.main_button.configure(text=T["update"] if self.updating else T["build"])
+            box, var = self.this_pc
+            if self.updating:
+                var.set(True)
+            box.configure(state="disabled" if self.updating else "normal")
+        if WIN and self.updating and self.deck.get():
+            self.deck_update_note.grid()
+        else:
+            self.deck_update_note.grid_remove()
         if self.deck.get():
             self.deck_panel.grid()
         else:

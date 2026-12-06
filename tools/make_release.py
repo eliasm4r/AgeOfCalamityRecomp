@@ -11,7 +11,8 @@ prebuilt/xlate/ (the shader translator, Ryujinx 1.3.2 + our patches, MIT, so nob
                                                installer/setup.py
              python/                           Python 3.13 embeddable + Tcl/Tk (tcltk.msi) + cryptography, lz4, numpy
                                                (runs the setup, make_build.py, the dump extraction, the C generator)
-             installer/                        setup.py, texts.py, sitecustomize.py, icon.ico, and sources.zip: the
+             installer/                        setup.py, texts.py, sitecustomize.py, icon.ico, icon.png (shown by the
+                                               setup's title), and sources.zip: the
                                                sources with prebuilt/{hactool/win-x64, xlate/win-x64, xlate/linux-x64}
                                                (linux-x64 for the Deck build in WSL), unpacked by the setup into the
                                                install folder the player picks
@@ -63,6 +64,7 @@ SIGNED = "Setup (if blocked)"             # python/pythonw.exe under another nam
 # What the Windows installer carries besides python/ and the sources: (path at HEAD, path in the package)
 INSTALLER = [("setup/setup.py", "installer/setup.py"), ("setup/texts.py", "installer/texts.py"),
              ("setup/sitecustomize.py", "installer/sitecustomize.py"), ("assets/icon.ico", "installer/icon.ico"),
+             ("assets/icon.png", "installer/icon.png"),
              ("LICENSE", "LICENSE"), ("THIRD_PARTY_NOTICES.md", "THIRD_PARTY_NOTICES.md"),
              ("recomplauncher.json", "recomplauncher.json")]
 

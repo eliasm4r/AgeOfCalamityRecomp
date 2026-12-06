@@ -45,7 +45,9 @@ TEXTS = {
     "deck_linux": "On this PC (Linux or Steam Deck)",
     "deck_note": "This PC builds a folder for the Deck: the Deck itself compiles nothing. It uses WSL (the Linux inside "
                  "Windows), which the setup installs once if it is missing; Windows asks for permission and a restart.",
-    "deck_note_linux": "Builds the game for this computer. The same folder also runs on a Steam Deck.",
+    "deck_update_note": "With Update, ticking this does more than update: the Deck version is built from this install's "
+                        "game data (a full build the first time, with WSL), then its folder has to reach the Deck again.",
+    "deck_note_linux":"Builds the game for this computer. The same folder also runs on a Steam Deck.",
     "deck_how": "How will the folder get to the Deck?",
     "deck_copy": "I copy it myself (USB drive, SD card or a network share)",
     "deck_ssh": "The setup sends it over the network when the build is done (SSH)",
