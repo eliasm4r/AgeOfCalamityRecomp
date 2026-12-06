@@ -260,32 +260,65 @@ static void face_move(uint8_t *blocks, uint32_t w, uint32_t h, const int src[4])
     free(img), free(box);
 }
 
-int prompts_swap(uint32_t w, uint32_t h, int bc3, uint8_t *blocks, size_t size) {
+// The game's own blocks of each button texture seen, by fingerprint: a change of prompts rebuilds the image from them
+// (prompts_rebuild), whatever became of the game's copy since (an image copied from an older one at the same address,
+// vk_texture.c alias_copy, holds the buttons of then and has no bytes of the game to upload again).
+static struct { uint64_t hash; uint32_t w, h; size_t size; uint8_t *data; } g_orig[MAX_TEX];
+static PlatMutex orig_mu = PLAT_MUTEX_INIT;
+
+// blocks hold the game's texture of fingerprint hash: the selected buttons go over them.
+static void apply(uint32_t w, uint32_t h, uint8_t *blocks, size_t size, uint64_t hash) {
+    int active = __atomic_load_n(&g_active, __ATOMIC_ACQUIRE);
+    for (int k = 0; active >= 0 && k < g_count[active]; k++) {
+        const PromptTex *a = &g_files[active][k];
+        if (a->hash == hash && a->size == size) memcpy(blocks, a->data, size);
+    }
+    int src[4];
+    // shortcut: remapped face buttons move only in the atlas, the HUD's own A/B/X/Y keep the defaults of the
+    // layout; give face_box per texture if players remap and report it.
+    if (w == 1024 && h == 1024) input_face_refresh();   // the bindings now: the first upload comes before input starts
+    if (w == 1024 && h == 1024 && face_sources(active, src)) {
+        face_move(blocks, w, h, src);
+        rt_log("prompts: remapped buttons: A, B, X, Y show the icons of %c, %c, %c, %c", "ABXY"[src[0]],
+               "ABXY"[src[1]], "ABXY"[src[2]], "ABXY"[src[3]]);
+    }
+    rt_log("prompts: a texture of the game's buttons (%ux%u) uploaded with the %s buttons", w, h,
+           active >= 0 ? "new" : "game's own");
+}
+
+int prompts_swap(uint32_t w, uint32_t h, int bc3, uint8_t *blocks, size_t size, uint64_t *game_hash) {
     if (!bc3) return 0;
     uint64_t hash = 0;
-    int active = __atomic_load_n(&g_active, __ATOMIC_ACQUIRE);
     for (int f = 0; f < PROMPTS_FILES; f++)   // every file holds the game's fingerprints: one is enough to know it
         for (int i = 0; i < g_count[f]; i++) {
             const PromptTex *g = &g_files[f][i];
             if (g->w != w || g->h != h || g->size != size) continue;
             if (!hash) hash = prompts_hash(blocks, size);
             if (hash != g->hash) continue;
-            for (int k = 0; active >= 0 && k < g_count[active]; k++) {
-                const PromptTex *a = &g_files[active][k];
-                if (a->hash == hash && a->size == size) memcpy(blocks, a->data, size);
-            }
-            int src[4];
-            // shortcut: remapped face buttons move only in the atlas, the HUD's own A/B/X/Y keep the defaults of the
-            // layout; give face_box per texture if players remap and report it.
-            if (w == 1024 && h == 1024) input_face_refresh();   // the bindings now: the first upload comes before input starts
-            if (w == 1024 && h == 1024 && face_sources(active, src)) {
-                face_move(blocks, w, h, src);
-                rt_log("prompts: remapped buttons: A, B, X, Y show the icons of %c, %c, %c, %c", "ABXY"[src[0]],
-                       "ABXY"[src[1]], "ABXY"[src[2]], "ABXY"[src[3]]);
-            }
-            rt_log("prompts: a texture of the game's buttons (%ux%u) uploaded with the %s buttons", w, h,
-                   active >= 0 ? "new" : "game's own");
+            plat_mutex_lock(&orig_mu);
+            int k = 0;
+            while (k < MAX_TEX && g_orig[k].data && g_orig[k].hash != hash) k++;
+            if (k < MAX_TEX && !g_orig[k].data && (g_orig[k].data = malloc(size)))
+                memcpy(g_orig[k].data, blocks, size), g_orig[k].hash = hash, g_orig[k].w = w, g_orig[k].h = h,
+                    g_orig[k].size = size;
+            plat_mutex_unlock(&orig_mu);
+            apply(w, h, blocks, size, hash);
+            if (game_hash) *game_hash = hash;
             return 1;
         }
     return 0;
+}
+
+int prompts_rebuild(uint64_t hash, uint8_t *blocks, size_t size) {
+    uint32_t w = 0, h = 0;
+    plat_mutex_lock(&orig_mu);
+    for (int k = 0; k < MAX_TEX && g_orig[k].data; k++)
+        if (g_orig[k].hash == hash && g_orig[k].size == size) {
+            memcpy(blocks, g_orig[k].data, size), w = g_orig[k].w, h = g_orig[k].h;
+            break;
+        }
+    plat_mutex_unlock(&orig_mu);
+    if (!w) return 0;
+    apply(w, h, blocks, size, hash);
+    return 1;
 }

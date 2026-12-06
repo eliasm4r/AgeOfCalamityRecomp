@@ -18,7 +18,6 @@
 #include "nvn_api.h"
 #include "nvn_hmap.h"
 #include "nvn_tex.h"
-#include "prompts.h"
 #include "platform/platform.h"
 
 // ---------- Descriptor pools
@@ -330,21 +329,8 @@ static void write_texels(Cpu *c, int strided) {
     texel_strides(o, r, &row, &img, "WriteTexels");
     if (v && v->set_format && v->format != o->d.format) rt_fatal("nvn: WriteTexels: format-reinterpreting view not supported");
     NVN_BLOCKING();
-    const uint8_t *src = arg_p(c, 3);
-    uint8_t *swapped = NULL;
-    // The game's menus write their textures with WriteTexels: a whole level 0 of a 2D BC3 texture in tight rows may be
-    // one whose buttons the Xbox prompts redraw (prompts.c); the copy of the game's data carries them instead.
-    int bc3 = o->d.format == NVN_FORMAT_RGBA_DXT5 || o->d.format == NVN_FORMAT_RGBA_DXT5_SRGB;
-    if (bc3 && (!v || !v->set_levels || !v->base_level) && !r->xoffset && !r->yoffset && !r->zoffset &&
-        r->width == (int)o->d.width && r->height == (int)o->d.height && r->depth == 1 && img == row * ((o->d.height + 3) / 4)) {
-        size_t size = (size_t)img;
-        if ((swapped = malloc(size))) {
-            memcpy(swapped, src, size);
-            if (prompts_swap(o->d.width, o->d.height, 1, swapped, size)) src = swapped;
-        }
-    }
-    gfx_backend()->write_texels(o, v, r, src, row, img);
-    free(swapped);
+    // the textures of the game's buttons (prompts.c) are recognised in the backend (vk_texture.c vk_write_texels)
+    gfx_backend()->write_texels(o, v, r, arg_p(c, 3), row, img);
 }
 NVN_API(nvnTextureReadTexels) { read_texels(c, 0); }
 NVN_API(nvnTextureReadTexelsStrided) { read_texels(c, 1); }

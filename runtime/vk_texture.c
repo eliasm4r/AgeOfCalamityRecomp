@@ -49,6 +49,7 @@ typedef struct Tex {
     uint32_t checked;             // submit_epoch of the last check from a draw binding
     int uploaded, released;
     uint32_t prompts_gen;   // a texture of the game's buttons (prompts.c): the prompts_gen it was uploaded at, else 0
+    uint64_t prompts_hash;  // and the fingerprint of the game's texture it shows (prompts_rebuild)
     uint32_t n_up;                // uploads of this entry (vk_texture_debug)
     int last_ch;                  // last vk_mem_changed result of make_fresh: 1 written, 0 clean, -1 not tracked
     struct Tex *next_at;          // other entries at the same storage address
@@ -800,7 +801,7 @@ static void upload(Tex *e) {
                 if (n == 1 && !is3d) {   // the textures of the game's buttons: the selected ones (prompts.c)
                     uint32_t pg = prompts_gen();
                     if (prompts_swap(w, h, d->format == NVN_FORMAT_RGBA_DXT5 || d->format == NVN_FORMAT_RGBA_DXT5_SRGB,
-                                     dst, raw))
+                                     dst, raw, &e->prompts_hash))
                         e->prompts_gen = pg;
                 }
             }
@@ -889,10 +890,33 @@ static int storage_rewritten(const Tex *e, uint32_t since, uint32_t *now) {
     return 0;
 }
 
+// A texture of the game's buttons when other prompts were selected since it was made: its image is written again from
+// the game's blocks with the buttons selected now (prompts_rebuild). Its storage is not used: the image may have been
+// copied from an older one at the same address (alias_copy) or be GPU-owned, and neither would upload again.
+static void prompts_refresh(Tex *e) {
+    uint32_t pg = prompts_gen();
+    if (!e->prompts_gen || e->prompts_gen == pg || !e->pub.image) return;
+    e->prompts_gen = pg;
+    uint32_t w = e->t.d.width, h = e->t.d.height;
+    size_t size = (size_t)((w + 3) / 4) * ((h + 3) / 4) * 16;
+    VkBuffer sb;
+    VkCommandBuffer cb = vk_upload_begin();
+    uint8_t *stg = vk_staging(size, &sb, NULL);   // goes back with the batch
+    if (!prompts_rebuild(e->prompts_hash, stg, size)) {
+        vk_upload_end();
+        return;
+    }
+    VkBufferImageCopy rg = {.imageSubresource = {e->pub.aspect, 0, 0, 1}, .imageExtent = {w, h, 1}};
+    barrier(cb, ALL_RW, VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT);
+    vkCmdCopyBufferToImage(cb, sb, e->pub.image, VK_IMAGE_LAYOUT_GENERAL, 1, &rg);
+    barrier(cb, VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT, ALL_RW);
+    vk_upload_end();
+}
+
 // A mirrored texture is uploaded on first use and again when its storage pages carry a newer write generation.
 static void make_fresh(Tex *e) {
+    prompts_refresh(e);
     if (!e->pub.mirrored || e->pub.gpu_owned) return;
-    if (e->prompts_gen && e->prompts_gen != prompts_gen()) e->uploaded = 0;   // other prompts selected: upload again
     uint64_t size = e->t.L.size;
     if (!e->uploaded) {
         vk_mem_changed(e->pub.addr, size, 0, &e->wgen);   // resets the write bits before the storage is read
@@ -910,8 +934,8 @@ static void make_fresh(Tex *e) {
 // vk_mem_changed_snap) instead of a system call per texture. A write the snapshot of the texture's region missed (made
 // after it, during this replay) keeps its write-watch bit and is caught by the next submission's snapshot.
 static void make_fresh_snap(Tex *e) {
+    prompts_refresh(e);
     if (!e->pub.mirrored || e->pub.gpu_owned) return;
-    if (e->prompts_gen && e->prompts_gen != prompts_gen()) e->uploaded = 0;   // other prompts selected: upload again
     uint32_t now;
     n_checks++;
     int ch = vk_mem_changed_snap(e->pub.addr, e->t.L.size, e->uploaded ? e->wgen : 0, submit_epoch, &now);
@@ -1027,6 +1051,7 @@ static Tex *entry_of(const tex_t *t) {
         if (tex_alias) {
             if (src && alias_copy(e, src)) {
                 n_alias_copied++;
+                e->prompts_gen = src->prompts_gen, e->prompts_hash = src->prompts_hash;   // its buttons came along
                 if (e->pub.mirrored) {   // the content is src's GPU render, newer than the storage bytes
                     vk_mem_changed(e->pub.addr, e->t.L.size, 0, &e->wgen);
                     e->uploaded = 1;
@@ -1514,8 +1539,22 @@ void vk_write_texels(const tex_t *t, const view_t *v, const NVNcopyRegion *r, co
                     r->yoffset, r->zoffset, r->width, r->height, r->depth, t->d.format);
         return;
     }
+    // The game's menus write their textures with WriteTexels: a whole level 0 of a 2D BC3 texture in tight rows may be
+    // one of the game's buttons (prompts.c); a copy of the game's data with the selected buttons goes in instead, and
+    // the entry remembers it for a later change of prompts (prompts_refresh).
+    uint8_t *swapped = NULL;
+    uint64_t hash = 0;
+    uint32_t pg = prompts_gen();   // before the swap reads the selection
+    int bc3 = t->d.format == NVN_FORMAT_RGBA_DXT5 || t->d.format == NVN_FORMAT_RGBA_DXT5_SRGB;
+    if (bc3 && t->d.target == NVN_TEXTURE_TARGET_2D && !g.level && !r->xoffset && !r->yoffset && !r->zoffset &&
+        r->width == (int)t->d.width && r->height == (int)t->d.height && g.nz == 1 && g.row == g.wb &&
+        (swapped = malloc(g.wb * g.hb))) {
+        memcpy(swapped, src, g.wb * g.hb);
+        if (prompts_swap(t->d.width, t->d.height, 1, swapped, g.wb * g.hb, &hash)) src = swapped;
+    }
     lock();
     Tex *e = entry_of(t);
+    if (e && hash) e->prompts_gen = pg, e->prompts_hash = hash;
     if (e && e->pub.mirrored) {
         if (!storage_texels(t, &g, r, (uint8_t *)src, 1))
             log_limited(&n_bad, "WriteTexels: region outside level %u of texture %#llx", g.level, (unsigned long long)e->pub.addr);
@@ -1526,6 +1565,7 @@ void vk_write_texels(const tex_t *t, const view_t *v, const NVNcopyRegion *r, co
         image_texels(e, &g, r, (uint8_t *)src, 1);
     }
     unlock();
+    free(swapped);
 }
 
 // ---------------------------------------------------------------- CPU reads of GPU-written storage
