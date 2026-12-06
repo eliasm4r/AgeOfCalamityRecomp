@@ -758,6 +758,7 @@ static void tab_game(float scale) {
     opt_begin("##game", scale);
     row_fps_limit();
     opt_toggle("ACR_FRAME_QUEUE", UI_MENU_FRAME_QUEUE, UI_MENU_FRAME_QUEUE_DESC);
+    opt_slider("ACR_FOV", UI_MENU_FOV, 70, 150, UI_MENU_FOV_DESC, 5, "%.0f %%");
     static const UiTextId mode[] = {UI_MENU_MODE_DOCKED, UI_MENU_MODE_HANDHELD};
     if (opt_choice("ACR_OPERATION_MODE", UI_MENU_OPERATION_MODE, mode, 2, UI_MENU_OPERATION_MODE_DESC))
         ov_operation_mode_changed();

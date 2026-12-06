@@ -300,6 +300,7 @@ float res_dlss_lod_bias(void);                             // ACR_DLSS upscaling
 void res_sizes(unsigned out[2], unsigned scene[2]);      // the output and scene sizes in effect (the game's own
                                                            // until res_init switched the sets on)
 void res_wanted(unsigned out[2]);                          // the output size ACR_OUTPUT_RES asks for
+void res_fov_live(void);                                   // ACR_FOV to the camera (set fov); on a settings change
 void res_present(void);                                    // at every present: ACR_DYNAMIC_RES=off keeps the scene whole
 // ---- code patches (patches.c) and the frame step (frame_rate.c)
 void rt_patches_init(void);                                // after ldr_load: switches from the environment, the patch

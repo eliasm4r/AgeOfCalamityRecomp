@@ -124,6 +124,8 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_MENU_HDR_UI_DESC] = "Brightness of white in the HUD and this menu, in nits.",
     [UI_MENU_SHADOW_SCALE] = "Shadow resolution",
     [UI_MENU_SHADOW_SCALE_DESC] = "Higher values make shadow edges sharper and use more GPU. Applies after a restart.",
+    [UI_MENU_FOV] = "Field of view",
+    [UI_MENU_FOV_DESC] = "How much of the world the camera shows, in percent of the game's own. Higher shows more around you.",
     [UI_MENU_PCSS] = "Soft shadows",
     [UI_MENU_PCSS_DESC] = "Shadows stay sharp near objects and get softer further away. 0 keeps the game's original "
                           "shadows. Applies after a restart.",
@@ -596,6 +598,8 @@ static const char *const text_fr[UI_TEXT_COUNT] = {
     [UI_MENU_SHADOW_SCALE] = "Résolution des ombres",
     [UI_MENU_SHADOW_SCALE_DESC] = "Plus la valeur est haute, plus les bords des ombres sont nets et plus la carte "
                                   "graphique travaille. S'applique après un redémarrage.",
+    [UI_MENU_FOV] = "Champ de vision",
+    [UI_MENU_FOV_DESC] = "Quelle part du monde la caméra montre, en pourcentage de celle du jeu. Plus haut montre plus autour de vous.",
     [UI_MENU_PCSS] = "Ombres douces",
     [UI_MENU_PCSS_DESC] = "Les ombres restent nettes près des objets et s'adoucissent en s'éloignant. 0 garde les "
                           "ombres d'origine. S'applique après un redémarrage.",
@@ -1077,6 +1081,8 @@ static const char *const text_zh_hans[UI_TEXT_COUNT] = {
     [UI_MENU_HDR_UI_DESC] = "HUD 和本菜单中白色的亮度，单位为尼特。",
     [UI_MENU_SHADOW_SCALE] = "阴影分辨率",
     [UI_MENU_SHADOW_SCALE_DESC] = "数值越高阴影边缘越清晰，GPU 占用越高。重启后生效。",
+    [UI_MENU_FOV] = "视野",
+    [UI_MENU_FOV_DESC] = "镜头显示的范围，相对游戏原版的百分比。数值越高，看到的周围越多。",
     [UI_MENU_PCSS] = "柔和阴影",
     [UI_MENU_PCSS_DESC] = "阴影在靠近物体处清晰，远离处变柔和。0 保留游戏原版阴影。重启后生效。",
     [UI_MENU_DLAA] = "DLSS / FSR 3.1",
@@ -1509,6 +1515,8 @@ static const char *const text_zh_hant[UI_TEXT_COUNT] = {
     [UI_MENU_HDR_UI_DESC] = "HUD 和本選單中白色的亮度，單位為尼特。",
     [UI_MENU_SHADOW_SCALE] = "陰影解析度",
     [UI_MENU_SHADOW_SCALE_DESC] = "數值越高陰影邊緣越清晰，GPU 負載越高。重新啟動後生效。",
+    [UI_MENU_FOV] = "視野",
+    [UI_MENU_FOV_DESC] = "鏡頭顯示的範圍，相對遊戲原版的百分比。數值越高，看到的周圍越多。",
     [UI_MENU_PCSS] = "柔和陰影",
     [UI_MENU_PCSS_DESC] = "陰影在靠近物體處清晰，遠離處變柔和。0 保留遊戲原版陰影。重新啟動後生效。",
     [UI_MENU_DLAA] = "DLSS / FSR 3.1",
@@ -2050,6 +2058,8 @@ static const char *const text_es[UI_TEXT_COUNT] = {
     [UI_MENU_SHADOW_SCALE] = "Resolución de sombras",
     [UI_MENU_SHADOW_SCALE_DESC] = "Valores más altos hacen más nítidos los bordes de las sombras y usan más GPU. Se ap"
                                   "lica tras reiniciar.",
+    [UI_MENU_FOV] = "Campo de visión",
+    [UI_MENU_FOV_DESC] = "Cuánto del mundo muestra la cámara, en porcentaje del original. Más alto muestra más a tu alrededor.",
     [UI_MENU_PCSS] = "Sombras suaves",
     [UI_MENU_PCSS_DESC] = "Las sombras son nítidas cerca de los objetos y más suaves a lo lejos. 0 mantiene las sombra"
                           "s originales. Se aplica tras reiniciar.",
@@ -2609,6 +2619,8 @@ static const char *const text_pt_br[UI_TEXT_COUNT] = {
     [UI_MENU_SHADOW_SCALE] = "Resolução das sombras",
     [UI_MENU_SHADOW_SCALE_DESC] = "Valores maiores deixam as bordas das sombras mais nítidas e usam mais GPU. Aplicado"
                                   " após reiniciar.",
+    [UI_MENU_FOV] = "Campo de visão",
+    [UI_MENU_FOV_DESC] = "Quanto do mundo a câmera mostra, em porcentagem do original. Mais alto mostra mais ao seu redor.",
     [UI_MENU_PCSS] = "Sombras suaves",
     [UI_MENU_PCSS_DESC] = "As sombras ficam nítidas perto dos objetos e mais suaves longe deles. 0 mantém as sombras o"
                           "riginais. Aplicado após reiniciar.",
@@ -3153,6 +3165,8 @@ static const char *const text_de[UI_TEXT_COUNT] = {
     [UI_MENU_SHADOW_SCALE] = "Schattenauflösung",
     [UI_MENU_SHADOW_SCALE_DESC] = "Höhere Werte machen Schattenkanten schärfer und brauchen mehr GPU. Gilt nach einem "
                                   "Neustart.",
+    [UI_MENU_FOV] = "Sichtfeld",
+    [UI_MENU_FOV_DESC] = "Wie viel der Welt die Kamera zeigt, in Prozent des Originals. Höher zeigt mehr von der Umgebung.",
     [UI_MENU_PCSS] = "Weiche Schatten",
     [UI_MENU_PCSS_DESC] = "Schatten sind nah am Objekt scharf und weiter weg weicher. 0 behält die Originalschatten. G"
                           "ilt nach einem Neustart.",
@@ -3715,6 +3729,8 @@ static const char *const text_it[UI_TEXT_COUNT] = {
     [UI_MENU_SHADOW_SCALE] = "Risoluzione ombre",
     [UI_MENU_SHADOW_SCALE_DESC] = "Valori più alti rendono più netti i bordi delle ombre e usano più GPU. Si applica d"
                                   "opo il riavvio.",
+    [UI_MENU_FOV] = "Campo visivo",
+    [UI_MENU_FOV_DESC] = "Quanto mondo mostra la telecamera, in percentuale dell'originale. Più alto mostra di più attorno a te.",
     [UI_MENU_PCSS] = "Ombre morbide",
     [UI_MENU_PCSS_DESC] = "Le ombre sono nette vicino agli oggetti e più morbide lontano. 0 mantiene le ombre original"
                           "i. Si applica dopo il riavvio.",
@@ -4269,6 +4285,8 @@ static const char *const text_nl[UI_TEXT_COUNT] = {
     [UI_MENU_SHADOW_SCALE] = "Schaduwresolutie",
     [UI_MENU_SHADOW_SCALE_DESC] = "Hogere waarden maken schaduwranden scherper en gebruiken meer GPU. Geldt na een her"
                                   "start.",
+    [UI_MENU_FOV] = "Gezichtsveld",
+    [UI_MENU_FOV_DESC] = "Hoeveel van de wereld de camera toont, in procenten van het origineel. Hoger toont meer om je heen.",
     [UI_MENU_PCSS] = "Zachte schaduwen",
     [UI_MENU_PCSS_DESC] = "Schaduwen zijn scherp dicht bij objecten en zachter verderop. 0 houdt de originele schaduwe"
                           "n. Geldt na een herstart.",
@@ -4805,6 +4823,8 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
     [UI_MENU_SHADOW_SCALE] = "Разрешение теней",
     [UI_MENU_SHADOW_SCALE_DESC] = "Чем выше значение, тем чётче края теней и больше нагрузка на видеокарту. Применяетс"
                                   "я после перезапуска.",
+    [UI_MENU_FOV] = "Поле зрения",
+    [UI_MENU_FOV_DESC] = "Сколько мира показывает камера, в процентах от оригинала. Больше — шире обзор.",
     [UI_MENU_PCSS] = "Мягкие тени",
     [UI_MENU_PCSS_DESC] = "Тени чёткие у объектов и мягче вдали от них. 0 оставляет оригинальные тени. Применяется пос"
                           "ле перезапуска.",
@@ -5352,6 +5372,8 @@ static const char *const text_pl[UI_TEXT_COUNT] = {
     [UI_MENU_SHADOW_SCALE] = "Rozdzielczość cieni",
     [UI_MENU_SHADOW_SCALE_DESC] = "Wyższe wartości wyostrzają krawędzie cieni i zużywają więcej GPU. Działa po ponowny"
                                   "m uruchomieniu.",
+    [UI_MENU_FOV] = "Pole widzenia",
+    [UI_MENU_FOV_DESC] = "Ile świata pokazuje kamera, w procentach oryginału. Wyżej pokazuje więcej wokół ciebie.",
     [UI_MENU_PCSS] = "Miękkie cienie",
     [UI_MENU_PCSS_DESC] = "Cienie są ostre blisko obiektów i miększe dalej od nich. 0 zostawia oryginalne cienie. Dzia"
                           "ła po ponownym uruchomieniu.",
@@ -5886,6 +5908,8 @@ static const char *const text_tr[UI_TEXT_COUNT] = {
     [UI_MENU_SHADOW_SCALE] = "Gölge çözünürlüğü",
     [UI_MENU_SHADOW_SCALE_DESC] = "Yüksek değerler gölge kenarlarını keskinleştirir ve daha fazla GPU kullanır. Yenide"
                                   "n başlatınca uygulanır.",
+    [UI_MENU_FOV] = "Görüş alanı",
+    [UI_MENU_FOV_DESC] = "Kameranın dünyayı ne kadar gösterdiği, oyunun orijinalinin yüzdesi olarak. Yüksek değer çevreyi daha çok gösterir.",
     [UI_MENU_PCSS] = "Yumuşak gölgeler",
     [UI_MENU_PCSS_DESC] = "Gölgeler nesnelere yakınken keskin, uzaklaştıkça yumuşaktır. 0 orijinal gölgeleri korur. Ye"
                           "niden başlatınca uygulanır.",
@@ -6428,6 +6452,8 @@ static const char *const text_id[UI_TEXT_COUNT] = {
     [UI_MENU_SHADOW_SCALE] = "Resolusi bayangan",
     [UI_MENU_SHADOW_SCALE_DESC] = "Nilai lebih tinggi membuat tepi bayangan lebih tajam dan memakai lebih banyak GPU. "
                                   "Berlaku setelah mulai ulang.",
+    [UI_MENU_FOV] = "Bidang pandang",
+    [UI_MENU_FOV_DESC] = "Seberapa banyak dunia yang ditampilkan kamera, dalam persen dari aslinya. Lebih tinggi menampilkan lebih banyak sekitar.",
     [UI_MENU_PCSS] = "Bayangan lembut",
     [UI_MENU_PCSS_DESC] = "Bayangan tajam di dekat objek dan lebih lembut saat menjauh. 0 mempertahankan bayangan asli"
                           ". Berlaku setelah mulai ulang.",
@@ -6956,6 +6982,8 @@ static const char *const text_vi[UI_TEXT_COUNT] = {
     [UI_MENU_SHADOW_SCALE] = "Độ phân giải bóng",
     [UI_MENU_SHADOW_SCALE_DESC] = "Giá trị cao hơn làm viền bóng nét hơn và dùng nhiều GPU hơn. Áp dụng sau khi khởi đ"
                                   "ộng lại.",
+    [UI_MENU_FOV] = "Trường nhìn",
+    [UI_MENU_FOV_DESC] = "Phạm vi thế giới mà camera hiển thị, tính theo phần trăm so với bản gốc. Cao hơn thấy nhiều xung quanh hơn.",
     [UI_MENU_PCSS] = "Bóng mềm",
     [UI_MENU_PCSS_DESC] = "Bóng nét khi gần vật thể và mềm hơn khi ra xa. 0 giữ bóng gốc. Áp dụng sau khi khởi động lạ"
                           "i.",
@@ -7467,6 +7495,8 @@ static const char *const text_ja[UI_TEXT_COUNT] = {
     [UI_MENU_HDR_UI_DESC] = "HUD とこのメニューの白の明るさ（ニト）。",
     [UI_MENU_SHADOW_SCALE] = "影の解像度",
     [UI_MENU_SHADOW_SCALE_DESC] = "値が高いほど影の輪郭が鮮明になり、GPU 負荷が増えます。再起動後に反映。",
+    [UI_MENU_FOV] = "視野",
+    [UI_MENU_FOV_DESC] = "カメラに映る範囲（ゲーム本来の値に対する割合）。高いほど周囲が広く見えます。",
     [UI_MENU_PCSS] = "ソフトシャドウ",
     [UI_MENU_PCSS_DESC] = "影が物体の近くでは鮮明に、離れると柔らかくなります。0 で元の影のまま。再起動後に反映。",
     [UI_MENU_DLAA_DESC] = "3D 画面の輪郭を滑らかにし、ちらつきを減らします。RTX カードでは NVIDIA DLSS、その他では AMD FSR 3.1 を使用。再起動後に反映。",
@@ -7955,6 +7985,8 @@ static const char *const text_ko[UI_TEXT_COUNT] = {
     [UI_MENU_HDR_UI_DESC] = "HUD와 이 메뉴의 흰색 밝기(니트).",
     [UI_MENU_SHADOW_SCALE] = "그림자 해상도",
     [UI_MENU_SHADOW_SCALE_DESC] = "값이 높을수록 그림자 경계가 선명해지고 GPU를 더 씁니다. 재시작 후 적용.",
+    [UI_MENU_FOV] = "시야",
+    [UI_MENU_FOV_DESC] = "카메라가 보여 주는 범위(원래 값 대비 백분율). 높을수록 주변이 더 넓게 보입니다.",
     [UI_MENU_PCSS] = "부드러운 그림자",
     [UI_MENU_PCSS_DESC] = "그림자가 물체 가까이에서는 선명하고 멀어질수록 부드러워집니다. 0이면 원래 그림자 유지. 재시작 후 적용.",
     [UI_MENU_DLAA_DESC] = "3D 화면의 가장자리를 매끄럽게 하고 깜빡임을 줄입니다. RTX 카드에서는 NVIDIA DLSS, 그 외에는 AMD FSR 3.1을 사용합니다. 재시작 후 적용.",

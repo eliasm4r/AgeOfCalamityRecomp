@@ -352,6 +352,28 @@ void res_sizes(unsigned out[2], unsigned scene[2]) {
 // patches-v130.txt, set dynres): in a charge across Hyrule Field at 60 fps it went down to 567 of 810 (70 %) for a few
 // seconds, a softer picture. ACR_DYNAMIC_RES=off (the Screen tab) switches the set on, so the game keeps its full height
 // every frame; game (default) leaves it off. Both apply at the next frame.
+// Field of view (ACR_FOV, percent of the game's own, 70..150, live): the battle camera's view parameter times the
+// factor on page +60 (recomp/patches-v130.txt, set fov). 100 switches the set off, so the camera code is the game's
+// own. Runs on a settings change (gfx_present.c window_settings_live), the first time at the first present.
+#define FOV_MIN 70
+#define FOV_MAX 150
+void res_fov_live(void) {
+    static int set = -2, shown = 100;
+    if (set == -2) set = rt_patch_set("fov");
+    int pct = cfg_int("ACR_FOV");
+    pct = pct < FOV_MIN ? FOV_MIN : pct > FOV_MAX ? FOV_MAX : pct;
+    if (pct == shown) return;
+    shown = pct;
+    if (set < 0) {
+        rt_log("resolution: no field-of-view patch in this build; ACR_FOV=%d does nothing", pct);
+        return;
+    }
+    float k = pct / 100.0f;
+    memcpy((uint8_t *)rt_patch_page() + 60, &k, sizeof k);   // before the switch: a site that sees it on reads k
+    rt_patch_switch(set, pct != 100);
+    rt_log("resolution: field of view %d %% of the game's", pct);
+}
+
 void res_present(void) {
     static unsigned seen = ~0u;
     static int set = -2, fg_seen = -1;

@@ -163,6 +163,14 @@ site aspect main 189eaa4 bd414e61 bd414e61 @page:x17 bd40c230 bd408a31 5e30e432 
 # perspective path's 1/tan(fov/2) (main+0x189ead8) is multiplied by page +392, r = the aspect over 16/9 (1 on a wider
 # output), for a camera that took the output's aspect; the ortho path's height is divided by it (above).
 site aspect main 189ead8 1e201820 1e201820 @page:x17 bd408a30 bd418a31 5e30e512 2eb21e21 1e210800   # fdiv s0,s1,s0 ; *= r when the aspect is the output's
+# Field of view (runtime/resolution.c res_fov_live, ACR_FOV): the battle camera's view parameter (its camera table
+# entry's float at +0x18; FOV mods for 1.3.0 set it to 1660) is multiplied by the factor on page
+# +60 at main+0xfaf8f4, where both paths meet (the battle's skips the table load at 0xfaf8ec and keeps an earlier
+# s13), before it is blended into [x19+0xf0] and [x19+0xf4]. Menus and cutscenes keep their own cameras. x9 and s1 are
+# written before any read on both paths after it.
+set  fov    ACR_PATCH_FOV    0
+site fov main faf8f4 4ead1da0 @page:x9 bd403d21 1e2109ad 4ead1da0   # mov v0,v13 ; s13 *= page +60 first
+
 # The UI's ortho cameras take the layout's height (page +444, 1920 over the aspect) where they took 1080 (page +396).
 site aspect main 18ac488 1e2418c4 @page:x17 bd418e30 bd41be31 5e30e492 2eb21e24 1e2418c4   # fdiv s4,s6,s4 -> height 1080 -> the layout's
 site aspect main 18fdde8 1e3b1b9b @page:x8 bd418d04 bd41bd05 5e24e766 2ea61cbb 1e3b1b9b   # the same, pause menu
