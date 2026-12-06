@@ -1,6 +1,7 @@
 // Xbox and PlayStation button prompts: the game draws the button icons of its prompts and menus from one texture atlas (G1T 3226a433
 // in asset/ScreenLayout.rdb.bin: 1024x1024 BC3, one level) and the L and R tabs of its menus from another (G1T
-// 8d1f8cb8, 512x256). tools/make_prompts.py redraws the Switch buttons of the player's own textures as Xbox ones and
+// 8d1f8cb8, 512x256); the rune wheel and a few HUD prompts have face buttons of their own in smaller textures.
+// tools/make_prompts.py redraws the Switch buttons of the player's own textures as Xbox ones and
 // writes the result next to romfs-index.bin (input_prompts_folder names the file); romfs.c overlay_init loads the one
 // // every file at start (up to PROMPTS_FILES), and the one the settings ask for is active (prompts_select, live):
 // vk_texture.c upload puts each texture in place of the game's when the game uploads one whose bytes are the game's
@@ -20,7 +21,7 @@
 #include "input.h"
 #include "platform/platform.h"
 
-enum { MAX_TEX = 8 };
+enum { MAX_TEX = 16 };   // the atlas, the menu tabs and the HUD's own face buttons (tools/make_prompts.py TEXTURES)
 static const char MAGIC[8] = "ACRPRM2";
 typedef struct { uint32_t w, h; uint64_t hash, size; uint8_t *data; } PromptTex;
 static PromptTex g_files[PROMPTS_FILES][MAX_TEX];
@@ -274,6 +275,8 @@ int prompts_swap(uint32_t w, uint32_t h, int bc3, uint8_t *blocks, size_t size) 
                 if (a->hash == hash && a->size == size) memcpy(blocks, a->data, size);
             }
             int src[4];
+            // shortcut: remapped face buttons move only in the atlas, the HUD's own A/B/X/Y keep the defaults of the
+            // layout; give face_box per texture if players remap and report it.
             if (w == 1024 && h == 1024) input_face_refresh();   // the bindings now: the first upload comes before input starts
             if (w == 1024 && h == 1024 && face_sources(active, src)) {
                 face_move(blocks, w, h, src);

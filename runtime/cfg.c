@@ -148,7 +148,7 @@ static const CfgMeta metas[] = {
     {"AIM_LEFT_STICK", "0", "0|1", LIVE},   // resolution.c res_present
     {"MOTION", "1", "0|1", LIVE}, {"GYRO_CALIBRATION", "1", "0|1", LIVE}, {"RUMBLE_STRENGTH", "130", "0..300", LIVE}, {"RUMBLE_CURVE", "0.6", "0.2..1.5", LIVE},
     {"RUMBLE_TRIGGERS", "0", "0|1", LIVE}, {"PAD_LAYOUT", "nintendo", "auto|nintendo|xbox|playstation", LIVE},
-    {"PROMPTS", "nintendo", "nintendo|xbox|playstation", RESTART},
+    {"PROMPTS", "nintendo", "nintendo|xbox|playstation", LIVE},   // romfs_prompts_tick: the button textures upload again
     {"STICK_DEADZONE", "8", "0..50", LIVE}, {"GAME_DEADZONE", "1", "0|1", LIVE},   // input.c stick_dead_get
     {"LSTICK_DEADZONE", "", "0..50", LIVE}, {"RSTICK_DEADZONE", "", "0..50", LIVE},
     {"MOUSE_SENS", "1", "0..10", LIVE},

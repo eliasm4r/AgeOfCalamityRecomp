@@ -375,10 +375,10 @@ def draw(img: np.ndarray, box, body, hole=None, ink=None, ink_color=None):
     img[y0:y1 + 1, x0:x1 + 1, 3] = np.round(cov * 255)
 
 
-def redraw_buttons(img: np.ndarray, pad: str, by_position: bool) -> list:
-    """Draws the Xbox or PlayStation icons into the button atlas (RGBA); returns the boxes it changed."""
+def redraw_faces(img: np.ndarray, faces: list, pad: str, by_position: bool) -> list:
+    """Draws the Xbox or PlayStation face buttons over the Switch ones of faces (box, letter, colour)."""
     changed = []
-    for box, letter, color in FACE:
+    for box, letter, color in faces:
         y0, x0, y1, x1 = tight(img, box)
         cy, cx, r = (y0 + y1 + 1) / 2 - box[0], (x0 + x1 + 1) / 2 - box[1], (y1 - y0 + 1) / 2
         disc = (lambda y, x, cy=cy, cx=cx, r=r: sd_disc(y, x, cy, cx, r), color)
@@ -393,12 +393,20 @@ def redraw_buttons(img: np.ndarray, pad: str, by_position: bool) -> list:
         else:
             draw(img, box, disc, hole=mark)
         changed.append(box)
-    for group, top_r in ((SHOULDER, 0.5), (TRIGGER, 0.95)):
+    return changed
+
+
+def redraw_buttons(img: np.ndarray, pad: str, by_position: bool, faces=FACE, shoulders=SHOULDER, triggers=TRIGGER,
+                   rounds=ROUND, plains=PLAIN) -> list:
+    """Draws the Xbox or PlayStation icons into the button atlas (RGBA), or into another texture given its icons;
+    returns the boxes it changed."""
+    changed = redraw_faces(img, faces, pad, by_position)
+    for group, top_r, shoulder in ((shoulders, 0.5, True), (triggers, 0.95, False)):
         for box, word, color in group:
             y0, x0, y1, x1 = tight(img, box)
             cy, cx = (y0 + y1 + 1) / 2 - box[0], (x0 + x1 + 1) / 2 - box[1]
             hh, hw = (y1 - y0 + 1) / 2, (x1 - x0 + 1) / 2
-            if group is SHOULDER:   # a wide bar, rounded more at the top
+            if shoulder:   # a wide bar, rounded more at the top
                 shape = lambda y, x, cy=cy, cx=cx, hh=hh, hw=hw: sd_box(y, x, cy, cx, hh * 0.86, hw, hh * 0.86, hh * 0.3)
                 tcy = cy + hh * 0.06
             else:   # a trigger: a rounded top over a straight bottom
@@ -407,12 +415,12 @@ def redraw_buttons(img: np.ndarray, pad: str, by_position: bool) -> list:
             text = lambda y, x, cy=tcy, cx=cx, hh=hh, s=WORDS[pad][word]: sd_text(y, x, s, cy, cx, hh * 0.95)
             draw(img, box, (shape, color), hole=text)
             changed.append(box)
-    for box, what, color in ROUND + PLAIN:
+    for box, what, color in list(rounds) + list(plains):
         y0, x0, y1, x1 = box
         cy, cx = (y1 - y0 + 1) / 2, (x1 - x0 + 1) / 2
         size = min(y1 - y0, x1 - x0) + 1
         mark = bars if what == "menu" else squares if pad == "xbox" else strokes3
-        if (box, what, color) in ROUND:
+        if (box, what, color) in rounds:
             ty0, tx0, ty1, tx1 = tight(img, box)
             r = (ty1 - ty0 + 1) / 2
             tcy, tcx = (ty0 + ty1 + 1) / 2 - y0, (tx0 + tx1 + 1) / 2 - x0
@@ -424,10 +432,10 @@ def redraw_buttons(img: np.ndarray, pad: str, by_position: bool) -> list:
     return changed
 
 
-def redraw_tabs(img: np.ndarray, pad: str, by_position: bool) -> list:
+def redraw_tabs(img: np.ndarray, pad: str, by_position: bool, tabs=None) -> list:
     """The menu's L and R tabs as LB and RB (L1 and R1)."""
     changed = []
-    for box, word in TABS:
+    for box, word in tabs or TABS:
         y0, x0, y1, x1 = tight(img, box)
         cy, cx = (y0 + y1 + 1) / 2 - box[0], (x0 + x1 + 1) / 2 - box[1]
         hh, hw = (y1 - y0 + 1) / 2, (x1 - x0 + 1) / 2
@@ -444,6 +452,53 @@ TEXTURES = [
      "sha256": "2a23a3d28d5f37e98058337a19b88f75491cae84c09ec0bcc24bdfdb825112ba"},
     {"name": "menu tab", "ktid": 0x8D1F8CB8, "index": 0, "w": 512, "h": 256, "redraw": redraw_tabs,
      "sha256": "e35ed79c01580e1ef0644d298c8b19ed56282280e76dfd2eaa8b7e144532a4fb"},
+]
+
+
+def face_texture(name, ktid, index, w, h, sha256, icons):
+    """A texture with its own white face buttons, icons: (top, left, letter) of each 52x52 box."""
+    faces = [((y, x, y + 51, x + 51), letter, WHITE) for y, x, letter in icons]
+    return {"name": name, "ktid": ktid, "index": index, "w": w, "h": h, "sha256": sha256,
+            "redraw": lambda img, pad, by_position: redraw_faces(img, faces, pad, by_position)}
+
+
+def icon_texture(name, ktid, index, w, h, sha256, **groups):
+    """A texture with white icons of the atlas's other kinds: shoulders / rounds = [(box, word), ...]."""
+    groups = {k: [(box, word, WHITE) for box, word in v] for k, v in groups.items()}
+    return {"name": name, "ktid": ktid, "index": index, "w": w, "h": h, "sha256": sha256,
+            "redraw": lambda img, pad, by_position: redraw_buttons(
+                img, pad, by_position, **{"faces": (), "shoulders": (), "triggers": (), "rounds": (), "plains": (),
+                                          **groups})}
+
+
+# The HUD's own face buttons, outside the atlas: the wheel shown while a rune button is held, the special attack's A
+# and other prompts drawn over the battle.
+TEXTURES += [
+    face_texture("rune wheel", 0x68009108, 6, 512, 512,
+                 "a4be7542493f3074b93b8433961d838efb4b64a93ab9c2c17091a09efb34f977",
+                 [(228, 416, "A"), (236, 0, "B"), (282, 416, "X"), (290, 0, "Y")]),
+    face_texture("hud a1", 0xD8C75631, 0, 256, 128,
+                 "6ed36c521242147ae734a7b775ac7da972a3bb0e655666bbf577ae6eb7a42ffe", [(0, 101, "A")]),
+    face_texture("hud a2", 0x74951B2B, 0, 256, 256,
+                 "daccf8572e704c55d2f90bcb636b5f5fd03da70ab82c16167c254409a5749244", [(101, 194, "A")]),
+    face_texture("hud a3", 0xB0822D6D, 0, 256, 128,
+                 "ff2c08d6c1db3782cf3a3737e5b71c7fb06d3f9997c331f6175cda49880ec150", [(0, 102, "A")]),
+    face_texture("hud a4", 0xCAE4AB19, 0, 256, 128,
+                 "72f163159893097778582ff6ae6c6f7f3408fe791dd3d28853d5650e8bab881a", [(0, 108, "A")]),
+    face_texture("hud a5", 0xC8EEE0DC, 0, 64, 64,
+                 "6d7804f2b9252350193faa5d564c224c69cf947f54be76b9b5bdb2a56edad6f6", [(0, 0, "A")]),
+    face_texture("hud b", 0xD3D134BB, 0, 256, 256,
+                 "eba688fe79d0d80cadbebacfdafb2acab12532d6203612a4609657a0286d828a", [(82, 194, "B")]),
+    {"name": "small tab", "ktid": 0x6940DD13, "index": 0, "w": 128, "h": 128,
+     "sha256": "784b4f39e87e242c243b1f6b64f55dbab8f557dc24210ac5f0cd28c08eaccf97",
+     "redraw": lambda img, pad, by_position: redraw_tabs(img, pad, by_position,
+                                                         [((5, 2, 46, 51), "LB"), ((5, 52, 46, 101), "RB")])},
+    icon_texture("menu l r", 0x70594352, 5, 2048, 1024,
+                 "5a357f38e8fb4f13e3e6a86cec23a3d69afe36caa7995a869fd2b9917b66433a",
+                 shoulders=[((203, 1950, 244, 1999), "LB"), ((337, 1948, 378, 1997), "RB")]),
+    icon_texture("hud plus", 0xC4A052A5, 0, 256, 128,
+                 "dbe5376212f7278bc9c3ca90cb0b6138b9834462ba5ac07458efe34a9526b3c2",
+                 rounds=[((5, 106, 47, 148), "menu")]),
 ]
 
 
