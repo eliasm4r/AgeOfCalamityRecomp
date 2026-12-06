@@ -37,7 +37,7 @@ static const char *const known[] = {
     "BIND_SKIP", "BIND_STATS", "BIND_UP", "BIND_X", "BIND_Y",
     "BIND_ZL", "BIND_ZR", "BLACK_SECS", "BLOCK_VIEWS_3D", "COLOR_BRIGHTNESS", "COLOR_CONTRAST", "COLOR_GAMMA",
     "COLOR_PRESET", "COLOR_SATURATION", "CONTACT_DEBUG", "CONTACT_SHADOWS", "CORE_DIAG", "CRIT", "CRIT_OUT", "CRUMB_DRAWS",
-    "DESC_TEMPLATE", "DEVICE_PROFILE", "DIAG", "DIRTY_CENSUS", "DLAA", "DLAA_ENGINE", "DLAA_JITTER", "DLAA_MV", "DLSS", "DLSS_PRESET", "FSR3_DEBUG", "FSR3_FP16", "FSR3_SHARPNESS", "FSR3_VIEW", "FRAME_GEN", "FG_TEST", "FG_DEBUG", "FG_TIMES", "FG_SHOT", "FG_SHOT_DIR", "DUMP", "CMD_OOM", "CTL_TRACE", "DUMP_BUF", "DUMP_DIR", "DYNAMIC_RES",
+    "DESC_TEMPLATE", "DEVICE_PROFILE", "DIAG", "DIRTY_CENSUS", "DISCORD", "DLAA", "DLAA_ENGINE", "DLAA_JITTER", "DLAA_MV", "DLSS", "DLSS_PRESET", "FSR3_DEBUG", "FSR3_FP16", "FSR3_SHARPNESS", "FSR3_VIEW", "FRAME_GEN", "FG_TEST", "FG_DEBUG", "FG_TIMES", "FG_SHOT", "FG_SHOT_DIR", "DUMP", "CMD_OOM", "CTL_TRACE", "DUMP_BUF", "DUMP_DIR", "DYNAMIC_RES",
     "DUMP_LOG", "DUMP_LOG_VKFMT", "DUMP_MAX", "PERF_LOG", "ATTACK_SHOTS", "ATTACK_DUMP", "HIT_SHOTS", "HIT_DUMP", "MARK_DUMP", "DARK_SECS", "DUMP_RAW", "DUMP_VBIN", "EXEFS", "FEEDBACK", "FIX_C0", "FIX_ZERO", "FLIGHT", "FLIGHT_AT", "FLIGHT_DIR", "FLIGHT_FRAMES",
     "FLIGHT_SPIKE_MS", "FLIGHT_THUMBS", "FOV", "FPS60", "FPS_LIMIT", "FRAME_QUEUE", "FREEZE_IDLE", "FREEZE_SHADOW", "FREE_CORES",
     "FULLSCREEN", "FXAA", "GAME_DEADZONE", "GPL", "GPL_DRAW_BUILD", "GPU", "GPU_INDEX", "GPU_NAME", "GYRO_BIAS_PAD", "GYRO_BIAS_X", "GYRO_BIAS_Y", "GYRO_BIAS_Z", "GYRO_CALIBRATION", "HANG_SECS", "HDR", "HDR_GAME_NITS",
@@ -95,7 +95,7 @@ static const struct { const char *key, *section; } sections[] = {
     {"BIND_SKIP", "performance"}, {"SHADER_MEMO", "performance"}, {"PIPE_MEMO", "performance"}, {"TEX_MEMO", "performance"}, {"DESC_TEMPLATE", "performance"},
     {"PUSH_SKIP", "performance"}, {"SPLIT_DRAWS", "performance"}, {"SPLIT_US", "performance"}, {"VK_VALIDATION", "performance"},
     {"VK_DYN_VERTEX", "performance"}, {"VK_DYN_A2C", "performance"}, {"VK_SUBGROUP_PIN", "performance"},
-    {"SHARE_INFO", "diagnostics"}, {"TRACE", "diagnostics"}, {"FLIGHT", "diagnostics"}, {"FLIGHT_SPIKE_MS", "diagnostics"},
+    {"SHARE_INFO", "diagnostics"}, {"DISCORD", "diagnostics"}, {"TRACE", "diagnostics"}, {"FLIGHT", "diagnostics"}, {"FLIGHT_SPIKE_MS", "diagnostics"},
     {"WB_FENCE_LIMIT", "diagnostics"}, {"WB_EXACT", "diagnostics"},
 };
 
@@ -175,7 +175,7 @@ static const CfgMeta metas[] = {
     {"VK_VALIDATION", "0", "0|1", RESTART}, {"VK_DYN_VERTEX", "", "0|1", RESTART},
     {"VK_DYN_A2C", "", "0|1", RESTART}, {"VK_SUBGROUP_PIN", "1", "0|1", RESTART},
     // diagnostics; SHARE_INFO: census.c, read before each hello
-    {"SHARE_INFO", "1", "0|1", LIVE}, {"TRACE", "", NULL, RESTART}, {"FLIGHT", "0", "0|1", RESTART}, {"FLIGHT_SPIKE_MS", "100", "0..60000", RESTART},
+    {"SHARE_INFO", "1", "0|1", LIVE}, {"DISCORD", "1", "0|1", LIVE}, {"TRACE", "", NULL, RESTART}, {"FLIGHT", "0", "0|1", RESTART}, {"FLIGHT_SPIKE_MS", "100", "0..60000", RESTART},
     {"WB_FENCE_LIMIT", "65536", "0..1073741824", RESTART}, {"WB_EXACT", "1", "0|1", RESTART},
     {"INPUT_RECORD", "", NULL, RESTART},
 };

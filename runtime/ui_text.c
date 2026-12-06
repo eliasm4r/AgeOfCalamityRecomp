@@ -350,6 +350,9 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_SCHED] = "Scheduling", [UI_MENU_GROUP_SHADERS] = "Shaders and pipelines",
     [UI_MENU_GROUP_TEXMEM] = "Textures and memory", [UI_MENU_GROUP_FIXES] = "Render fixes",
     [UI_MENU_GROUP_VULKAN] = "Vulkan", [UI_MENU_GROUP_DIAG] = "Diagnostics",
+    [UI_RP_PLAY] = "Play it on PC", [UI_RP_JOIN] = "Join the Discord",
+    [UI_MENU_DISCORD] = "Discord status",
+    [UI_MENU_DISCORD_DESC] = "Shows on your Discord profile that you are playing, and for how long. Discord must be open on this PC.",
     [UI_MENU_GROUP_SHARE] = "Help the project", [UI_MENU_SHARE_INFO] = "Share info",
     [UI_MENU_SHARE_INFO_DESC] = "Every 5 minutes the game sends a few anonymous numbers: system, game version, average fps, resolution and country. They show me how the game runs on players' PCs, so I know what to fix first. No name, no account, no file, no hardware id, and no IP address is kept. It costs no performance.",
     [UI_MENU_ASYNC_PREEMPT] = "Virtual core preemption",
@@ -820,6 +823,9 @@ static const char *const text_fr[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_SCHED] = "Ordonnancement", [UI_MENU_GROUP_SHADERS] = "Shaders et pipelines",
     [UI_MENU_GROUP_TEXMEM] = "Textures et mémoire", [UI_MENU_GROUP_FIXES] = "Corrections du rendu",
     [UI_MENU_GROUP_VULKAN] = "Vulkan", [UI_MENU_GROUP_DIAG] = "Diagnostic",
+    [UI_RP_PLAY] = "Jouer sur PC", [UI_RP_JOIN] = "Rejoindre le Discord",
+    [UI_MENU_DISCORD] = "Statut Discord",
+    [UI_MENU_DISCORD_DESC] = "Affiche sur ton profil Discord que tu joues, et depuis combien de temps. Discord doit être ouvert sur ce PC.",
     [UI_MENU_GROUP_SHARE] = "Aider le projet", [UI_MENU_SHARE_INFO] = "Partager les infos",
     [UI_MENU_SHARE_INFO_DESC] = "Toutes les 5 minutes, le jeu envoie quelques chiffres anonymes : système, version du jeu, fps moyen, résolution et pays. Ils me montrent comment le jeu tourne chez les joueurs, pour savoir quoi corriger en premier. Aucun nom, aucun compte, aucun fichier, aucun identifiant du PC, et aucune adresse IP n'est gardée. Ça ne coûte aucune performance.",
     [UI_MENU_ASYNC_PREEMPT] = "Préemption des cœurs virtuels",
@@ -1290,6 +1296,9 @@ static const char *const text_zh_hans[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_SCHED] = "调度", [UI_MENU_GROUP_SHADERS] = "着色器和管线",
     [UI_MENU_GROUP_TEXMEM] = "纹理和内存", [UI_MENU_GROUP_FIXES] = "渲染修正",
     [UI_MENU_GROUP_VULKAN] = "Vulkan", [UI_MENU_GROUP_DIAG] = "诊断",
+    [UI_RP_PLAY] = "在电脑上玩", [UI_RP_JOIN] = "加入 Discord",
+    [UI_MENU_DISCORD] = "Discord 状态",
+    [UI_MENU_DISCORD_DESC] = "在你的 Discord 个人资料上显示你正在玩，以及玩了多久。这台电脑上必须开着 Discord。",
     [UI_MENU_GROUP_SHARE] = "帮助本项目", [UI_MENU_SHARE_INFO] = "分享信息",
     [UI_MENU_SHARE_INFO_DESC] = "游戏每 5 分钟发送几项匿名数据：系统、游戏版本、平均帧率、分辨率和国家。它们让我了解游戏在"
                                 "玩家电脑上的运行情况，以决定优先修复什么。不含名字、账号、文件或硬件 ID，也不保存 IP 地址。"
@@ -1793,6 +1802,9 @@ static const char *const text_zh_hant[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_VULKAN] = "Vulkan",
     [UI_MENU_GROUP_DIAG] = "診斷",
     [UI_MENU_GROUP_SHARE] = "協助本專案",
+    [UI_RP_PLAY] = "在電腦上玩", [UI_RP_JOIN] = "加入 Discord",
+    [UI_MENU_DISCORD] = "Discord 狀態",
+    [UI_MENU_DISCORD_DESC] = "在你的 Discord 個人檔案上顯示你正在玩，以及玩了多久。這台電腦上必須開著 Discord。",
     [UI_MENU_SHARE_INFO] = "分享資訊",
     [UI_MENU_SHARE_INFO_DESC] = "遊戲每 5 分鐘傳送幾項匿名資料：系統、遊戲版本、平均影格率、解析度和國家。它們讓我了解遊戲在玩家電腦上的執行情況，"
                                 "以決定優先修正什麼。不含名字、帳號、檔案或硬體 ID，也不保存 IP 位址。不影響效能。",
@@ -2347,6 +2359,9 @@ static const char *const text_es[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_FIXES] = "Correcciones de renderizado",
     [UI_MENU_GROUP_DIAG] = "Diagnóstico",
     [UI_MENU_GROUP_SHARE] = "Ayudar al proyecto",
+    [UI_RP_PLAY] = "Juega en PC", [UI_RP_JOIN] = "Únete al Discord",
+    [UI_MENU_DISCORD] = "Estado de Discord",
+    [UI_MENU_DISCORD_DESC] = "Muestra en tu perfil de Discord que estás jugando y desde hace cuánto. Discord debe estar abierto en este PC.",
     [UI_MENU_SHARE_INFO] = "Compartir información",
     [UI_MENU_SHARE_INFO_DESC] = "Cada 5 minutos el juego envía algunos datos anónimos: sistema, versión del juego, FPS"
                                 " medios, resolución y país. Me muestran cómo funciona el juego en los PC de los jugad"
@@ -2895,6 +2910,9 @@ static const char *const text_pt_br[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_FIXES] = "Correções de renderização",
     [UI_MENU_GROUP_DIAG] = "Diagnóstico",
     [UI_MENU_GROUP_SHARE] = "Ajudar o projeto",
+    [UI_RP_PLAY] = "Jogue no PC", [UI_RP_JOIN] = "Entre no Discord",
+    [UI_MENU_DISCORD] = "Status do Discord",
+    [UI_MENU_DISCORD_DESC] = "Mostra no seu perfil do Discord que você está jogando e há quanto tempo. O Discord precisa estar aberto neste PC.",
     [UI_MENU_SHARE_INFO] = "Compartilhar informações",
     [UI_MENU_SHARE_INFO_DESC] = "A cada 5 minutos o jogo envia alguns dados anônimos: sistema, versão do jogo, FPS méd"
                                 "io, resolução e país. Eles me mostram como o jogo roda nos PCs dos jogadores, para eu"
@@ -3454,6 +3472,9 @@ static const char *const text_de[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_FIXES] = "Render-Korrekturen",
     [UI_MENU_GROUP_DIAG] = "Diagnose",
     [UI_MENU_GROUP_SHARE] = "Das Projekt unterstützen",
+    [UI_RP_PLAY] = "Auf dem PC spielen", [UI_RP_JOIN] = "Dem Discord beitreten",
+    [UI_MENU_DISCORD] = "Discord-Status",
+    [UI_MENU_DISCORD_DESC] = "Zeigt in deinem Discord-Profil, dass du spielst und wie lange schon. Discord muss auf diesem PC geöffnet sein.",
     [UI_MENU_SHARE_INFO] = "Infos teilen",
     [UI_MENU_SHARE_INFO_DESC] = "Alle 5 Minuten sendet das Spiel ein paar anonyme Daten: System, Spielversion, durchsc"
                                 "hnittliche FPS, Auflösung und Land. Sie zeigen mir, wie das Spiel auf den PCs der Spi"
@@ -4014,6 +4035,9 @@ static const char *const text_it[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_FIXES] = "Correzioni di rendering",
     [UI_MENU_GROUP_DIAG] = "Diagnostica",
     [UI_MENU_GROUP_SHARE] = "Aiuta il progetto",
+    [UI_RP_PLAY] = "Gioca su PC", [UI_RP_JOIN] = "Unisciti al Discord",
+    [UI_MENU_DISCORD] = "Stato Discord",
+    [UI_MENU_DISCORD_DESC] = "Mostra sul tuo profilo Discord che stai giocando e da quanto tempo. Discord deve essere aperto su questo PC.",
     [UI_MENU_SHARE_INFO] = "Condividi informazioni",
     [UI_MENU_SHARE_INFO_DESC] = "Ogni 5 minuti il gioco invia alcuni dati anonimi: sistema, versione del gioco, FPS me"
                                 "di, risoluzione e paese. Mi mostrano come gira il gioco sui PC dei giocatori, per sap"
@@ -4557,6 +4581,9 @@ static const char *const text_nl[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_FIXES] = "Rendercorrecties",
     [UI_MENU_GROUP_DIAG] = "Diagnose",
     [UI_MENU_GROUP_SHARE] = "Het project helpen",
+    [UI_RP_PLAY] = "Speel op pc", [UI_RP_JOIN] = "Word lid van de Discord",
+    [UI_MENU_DISCORD] = "Discord-status",
+    [UI_MENU_DISCORD_DESC] = "Toont op je Discord-profiel dat je speelt en hoe lang al. Discord moet open zijn op deze pc.",
     [UI_MENU_SHARE_INFO] = "Info delen",
     [UI_MENU_SHARE_INFO_DESC] = "Elke 5 minuten stuurt het spel een paar anonieme gegevens: systeem, spelversie, gemid"
                                 "delde FPS, resolutie en land. Ze laten me zien hoe het spel op de pc's van spelers dr"
@@ -5096,6 +5123,9 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_FIXES] = "Исправления рендеринга",
     [UI_MENU_GROUP_DIAG] = "Диагностика",
     [UI_MENU_GROUP_SHARE] = "Помочь проекту",
+    [UI_RP_PLAY] = "Играть на ПК", [UI_RP_JOIN] = "Вступить в Discord",
+    [UI_MENU_DISCORD] = "Статус в Discord",
+    [UI_MENU_DISCORD_DESC] = "Показывает в твоём профиле Discord, что ты играешь и как долго. Discord должен быть открыт на этом ПК.",
     [UI_MENU_SHARE_INFO] = "Делиться сведениями",
     [UI_MENU_SHARE_INFO_DESC] = "Каждые 5 минут игра отправляет немного анонимных данных: система, версия игры, средни"
                                 "й FPS, разрешение и страна. Они показывают мне, как игра работает на ПК игроков, чтоб"
@@ -5645,6 +5675,9 @@ static const char *const text_pl[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_FIXES] = "Poprawki renderowania",
     [UI_MENU_GROUP_DIAG] = "Diagnostyka",
     [UI_MENU_GROUP_SHARE] = "Pomóż projektowi",
+    [UI_RP_PLAY] = "Zagraj na PC", [UI_RP_JOIN] = "Dołącz do Discorda",
+    [UI_MENU_DISCORD] = "Status na Discordzie",
+    [UI_MENU_DISCORD_DESC] = "Pokazuje na twoim profilu Discord, że grasz i od jak dawna. Discord musi być otwarty na tym PC.",
     [UI_MENU_SHARE_INFO] = "Udostępniaj informacje",
     [UI_MENU_SHARE_INFO_DESC] = "Co 5 minut gra wysyła kilka anonimowych danych: system, wersję gry, średni FPS, rozdz"
                                 "ielczość i kraj. Pokazują mi, jak gra działa na komputerach graczy, abym wiedział, co"
@@ -6183,6 +6216,9 @@ static const char *const text_tr[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_FIXES] = "Çizim düzeltmeleri",
     [UI_MENU_GROUP_DIAG] = "Tanılama",
     [UI_MENU_GROUP_SHARE] = "Projeye yardım et",
+    [UI_RP_PLAY] = "PC'de oyna", [UI_RP_JOIN] = "Discord'a katıl",
+    [UI_MENU_DISCORD] = "Discord durumu",
+    [UI_MENU_DISCORD_DESC] = "Discord profilinde oynadığını ve ne kadar süredir oynadığını gösterir. Bu bilgisayarda Discord açık olmalı.",
     [UI_MENU_SHARE_INFO] = "Bilgi paylaş",
     [UI_MENU_SHARE_INFO_DESC] = "Oyun her 5 dakikada birkaç anonim veri gönderir: sistem, oyun sürümü, ortalama FPS, ç"
                                 "özünürlük ve ülke. Oyunun oyuncuların PC'lerinde nasıl çalıştığını gösterir, böylece "
@@ -6721,6 +6757,9 @@ static const char *const text_id[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_FIXES] = "Perbaikan render",
     [UI_MENU_GROUP_DIAG] = "Diagnostik",
     [UI_MENU_GROUP_SHARE] = "Bantu proyek",
+    [UI_RP_PLAY] = "Main di PC", [UI_RP_JOIN] = "Gabung Discord",
+    [UI_MENU_DISCORD] = "Status Discord",
+    [UI_MENU_DISCORD_DESC] = "Menampilkan di profil Discord-mu bahwa kamu sedang bermain dan sudah berapa lama. Discord harus terbuka di PC ini.",
     [UI_MENU_SHARE_INFO] = "Bagikan info",
     [UI_MENU_SHARE_INFO_DESC] = "Setiap 5 menit game mengirim beberapa data anonim: sistem, versi game, FPS rata-rata,"
                                 " resolusi, dan negara. Data itu menunjukkan kepada saya bagaimana game berjalan di PC"
@@ -7247,6 +7286,9 @@ static const char *const text_vi[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_FIXES] = "Sửa lỗi dựng hình",
     [UI_MENU_GROUP_DIAG] = "Chẩn đoán",
     [UI_MENU_GROUP_SHARE] = "Giúp dự án",
+    [UI_RP_PLAY] = "Chơi trên PC", [UI_RP_JOIN] = "Vào Discord",
+    [UI_MENU_DISCORD] = "Trạng thái Discord",
+    [UI_MENU_DISCORD_DESC] = "Hiện trên hồ sơ Discord rằng bạn đang chơi và đã chơi bao lâu. Discord phải đang mở trên PC này.",
     [UI_MENU_SHARE_INFO] = "Chia sẻ thông tin",
     [UI_MENU_SHARE_INFO_DESC] = "Cứ 5 phút game gửi một ít dữ liệu ẩn danh: hệ thống, phiên bản game, FPS trung bình, "
                                 "độ phân giải và quốc gia. Chúng cho tôi biết game chạy thế nào trên PC của người chơi"
@@ -7742,6 +7784,9 @@ static const char *const text_ja[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_FIXES] = "描画の修正",
     [UI_MENU_GROUP_DIAG] = "診断",
     [UI_MENU_GROUP_SHARE] = "プロジェクトに協力",
+    [UI_RP_PLAY] = "PCでプレイ", [UI_RP_JOIN] = "Discordに参加",
+    [UI_MENU_DISCORD] = "Discord のステータス",
+    [UI_MENU_DISCORD_DESC] = "Discord のプロフィールに、プレイ中であることとプレイ時間を表示します。この PC で Discord を開いておく必要があります。",
     [UI_MENU_SHARE_INFO] = "情報を共有",
     [UI_MENU_SHARE_INFO_DESC] = "ゲームは5分ごとに匿名のデータを少し送信します：システム、ゲームのバージョン、平均 FPS、解像度、国。プレイヤーの PC "
                                 "でゲームがどう動いているかがわかり、何から直すべきか判断できます。名前、アカウント、ファイル、ハードウェア ID は含"
@@ -8232,6 +8277,9 @@ static const char *const text_ko[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_FIXES] = "렌더링 수정",
     [UI_MENU_GROUP_DIAG] = "진단",
     [UI_MENU_GROUP_SHARE] = "프로젝트 돕기",
+    [UI_RP_PLAY] = "PC에서 플레이", [UI_RP_JOIN] = "Discord 참여",
+    [UI_MENU_DISCORD] = "Discord 상태",
+    [UI_MENU_DISCORD_DESC] = "Discord 프로필에 플레이 중이라는 것과 플레이 시간을 표시합니다. 이 PC에서 Discord가 열려 있어야 합니다.",
     [UI_MENU_SHARE_INFO] = "정보 공유",
     [UI_MENU_SHARE_INFO_DESC] = "게임은 5분마다 익명 데이터를 조금 보냅니다: 시스템, 게임 버전, 평균 FPS, 해상도, 국가. 플레이어 PC에서 게임이 어떻게 돌아가"
                                 "는지 알 수 있어 무엇부터 고칠지 정할 수 있습니다. 이름, 계정, 파일, 하드웨어 ID는 포함되지 않으며 IP 주소도 저장하지 않습"
