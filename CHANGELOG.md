@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.5
+
+### Added
+- **Field of view**: F1 > Game > Field of view, from 70 to 150 %. It changes the battle camera only; menus and
+  cutscenes keep their own view.
+- **Discord status**: while Discord is open, your profile shows that you are playing, for how long, with buttons to
+  the project and its Discord server. Switch it off in F1 > Advanced > Discord status.
+
+### Fixed
+- **FOV mods made the game crash when entering a stage**: ExeFS patches that put their code in the game's read-only
+  data (as the pchtxt FOV mod for 1.3.0 does) now work.
+- **The setup held the CPU at 100 %**: the build and the shader preparation now run at a lower priority on three
+  quarters of the cores, so the PC stays usable.
+
 ## 0.5.4
 
 ### Fixed
