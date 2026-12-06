@@ -127,11 +127,10 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_MENU_FOV] = "Field of view",
     [UI_MENU_FOV_DESC] = "How much of the world the camera shows, in percent of the game's own. Higher shows more around you.",
     [UI_MENU_PCSS] = "Soft shadows",
-    [UI_MENU_PCSS_DESC] = "Shadows stay sharp near objects and get softer further away. 0 keeps the game's original "
-                          "shadows. Applies after a restart.",
+    [UI_MENU_PCSS_DESC] = "Shadows stay sharp near objects and get softer further away. 0 keeps the game's original shadows.",
     [UI_MENU_DLAA] = "DLSS / FSR 3.1",
-    [UI_MENU_DLAA_DESC] = "Smooths edges and reduces shimmer in the 3D image. Uses NVIDIA DLSS on RTX cards, AMD FSR "
-                          "3.1 on the others. Applies after a restart.",
+    [UI_MENU_DLAA_DESC] = "Smooths edges and reduces shimmer in the 3D image. Uses NVIDIA DLSS on RTX cards, AMD FSR 3.1 on the"
+                          " others.",
     [UI_MENU_DLAA_ENGINE] = "Upscaler",
     [UI_MENU_DLAA_ENGINE_DESC] = "Automatic: DLSS if your card supports it, otherwise FSR 3.1. FSR 3.1 works on every "
                                  "graphics card. Applies after a restart.",
@@ -604,11 +603,11 @@ static const char *const text_fr[UI_TEXT_COUNT] = {
     [UI_MENU_FOV] = "Champ de vision",
     [UI_MENU_FOV_DESC] = "Quelle part du monde la caméra montre, en pourcentage de celle du jeu. Plus haut montre plus autour de vous.",
     [UI_MENU_PCSS] = "Ombres douces",
-    [UI_MENU_PCSS_DESC] = "Les ombres restent nettes près des objets et s'adoucissent en s'éloignant. 0 garde les "
-                          "ombres d'origine. S'applique après un redémarrage.",
+    [UI_MENU_PCSS_DESC] = "Les ombres restent nettes près des objets et s'adoucissent en s'éloignant. 0 garde les ombres d'orig"
+                          "ine.",
     [UI_MENU_DLAA] = "DLSS / FSR 3.1",
-    [UI_MENU_DLAA_DESC] = "Lisse les contours et réduit le scintillement de l'image 3D. Utilise NVIDIA DLSS sur les "
-                          "cartes RTX, AMD FSR 3.1 sur les autres. S'applique après un redémarrage.",
+    [UI_MENU_DLAA_DESC] = "Lisse les contours et réduit le scintillement de l'image 3D. Utilise NVIDIA DLSS sur les cartes RTX,"
+                          " AMD FSR 3.1 sur les autres.",
     [UI_MENU_DLSS] = "Mode",
     [UI_MENU_DLSS_DESC] = "Natif : la meilleure image. Qualité, Équilibré et Performance dessinent à 67, 58 et 50 % "
                           "puis agrandissent, pour plus de FPS. S'applique après un redémarrage.",
@@ -1090,9 +1089,9 @@ static const char *const text_zh_hans[UI_TEXT_COUNT] = {
     [UI_MENU_FOV] = "视野",
     [UI_MENU_FOV_DESC] = "镜头显示的范围，相对游戏原版的百分比。数值越高，看到的周围越多。",
     [UI_MENU_PCSS] = "柔和阴影",
-    [UI_MENU_PCSS_DESC] = "阴影在靠近物体处清晰，远离处变柔和。0 保留游戏原版阴影。重启后生效。",
+    [UI_MENU_PCSS_DESC] = "阴影在靠近物体处清晰，远离处变柔和。0 保留游戏原版阴影。",
     [UI_MENU_DLAA] = "DLSS / FSR 3.1",
-    [UI_MENU_DLAA_DESC] = "平滑 3D 画面的边缘并减少闪烁。RTX 显卡使用 NVIDIA DLSS，其他显卡使用 AMD FSR 3.1。重启后生效。",
+    [UI_MENU_DLAA_DESC] = "平滑 3D 画面的边缘并减少闪烁。RTX 显卡使用 NVIDIA DLSS，其他显卡使用 AMD FSR 3.1。",
     [UI_MENU_DLAA_ENGINE] = "超分技术",
     [UI_MENU_DLAA_ENGINE_DESC] = "自动：显卡支持时使用 DLSS，否则使用 FSR 3.1。FSR 3.1 适用于所有显卡。重启后生效。",
     [UI_MENU_DLAA_ENGINE_AUTO] = "自动", [UI_MENU_DLAA_ENGINE_DLSS] = "NVIDIA DLSS",
@@ -1527,9 +1526,9 @@ static const char *const text_zh_hant[UI_TEXT_COUNT] = {
     [UI_MENU_FOV] = "視野",
     [UI_MENU_FOV_DESC] = "鏡頭顯示的範圍，相對遊戲原版的百分比。數值越高，看到的周圍越多。",
     [UI_MENU_PCSS] = "柔和陰影",
-    [UI_MENU_PCSS_DESC] = "陰影在靠近物體處清晰，遠離處變柔和。0 保留遊戲原版陰影。重新啟動後生效。",
+    [UI_MENU_PCSS_DESC] = "陰影在靠近物體處清晰，遠離處變柔和。0 保留遊戲原版陰影。",
     [UI_MENU_DLAA] = "DLSS / FSR 3.1",
-    [UI_MENU_DLAA_DESC] = "平滑 3D 畫面的邊緣並減少閃爍。RTX 顯示卡使用 NVIDIA DLSS，其他顯示卡使用 AMD FSR 3.1。重新啟動後生效。",
+    [UI_MENU_DLAA_DESC] = "平滑 3D 畫面的邊緣並減少閃爍。RTX 顯示卡使用 NVIDIA DLSS，其他顯示卡使用 AMD FSR 3.1。",
     [UI_MENU_DLAA_ENGINE] = "超解析度技術",
     [UI_MENU_DLAA_ENGINE_DESC] = "自動：顯示卡支援時使用 DLSS，否則使用 FSR 3.1。FSR 3.1 適用於所有顯示卡。重新啟動後生效。",
     [UI_MENU_DLAA_ENGINE_AUTO] = "自動",
@@ -2073,10 +2072,10 @@ static const char *const text_es[UI_TEXT_COUNT] = {
     [UI_MENU_FOV] = "Campo de visión",
     [UI_MENU_FOV_DESC] = "Cuánto del mundo muestra la cámara, en porcentaje del original. Más alto muestra más a tu alrededor.",
     [UI_MENU_PCSS] = "Sombras suaves",
-    [UI_MENU_PCSS_DESC] = "Las sombras son nítidas cerca de los objetos y más suaves a lo lejos. 0 mantiene las sombra"
-                          "s originales. Se aplica tras reiniciar.",
-    [UI_MENU_DLAA_DESC] = "Suaviza los bordes y reduce el parpadeo de la imagen 3D. Usa NVIDIA DLSS en tarjetas RTX y "
-                          "AMD FSR 3.1 en las demás. Se aplica tras reiniciar.",
+    [UI_MENU_PCSS_DESC] = "Las sombras son nítidas cerca de los objetos y más suaves a lo lejos. 0 mantiene las sombras origina"
+                          "les.",
+    [UI_MENU_DLAA_DESC] = "Suaviza los bordes y reduce el parpadeo de la imagen 3D. Usa NVIDIA DLSS en tarjetas RTX y AMD FSR 3"
+                          ".1 en las demás.",
     [UI_MENU_DLAA_ENGINE] = "Escalador",
     [UI_MENU_DLAA_ENGINE_DESC] = "Automático: DLSS si tu tarjeta lo admite, si no FSR 3.1. FSR 3.1 funciona en todas l"
                                  "as tarjetas gráficas. Se aplica tras reiniciar.",
@@ -2637,10 +2636,9 @@ static const char *const text_pt_br[UI_TEXT_COUNT] = {
     [UI_MENU_FOV] = "Campo de visão",
     [UI_MENU_FOV_DESC] = "Quanto do mundo a câmera mostra, em porcentagem do original. Mais alto mostra mais ao seu redor.",
     [UI_MENU_PCSS] = "Sombras suaves",
-    [UI_MENU_PCSS_DESC] = "As sombras ficam nítidas perto dos objetos e mais suaves longe deles. 0 mantém as sombras o"
-                          "riginais. Aplicado após reiniciar.",
-    [UI_MENU_DLAA_DESC] = "Suaviza as bordas e reduz a cintilação da imagem 3D. Usa NVIDIA DLSS em placas RTX e AMD FS"
-                          "R 3.1 nas outras. Aplicado após reiniciar.",
+    [UI_MENU_PCSS_DESC] = "As sombras ficam nítidas perto dos objetos e mais suaves longe deles. 0 mantém as sombras originais.",
+    [UI_MENU_DLAA_DESC] = "Suaviza as bordas e reduz a cintilação da imagem 3D. Usa NVIDIA DLSS em placas RTX e AMD FSR 3.1 nas"
+                          " outras.",
     [UI_MENU_DLAA_ENGINE] = "Escalonador",
     [UI_MENU_DLAA_ENGINE_DESC] = "Automático: DLSS se sua placa suportar, senão FSR 3.1. FSR 3.1 funciona em todas as "
                                  "placas de vídeo. Aplicado após reiniciar.",
@@ -3186,10 +3184,9 @@ static const char *const text_de[UI_TEXT_COUNT] = {
     [UI_MENU_FOV] = "Sichtfeld",
     [UI_MENU_FOV_DESC] = "Wie viel der Welt die Kamera zeigt, in Prozent des Originals. Höher zeigt mehr von der Umgebung.",
     [UI_MENU_PCSS] = "Weiche Schatten",
-    [UI_MENU_PCSS_DESC] = "Schatten sind nah am Objekt scharf und weiter weg weicher. 0 behält die Originalschatten. G"
-                          "ilt nach einem Neustart.",
-    [UI_MENU_DLAA_DESC] = "Glättet Kanten und reduziert Flimmern im 3D-Bild. Nutzt NVIDIA DLSS auf RTX-Karten und AMD "
-                          "FSR 3.1 auf den anderen. Gilt nach einem Neustart.",
+    [UI_MENU_PCSS_DESC] = "Schatten sind nah am Objekt scharf und weiter weg weicher. 0 behält die Originalschatten.",
+    [UI_MENU_DLAA_DESC] = "Glättet Kanten und reduziert Flimmern im 3D-Bild. Nutzt NVIDIA DLSS auf RTX-Karten und AMD FSR 3.1 a"
+                          "uf den anderen.",
     [UI_MENU_DLAA_ENGINE] = "Upscaler",
     [UI_MENU_DLAA_ENGINE_DESC] = "Automatisch: DLSS, wenn deine Karte es unterstützt, sonst FSR 3.1. FSR 3.1 läuft auf"
                                  " jeder Grafikkarte. Gilt nach einem Neustart.",
@@ -3753,10 +3750,9 @@ static const char *const text_it[UI_TEXT_COUNT] = {
     [UI_MENU_FOV] = "Campo visivo",
     [UI_MENU_FOV_DESC] = "Quanto mondo mostra la telecamera, in percentuale dell'originale. Più alto mostra di più attorno a te.",
     [UI_MENU_PCSS] = "Ombre morbide",
-    [UI_MENU_PCSS_DESC] = "Le ombre sono nette vicino agli oggetti e più morbide lontano. 0 mantiene le ombre original"
-                          "i. Si applica dopo il riavvio.",
-    [UI_MENU_DLAA_DESC] = "Smussa i bordi e riduce lo sfarfallio dell'immagine 3D. Usa NVIDIA DLSS sulle schede RTX e "
-                          "AMD FSR 3.1 sulle altre. Si applica dopo il riavvio.",
+    [UI_MENU_PCSS_DESC] = "Le ombre sono nette vicino agli oggetti e più morbide lontano. 0 mantiene le ombre originali.",
+    [UI_MENU_DLAA_DESC] = "Smussa i bordi e riduce lo sfarfallio dell'immagine 3D. Usa NVIDIA DLSS sulle schede RTX e AMD FSR 3"
+                          ".1 sulle altre.",
     [UI_MENU_DLAA_ENGINE_DESC] = "Automatico: DLSS se la tua scheda lo supporta, altrimenti FSR 3.1. FSR 3.1 funziona "
                                  "su tutte le schede video. Si applica dopo il riavvio.",
     [UI_MENU_DLAA_ENGINE_AUTO] = "Automatico",
@@ -4312,10 +4308,9 @@ static const char *const text_nl[UI_TEXT_COUNT] = {
     [UI_MENU_FOV] = "Gezichtsveld",
     [UI_MENU_FOV_DESC] = "Hoeveel van de wereld de camera toont, in procenten van het origineel. Hoger toont meer om je heen.",
     [UI_MENU_PCSS] = "Zachte schaduwen",
-    [UI_MENU_PCSS_DESC] = "Schaduwen zijn scherp dicht bij objecten en zachter verderop. 0 houdt de originele schaduwe"
-                          "n. Geldt na een herstart.",
-    [UI_MENU_DLAA_DESC] = "Strijkt randen glad en vermindert flikkeren in het 3D-beeld. Gebruikt NVIDIA DLSS op RTX-ka"
-                          "arten en AMD FSR 3.1 op andere. Geldt na een herstart.",
+    [UI_MENU_PCSS_DESC] = "Schaduwen zijn scherp dicht bij objecten en zachter verderop. 0 houdt de originele schaduwen.",
+    [UI_MENU_DLAA_DESC] = "Strijkt randen glad en vermindert flikkeren in het 3D-beeld. Gebruikt NVIDIA DLSS op RTX-kaarten en "
+                          "AMD FSR 3.1 op andere.",
     [UI_MENU_DLAA_ENGINE_DESC] = "Automatisch: DLSS als je kaart het ondersteunt, anders FSR 3.1. FSR 3.1 werkt op elk"
                                  "e videokaart. Geldt na een herstart.",
     [UI_MENU_DLAA_ENGINE_AUTO] = "Automatisch",
@@ -4853,10 +4848,9 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
     [UI_MENU_FOV] = "Поле зрения",
     [UI_MENU_FOV_DESC] = "Сколько мира показывает камера, в процентах от оригинала. Больше — шире обзор.",
     [UI_MENU_PCSS] = "Мягкие тени",
-    [UI_MENU_PCSS_DESC] = "Тени чёткие у объектов и мягче вдали от них. 0 оставляет оригинальные тени. Применяется пос"
-                          "ле перезапуска.",
-    [UI_MENU_DLAA_DESC] = "Сглаживает края и уменьшает мерцание 3D-изображения. Использует NVIDIA DLSS на картах RTX и"
-                          " AMD FSR 3.1 на остальных. Применяется после перезапуска.",
+    [UI_MENU_PCSS_DESC] = "Тени чёткие у объектов и мягче вдали от них. 0 оставляет оригинальные тени.",
+    [UI_MENU_DLAA_DESC] = "Сглаживает края и уменьшает мерцание 3D-изображения. Использует NVIDIA DLSS на картах RTX и AMD FSR "
+                          "3.1 на остальных.",
     [UI_MENU_DLAA_ENGINE] = "Апскейлер",
     [UI_MENU_DLAA_ENGINE_DESC] = "Авто: DLSS, если карта его поддерживает, иначе FSR 3.1. FSR 3.1 работает на любой ви"
                                  "деокарте. Применяется после перезапуска.",
@@ -5405,10 +5399,9 @@ static const char *const text_pl[UI_TEXT_COUNT] = {
     [UI_MENU_FOV] = "Pole widzenia",
     [UI_MENU_FOV_DESC] = "Ile świata pokazuje kamera, w procentach oryginału. Wyżej pokazuje więcej wokół ciebie.",
     [UI_MENU_PCSS] = "Miękkie cienie",
-    [UI_MENU_PCSS_DESC] = "Cienie są ostre blisko obiektów i miększe dalej od nich. 0 zostawia oryginalne cienie. Dzia"
-                          "ła po ponownym uruchomieniu.",
-    [UI_MENU_DLAA_DESC] = "Wygładza krawędzie i ogranicza migotanie obrazu 3D. Używa NVIDIA DLSS na kartach RTX i AMD "
-                          "FSR 3.1 na pozostałych. Działa po ponownym uruchomieniu.",
+    [UI_MENU_PCSS_DESC] = "Cienie są ostre blisko obiektów i miększe dalej od nich. 0 zostawia oryginalne cienie.",
+    [UI_MENU_DLAA_DESC] = "Wygładza krawędzie i ogranicza migotanie obrazu 3D. Używa NVIDIA DLSS na kartach RTX i AMD FSR 3.1 n"
+                          "a pozostałych.",
     [UI_MENU_DLAA_ENGINE] = "Skaler",
     [UI_MENU_DLAA_ENGINE_DESC] = "Automatycznie: DLSS, jeśli karta go obsługuje, w przeciwnym razie FSR 3.1. FSR 3.1 d"
                                  "ziała na każdej karcie graficznej. Działa po ponownym uruchomieniu.",
@@ -5944,10 +5937,9 @@ static const char *const text_tr[UI_TEXT_COUNT] = {
     [UI_MENU_FOV] = "Görüş alanı",
     [UI_MENU_FOV_DESC] = "Kameranın dünyayı ne kadar gösterdiği, oyunun orijinalinin yüzdesi olarak. Yüksek değer çevreyi daha çok gösterir.",
     [UI_MENU_PCSS] = "Yumuşak gölgeler",
-    [UI_MENU_PCSS_DESC] = "Gölgeler nesnelere yakınken keskin, uzaklaştıkça yumuşaktır. 0 orijinal gölgeleri korur. Ye"
-                          "niden başlatınca uygulanır.",
-    [UI_MENU_DLAA_DESC] = "3D görüntüde kenarları yumuşatır ve titremeyi azaltır. RTX kartlarda NVIDIA DLSS, diğerleri"
-                          "nde AMD FSR 3.1 kullanır. Yeniden başlatınca uygulanır.",
+    [UI_MENU_PCSS_DESC] = "Gölgeler nesnelere yakınken keskin, uzaklaştıkça yumuşaktır. 0 orijinal gölgeleri korur.",
+    [UI_MENU_DLAA_DESC] = "3D görüntüde kenarları yumuşatır ve titremeyi azaltır. RTX kartlarda NVIDIA DLSS, diğerlerinde AMD F"
+                          "SR 3.1 kullanır.",
     [UI_MENU_DLAA_ENGINE] = "Ölçekleyici",
     [UI_MENU_DLAA_ENGINE_DESC] = "Otomatik: kartınız destekliyorsa DLSS, yoksa FSR 3.1. FSR 3.1 her ekran kartında çal"
                                  "ışır. Yeniden başlatınca uygulanır.",
@@ -6491,10 +6483,9 @@ static const char *const text_id[UI_TEXT_COUNT] = {
     [UI_MENU_FOV] = "Bidang pandang",
     [UI_MENU_FOV_DESC] = "Seberapa banyak dunia yang ditampilkan kamera, dalam persen dari aslinya. Lebih tinggi menampilkan lebih banyak sekitar.",
     [UI_MENU_PCSS] = "Bayangan lembut",
-    [UI_MENU_PCSS_DESC] = "Bayangan tajam di dekat objek dan lebih lembut saat menjauh. 0 mempertahankan bayangan asli"
-                          ". Berlaku setelah mulai ulang.",
-    [UI_MENU_DLAA_DESC] = "Menghaluskan tepi dan mengurangi kedipan pada gambar 3D. Memakai NVIDIA DLSS pada kartu RTX"
-                          " dan AMD FSR 3.1 pada yang lain. Berlaku setelah mulai ulang.",
+    [UI_MENU_PCSS_DESC] = "Bayangan tajam di dekat objek dan lebih lembut saat menjauh. 0 mempertahankan bayangan asli.",
+    [UI_MENU_DLAA_DESC] = "Menghaluskan tepi dan mengurangi kedipan pada gambar 3D. Memakai NVIDIA DLSS pada kartu RTX dan AMD "
+                          "FSR 3.1 pada yang lain.",
     [UI_MENU_DLAA_ENGINE] = "Upscaler",
     [UI_MENU_DLAA_ENGINE_DESC] = "Otomatis: DLSS jika kartu Anda mendukungnya, selain itu FSR 3.1. FSR 3.1 berjalan di"
                                  " semua kartu grafis. Berlaku setelah mulai ulang.",
@@ -7024,10 +7015,9 @@ static const char *const text_vi[UI_TEXT_COUNT] = {
     [UI_MENU_FOV] = "Trường nhìn",
     [UI_MENU_FOV_DESC] = "Phạm vi thế giới mà camera hiển thị, tính theo phần trăm so với bản gốc. Cao hơn thấy nhiều xung quanh hơn.",
     [UI_MENU_PCSS] = "Bóng mềm",
-    [UI_MENU_PCSS_DESC] = "Bóng nét khi gần vật thể và mềm hơn khi ra xa. 0 giữ bóng gốc. Áp dụng sau khi khởi động lạ"
-                          "i.",
-    [UI_MENU_DLAA_DESC] = "Làm mịn cạnh và giảm nhấp nháy trên hình 3D. Dùng NVIDIA DLSS trên card RTX và AMD FSR 3.1 "
-                          "trên các card khác. Áp dụng sau khi khởi động lại.",
+    [UI_MENU_PCSS_DESC] = "Bóng nét khi gần vật thể và mềm hơn khi ra xa. 0 giữ bóng gốc.",
+    [UI_MENU_DLAA_DESC] = "Làm mịn cạnh và giảm nhấp nháy trên hình 3D. Dùng NVIDIA DLSS trên card RTX và AMD FSR 3.1 trên các "
+                          "card khác.",
     [UI_MENU_DLAA_ENGINE] = "Bộ upscale",
     [UI_MENU_DLAA_ENGINE_DESC] = "Tự động: DLSS nếu card hỗ trợ, nếu không thì FSR 3.1. FSR 3.1 chạy trên mọi card đồ "
                                  "họa. Áp dụng sau khi khởi động lại.",
@@ -7540,8 +7530,8 @@ static const char *const text_ja[UI_TEXT_COUNT] = {
     [UI_MENU_FOV] = "視野",
     [UI_MENU_FOV_DESC] = "カメラに映る範囲（ゲーム本来の値に対する割合）。高いほど周囲が広く見えます。",
     [UI_MENU_PCSS] = "ソフトシャドウ",
-    [UI_MENU_PCSS_DESC] = "影が物体の近くでは鮮明に、離れると柔らかくなります。0 で元の影のまま。再起動後に反映。",
-    [UI_MENU_DLAA_DESC] = "3D 画面の輪郭を滑らかにし、ちらつきを減らします。RTX カードでは NVIDIA DLSS、その他では AMD FSR 3.1 を使用。再起動後に反映。",
+    [UI_MENU_PCSS_DESC] = "影が物体の近くでは鮮明に、離れると柔らかくなります。0 で元の影のまま。",
+    [UI_MENU_DLAA_DESC] = "3D 画面の輪郭を滑らかにし、ちらつきを減らします。RTX カードでは NVIDIA DLSS、その他では AMD FSR 3.1 を使用。",
     [UI_MENU_DLAA_ENGINE] = "アップスケーラー",
     [UI_MENU_DLAA_ENGINE_DESC] = "自動：カードが対応していれば DLSS、それ以外は FSR 3.1。FSR 3.1 はすべてのグラフィックカードで動作します。再起動後に反映。",
     [UI_MENU_DLAA_ENGINE_AUTO] = "自動",
@@ -8033,8 +8023,8 @@ static const char *const text_ko[UI_TEXT_COUNT] = {
     [UI_MENU_FOV] = "시야",
     [UI_MENU_FOV_DESC] = "카메라가 보여 주는 범위(원래 값 대비 백분율). 높을수록 주변이 더 넓게 보입니다.",
     [UI_MENU_PCSS] = "부드러운 그림자",
-    [UI_MENU_PCSS_DESC] = "그림자가 물체 가까이에서는 선명하고 멀어질수록 부드러워집니다. 0이면 원래 그림자 유지. 재시작 후 적용.",
-    [UI_MENU_DLAA_DESC] = "3D 화면의 가장자리를 매끄럽게 하고 깜빡임을 줄입니다. RTX 카드에서는 NVIDIA DLSS, 그 외에는 AMD FSR 3.1을 사용합니다. 재시작 후 적용.",
+    [UI_MENU_PCSS_DESC] = "그림자가 물체 가까이에서는 선명하고 멀어질수록 부드러워집니다. 0이면 원래 그림자 유지.",
+    [UI_MENU_DLAA_DESC] = "3D 화면의 가장자리를 매끄럽게 하고 깜빡임을 줄입니다. RTX 카드에서는 NVIDIA DLSS, 그 외에는 AMD FSR 3.1을 사용합니다.",
     [UI_MENU_DLAA_ENGINE] = "업스케일러",
     [UI_MENU_DLAA_ENGINE_DESC] = "자동: 카드가 지원하면 DLSS, 아니면 FSR 3.1. FSR 3.1은 모든 그래픽 카드에서 작동합니다. 재시작 후 적용.",
     [UI_MENU_DLAA_ENGINE_AUTO] = "자동",

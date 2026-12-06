@@ -104,6 +104,7 @@ static const struct { const char *key, *section; } sections[] = {
 // value (it depends on the machine); its consumer reads cfg_get and keeps an "unset" branch.
 #define LIVE 1
 #define RESTART 0
+#define ONCE_ON 2   // live while it was on at start; turned on from off, it applies after a restart (cfg_after_restart)
 static const CfgMeta metas[] = {
     // Screen
     {"FULLSCREEN", "0", "0|1", LIVE}, {"WINDOW_SIZE", "1920x1080", NULL, LIVE},
@@ -112,7 +113,7 @@ static const CfgMeta metas[] = {
     {"OUTPUT_RES", "1920x1080", NULL, RESTART}, {"RENDER_SCALE", "game", "game|50|60|67|85|100|125|140|150|175|200", RESTART},
     {"DYNAMIC_RES", "game", "game|off", LIVE},   // resolution.c res_present
     {"UPSCALER", "fsr", "fsr|bilinear", LIVE}, {"SHARPNESS", "80", "0..100", LIVE},
-    {"DLAA", "0", "0|1", RESTART}, {"DLSS", "dlaa", "dlaa|quality|balanced|performance", RESTART},
+    {"DLAA", "0", "0|1", ONCE_ON}, {"DLSS", "dlaa", "dlaa|quality|balanced|performance", RESTART},
     {"DLAA_ENGINE", "auto", "auto|dlss|fsr3", RESTART},   // vk_dlaa.c vk_dlaa_init: DLSS, else AMD FSR 3.1
     {"FSR3_SHARPNESS", "80", "0..100", LIVE},   // vk_dlaa.c fsr_eval (TotK Recomp's default)
     {"FRAME_GEN", "off", "off|fsr3", LIVE},   // vk_fg.cpp vk_fg_engine maps it
@@ -128,8 +129,8 @@ static const CfgMeta metas[] = {
     {"HDR_UI_NITS", "203", "80..500", LIVE},
     {"DEVICE_PROFILE", "auto", "auto|desktop|deck", RESTART},
     {"SHADOW_SCALE", "1", "1..4", RESTART},
-    {"CONTACT_SHADOWS", "0", "0..100", RESTART},
-    {"PCSS", "0", "0..200", RESTART}, {"FOV", "100", "70..150", LIVE},
+    {"CONTACT_SHADOWS", "0", "0..100", ONCE_ON},   // vk_contact.c: the scene images get storage use at start
+    {"PCSS", "0", "0..200", LIVE}, {"FOV", "100", "70..150", LIVE},   // PCSS: vk_exec_draw.c pcss_params
     // Game
     // FPS_LIMIT above 60: the game steps by real time (frame_rate.c, patch set vsync)
     {"FPS_LIMIT", "30", "30|60|120|144|240", LIVE}, {"FPS60", "1", "0|1", LIVE}, {"FRAME_QUEUE", "0", "0|1", LIVE},
@@ -454,6 +455,19 @@ const CfgMeta *cfg_meta(const char *key) {
 
 const CfgMeta *cfg_meta_at(int i) { return i >= 0 && (size_t)i < sizeof metas / sizeof *metas ? &metas[i] : NULL; }
 
+// The values of the ONCE_ON rows at start (cfg_init).
+static const char *start_values[sizeof metas / sizeof *metas];
+
+static int is_off(const char *v) { return !v || !*v || !strcmp(v, "0") || !strcmp(v, "off"); }
+
+int cfg_after_restart(const CfgMeta *m) {
+    if (!m || m->live == LIVE) return 0;
+    if (m->live == RESTART) return 1;
+    char name[80];
+    snprintf(name, sizeof name, PREFIX "%s", m->key);
+    return is_off(start_values[m - metas]) && !is_off(cfg_value(name));
+}
+
 const char *cfg_value(const char *name) {
     const char *e = cfg_get(name);
     if (e && *e) return e;
@@ -738,6 +752,12 @@ static void load_ini(void) {
 
 void cfg_init(void) {
     load_ini();
+    for (size_t i = 0; i < sizeof metas / sizeof *metas; i++)
+        if (metas[i].live == ONCE_ON) {
+            char name[80];
+            snprintf(name, sizeof name, PREFIX "%s", metas[i].key);
+            start_values[i] = cfg_value(name);   // cfg_get's strings stay valid for the process
+        }
     if (profile_of())
         rt_log("cfg: device profile Steam Deck: defaults for the keys settings.ini does not set (ACR_DEVICE_PROFILE=desktop "
                "turns it off)");

@@ -35,12 +35,27 @@ static struct {
     uint64_t c4;
 } C;
 
+// The strength at start: the scene images get storage use only when it is on (vk_texture.c), so a setting turned on
+// from 0 waits for a restart (cfg.c ONCE_ON). Read once.
 int vk_contact_strength(void) {
     if (!C.tried) {
         int s = cfg_int("ACR_CONTACT_SHADOWS");
         C.strength = s < 0 ? 0 : s > 100 ? 100 : s;
     }
     return C.strength;
+}
+
+// The strength now (the menu changes it live); 0 while off, and always 0 when it was off at start.
+static int live_strength(void) {
+    static unsigned ver;
+    static int s = -1;
+    if (!C.strength) return 0;
+    if (s < 0 || ver != cfg_version()) {
+        ver = cfg_version();
+        int v = cfg_int("ACR_CONTACT_SHADOWS");
+        s = v < 0 ? 0 : v > 100 ? 100 : v;
+    }
+    return s;
 }
 
 static int init(VkCtx *c) {
@@ -126,7 +141,7 @@ void vk_contact_flush(VkExec *ex) {
                                           VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1, 0);
     if (!in || !out) return;
     VkCommandBuffer cb = ex->cb;
-    float pcv[16] = {px, py, zfar, (float)C.strength / 100.0f,
+    float pcv[16] = {px, py, zfar, (float)live_strength() / 100.0f,
                      lx / ll, ly / ll, lz / ll, 0.6f,
                      (float)C.w, (float)C.h, 1.0f / (float)C.w, 1.0f / (float)C.h,
                      (float)C.debug, 0, 0, 0};
@@ -160,6 +175,10 @@ static int is_composite(const VkExec *ex) {
 void vk_contact_pass_begin(VkExec *ex) {
     if (!C.tried && !init(vk_ctx())) return;
     if (!C.ok) return;
+    if (!live_strength()) {   // switched off in the menu: the scene stays as the game drew it
+        C.pending = 0;
+        return;
+    }
     const VkTexImage *scene, *depth;
     // The camera block: c4 of the fragment stage, 0x940 bytes. The composite binds it only after its pass begins, so
     // the newest one seen at any pass start serves.

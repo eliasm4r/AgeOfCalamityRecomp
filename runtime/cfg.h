@@ -44,8 +44,11 @@ void cfg_each_active(void (*cb)(const char *key, const char *value, int from_env
 
 // What the menu knows about a setting. key: without ACR_, upper case. def: what the consumer uses when the key is
 // unset ("" = no fixed default, the consumer picks per machine). values: "0|1", "mailbox|fifo|immediate", a range
-// "0..300", or NULL for free text. live: applies at once; the others are read at start.
+// "0..300", or NULL for free text. live: 1 applies at once, 0 is read at start, 2 applies at once while the setting
+// was on at start (turned on from off, after a restart: what it needs is made at start).
 typedef struct { const char *key, *def, *values; int live; } CfgMeta;
+// 1 when the row's current value waits for a restart (the menu's "after restart" note).
+int cfg_after_restart(const CfgMeta *m);
 // The row of key (prefix and case ignored); NULL for a key the menu does not show.
 const CfgMeta *cfg_meta(const char *key);
 // The i-th row (0-based, table order); NULL past the last.

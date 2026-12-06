@@ -145,6 +145,14 @@ int probe_cfg(void) {
     CHECK(m && EQ(m->def, "130") && EQ(m->values, "0..300"), "meta: rumble strength 130 in 0..300");
     m = cfg_meta("PERF_OVERLAY");
     CHECK(m && EQ(m->def, "off") && EQ(m->values, "off|fps|full") && m->live, "meta: perf_overlay is live, off by default");
+    // "after restart": always for a start-only row, never for a live one; a ONCE_ON row only when turned on from off
+    // (whether DLAA was on at start depends on the settings.ini in use, so only "off never waits" is checked)
+    CHECK(cfg_after_restart(cfg_meta("ASYNC_PREEMPT")) && !cfg_after_restart(cfg_meta("FPS60")),
+          "meta: after restart for start-only rows only");
+    if (!cfg_from_env("ACR_DLAA")) {
+        cfg_set("ACR_DLAA", "0");
+        CHECK(!cfg_after_restart(cfg_meta("DLAA")), "meta: dlaa switched off never waits for a restart");
+    }
     CHECK(cfg_meta("BIND_A") == NULL && cfg_meta("FPS_COUNTER") == NULL && cfg_meta("NO_SUCH") == NULL,
           "meta: keys the menu does not show are NULL");
 

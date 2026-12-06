@@ -1767,14 +1767,18 @@ static void support_in(const VkExec *ex, float in[3]) {   // what support_fill r
 // ACR_PCSS_K overrides the depth-to-penumbra factor at 100 percent, for tuning.
 static const float *pcss_params(void) {
     static float p[4] = {-1, 0, 0, 0};
-    if (p[0] < 0) {
+    static unsigned ver;
+    if (p[0] < 0 || ver != cfg_version()) {   // live: read again when a setting changed (the menu)
+        ver = cfg_version();
         int pct = cfg_int("ACR_PCSS");
         pct = pct < 0 ? 0 : pct > 200 ? 200 : pct;
         const char *k = cfg_get("ACR_PCSS_K");
         float k100 = k && *k ? (float)atof(k) : 0.5f;
         p[0] = k100 * (float)pct / 100.0f;
         p[1] = 0.35f / 960.0f, p[2] = 5.0f / 960.0f, p[3] = 4.0f / 960.0f;
-        if (pct) rt_log("vk: soft shadows (PCSS) at %d%% (depth factor %g)", pct, p[0]);
+        static int logged = -1;
+        if (pct != logged && (pct || logged > 0)) rt_log("vk: soft shadows (PCSS) at %d%% (depth factor %g)", pct, p[0]);
+        logged = pct;
     }
     return p;
 }
