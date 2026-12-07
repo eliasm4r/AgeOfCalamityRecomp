@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.9
+
+### Fixed
+- **Updates through RecompLauncher**: after an update, Play still started the old version until the setup was run
+  by hand. Play now goes through the setup, which updates the game first when its version changed, then starts it.
+
 ## 0.5.8
 
 ### Fixed
