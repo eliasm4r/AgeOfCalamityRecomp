@@ -81,14 +81,27 @@ uint32_t prompts_gen(void) { return __atomic_load_n(&g_gen, __ATOMIC_ACQUIRE); }
 
 // ---- remapped face buttons: each of the four icons of A, B, X and Y shows the button that now presses it
 // The button atlas (1024x1024) holds a white and a blue (highlighted) icon of each face button in a 52x52 box
-// (tools/make_prompts.py FACE). g_phys[s] is the face button (FACE_SOUTH..) that presses Switch button s (A, B, X, Y)
+// (tools/make_prompts.py FACE), the rune wheel a white one, and six HUD prompts a white A or B (face_tex).
+// g_phys[s] is the face button (FACE_SOUTH..) that presses Switch button s (A, B, X, Y)
 // in the layout in use, -1 when none does; g_layout is that layout. The file in use was drawn for a layout's defaults
 // (the even slots by position: the Nintendo layout; the odd ones by label: the Xbox one), the game's own icons for the
 // layout in use; where a button is pressed by another than in those defaults, its boxes take the icon drawn for that
-// one. The boxes are not 4-aligned, so the atlas is decoded, the boxes moved and the blocks under them encoded again.
+// one (the HUD prompts take it from the atlas, same drawing). The boxes are not 4-aligned, so the blocks under them are
+// decoded, overwritten and encoded again.
 enum { FACE_SOUTH, FACE_EAST, FACE_WEST, FACE_NORTH, FACE_BOX = 52 };
-static const uint16_t face_box[4][2][2] = {   // [A, B, X, Y][white, blue] = {y, x}
-    {{404, 782}, {404, 835}}, {{404, 888}, {404, 941}}, {{669, 689}, {669, 742}}, {{669, 795}, {669, 848}}};
+// By the game's fingerprint (prompts_hash): one is -1 when the texture holds all four buttons, else the only one it holds.
+typedef struct { uint64_t hash; int8_t one; uint8_t kinds; uint16_t box[4][2][2]; } FaceTex;   // box: [A, B, X, Y][white, blue] = {y, x}
+static const FaceTex face_tex[] = {
+    {0xa2af16c7351a85eaull, -1, 2,   // the button atlas, first: the HUD prompts take their icons from it
+     {{{404, 782}, {404, 835}}, {{404, 888}, {404, 941}}, {{669, 689}, {669, 742}}, {{669, 795}, {669, 848}}}},
+    {0x1db79375e9c2bdb9ull, -1, 1, {{{228, 416}}, {{236, 0}}, {{282, 416}}, {{290, 0}}}},   // the rune wheel
+    {0x04b63d8894977befull, 0, 1, {[0] = {{0, 101}}}},     // hud a1
+    {0x8387fb5404adb3c2ull, 0, 1, {[0] = {{101, 194}}}},   // hud a2
+    {0x2044380bb0e4d921ull, 0, 1, {[0] = {{0, 102}}}},     // hud a3
+    {0x516b6e3b73a6fbddull, 0, 1, {[0] = {{0, 108}}}},     // hud a4
+    {0xf5dc158fa0bdddf7ull, 0, 1, {[0] = {{0, 0}}}},       // hud a5
+    {0x120fe9a3620c7a40ull, 1, 1, {[1] = {{82, 194}}}},    // hud b
+};
 static const int8_t face_default[PROMPTS_LAYOUTS][4] = {   // input_map.c defaults of A, B, X, Y
     {FACE_EAST, FACE_SOUTH, FACE_NORTH, FACE_WEST},    // Nintendo: by position
     {FACE_SOUTH, FACE_EAST, FACE_WEST, FACE_NORTH}};   // Xbox: by label
@@ -221,43 +234,39 @@ static void bc3_encode(const uint8_t px[16][4], uint8_t *b) {
     memcpy(b + 12, &ci, 4);
 }
 
-// The button atlas's blocks (w x h, rows of blocks) with the boxes of moved buttons replaced (face_sources).
-static void face_move(uint8_t *blocks, uint32_t w, uint32_t h, const int src[4]) {
-    uint32_t bw = w / 4;
-    uint8_t *img = malloc((size_t)w * h * 4);
-    uint8_t(*box)[2][FACE_BOX][FACE_BOX][4] = malloc(sizeof(uint8_t[4][2][FACE_BOX][FACE_BOX][4]));
-    if (!img || !box) {
-        free(img), free(box);
-        return;
-    }
-    for (uint32_t by = 0; by < h / 4; by++)
-        for (uint32_t bx = 0; bx < bw; bx++) {
-            uint8_t px[16][4];
-            bc3_decode(blocks + ((size_t)by * bw + bx) * 16, px);
-            for (int i = 0; i < 16; i++) memcpy(img + (((size_t)by * 4 + i / 4) * w + bx * 4 + i % 4) * 4, px[i], 4);
+// The FACE_BOX square at y0, x0 of a texture w texels wide: read as RGBA, or written (put: the blocks under it decoded,
+// overwritten and encoded again, so a block under two boxes keeps both).
+static void face_rect(uint8_t *blocks, uint32_t w, uint32_t y0, uint32_t x0, uint8_t *rgba, int put) {
+    for (uint32_t by = y0 / 4; by <= (y0 + FACE_BOX - 1) / 4; by++)
+        for (uint32_t bx = x0 / 4; bx <= (x0 + FACE_BOX - 1) / 4; bx++) {
+            uint8_t px[16][4], *b = blocks + ((size_t)by * (w / 4) + bx) * 16;
+            bc3_decode(b, px);
+            for (int i = 0; i < 16; i++) {
+                int y = (int)(by * 4 + i / 4) - (int)y0, x = (int)(bx * 4 + i % 4) - (int)x0;
+                if (y < 0 || y >= FACE_BOX || x < 0 || x >= FACE_BOX) continue;
+                uint8_t *p = rgba + ((size_t)y * FACE_BOX + x) * 4;
+                put ? memcpy(px[i], p, 4) : memcpy(p, px[i], 4);
+            }
+            if (put) bc3_encode(px, b);
         }
-    for (int s = 0; s < 4; s++)   // the icons before the move
-        for (int k = 0; k < 2; k++)
-            for (int y = 0; y < FACE_BOX; y++)
-                memcpy(box[s][k][y], img + (((size_t)face_box[s][k][0] + y) * w + face_box[s][k][1]) * 4, FACE_BOX * 4);
+}
+
+// The boxes of moved buttons (face_sources) take their new icons: from the texture itself before any move, or for a
+// texture of one button from atlas (the atlas's blocks as the file in use draws them, before any move).
+static void face_move(uint8_t *blocks, uint32_t w, const FaceTex *ft, const int src[4], const uint8_t *atlas) {
+    enum { ICON = FACE_BOX * FACE_BOX * 4 };
+    if (ft->one >= 0 && !atlas) return;
+    uint8_t(*icon)[2][ICON] = malloc(sizeof(uint8_t[4][2][ICON]));
+    if (!icon) return;
+    const FaceTex *from = ft->one < 0 ? ft : &face_tex[0];
     for (int s = 0; s < 4; s++)
-        for (int k = 0; src[s] != s && k < 2; k++) {
-            uint32_t y0 = face_box[s][k][0], x0 = face_box[s][k][1];
-            for (int y = 0; y < FACE_BOX; y++)
-                memcpy(img + (((size_t)y0 + y) * w + x0) * 4, box[src[s]][k][y], FACE_BOX * 4);
-        }
-    for (int s = 0; s < 4; s++)   // after every move: a block under two boxes holds both
-        for (int k = 0; src[s] != s && k < 2; k++) {
-            uint32_t y0 = face_box[s][k][0], x0 = face_box[s][k][1];
-            for (uint32_t by = y0 / 4; by <= (y0 + FACE_BOX - 1) / 4; by++)
-                for (uint32_t bx = x0 / 4; bx <= (x0 + FACE_BOX - 1) / 4; bx++) {
-                    uint8_t px[16][4];
-                    for (int i = 0; i < 16; i++)
-                        memcpy(px[i], img + (((size_t)by * 4 + i / 4) * w + bx * 4 + i % 4) * 4, 4);
-                    bc3_encode(px, blocks + ((size_t)by * bw + bx) * 16);
-                }
-        }
-    free(img), free(box);
+        for (int k = 0; k < ft->kinds; k++)
+            face_rect(ft->one < 0 ? blocks : (uint8_t *)atlas, ft->one < 0 ? w : 1024, from->box[s][k][0],
+                      from->box[s][k][1], icon[s][k], 0);
+    for (int s = 0; s < 4; s++)
+        for (int k = 0; (ft->one < 0 || s == ft->one) && src[s] != s && k < ft->kinds; k++)
+            face_rect(blocks, w, ft->box[s][k][0], ft->box[s][k][1], icon[src[s]][k], 1);
+    free(icon);
 }
 
 // The game's own blocks of each button texture seen, by fingerprint: a change of prompts rebuilds the image from them
@@ -274,13 +283,23 @@ static void apply(uint32_t w, uint32_t h, uint8_t *blocks, size_t size, uint64_t
         if (a->hash == hash && a->size == size) memcpy(blocks, a->data, size);
     }
     int src[4];
-    // shortcut: remapped face buttons move only in the atlas, the HUD's own A/B/X/Y keep the defaults of the
-    // layout; give face_box per texture if players remap and report it.
-    if (w == 1024 && h == 1024) input_face_refresh();   // the bindings now: the first upload comes before input starts
-    if (w == 1024 && h == 1024 && face_sources(active, src)) {
-        face_move(blocks, w, h, src);
-        rt_log("prompts: remapped buttons: A, B, X, Y show the icons of %c, %c, %c, %c", "ABXY"[src[0]],
-               "ABXY"[src[1]], "ABXY"[src[2]], "ABXY"[src[3]]);
+    const FaceTex *ft = NULL;
+    for (size_t i = 0; i < sizeof face_tex / sizeof *face_tex; i++)
+        if (face_tex[i].hash == hash) ft = &face_tex[i];
+    if (ft) input_face_refresh();   // the bindings now: the first upload comes before input starts
+    if (ft && face_sources(active, src)) {
+        const uint8_t *atlas = NULL;   // never freed once loaded or seen
+        for (int k = 0; active >= 0 && k < g_count[active]; k++)
+            if (g_files[active][k].hash == face_tex[0].hash) atlas = g_files[active][k].data;
+        plat_mutex_lock(&orig_mu);
+        // shortcut: with the game's own buttons, a HUD prompt uploaded before the atlas keeps its icon until the
+        // next change of prompts or bindings.
+        for (int k = 0; active < 0 && k < MAX_TEX && g_orig[k].data; k++)
+            if (g_orig[k].hash == face_tex[0].hash) atlas = g_orig[k].data;
+        plat_mutex_unlock(&orig_mu);
+        face_move(blocks, w, ft, src, atlas);
+        rt_log("prompts: remapped buttons: A, B, X, Y show the icons of %c, %c, %c, %c (%ux%u)", "ABXY"[src[0]],
+               "ABXY"[src[1]], "ABXY"[src[2]], "ABXY"[src[3]], w, h);
     }
     rt_log("prompts: a texture of the game's buttons (%ux%u) uploaded with the %s buttons", w, h,
            active >= 0 ? "new" : "game's own");
