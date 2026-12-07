@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.7
+
+### Fixed
+- **Wrong letters on the wheel held with R1, and on the HUD's A and B prompts, with remapped buttons**: they showed the
+  default layout while the rest of the game showed your own. They now follow your buttons like every other prompt.
+
 ## 0.5.6
 
 ### Added
