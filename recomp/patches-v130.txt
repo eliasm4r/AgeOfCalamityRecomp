@@ -547,6 +547,13 @@ site cursor main b54984 1e220862 @page:x9 bd400124 1e240863 1e220862   # fmul s2
 set  event ACR_PATCH_EVENT 1
 site event main 857d7c 1100054a @page:x12 b940058c 0b0c014a   # add w10,w10,#1 -> ldr w12,[page+4] ; add w10,w10,w12
 site event main 857da0 5100054a 4b0c014a                      # sub w10,w10,#1 -> sub w10,w10,w12
+# Updrafts (issue #25): at the top of a mission's updraft, f_70001538c0 launches the unit on an arc to its landing.
+# It solves the arc's gravity for N = T / step updates (T its length in vsyncs, the step [x20+0x2c]) with terms written
+# for 30 fps (2N for T, N squared): at 60 the arc fell short, above 60 the gravity came out negative and the unit rose
+# forever. N takes the 30 fps step, 2: the same arc at every rate, run on the real step.
+set  updraft ACR_PATCH_UPDRAFT 1
+site updraft main 155134 1e2c1842 1e201006 1e261842   # fdiv s2,s2,s12 -> fmov s6,#2 ; fdiv s2,s2,s6 (s6 set next)
+
 # Dynamic resolution (runtime/resolution.c, ACR_DYNAMIC_RES): each frame main+0x8c3600 picks the cap of the scene's
 # height in the game's 1440x810 units (810, or 720 / 540 by two mode bytes at main+0x277f77d / +0x277f77f) and stores
 # it at main+0x277cb78 (main+0x8c368c), which the scene is drawn at. In a battle (state 3) main+0x8c3684 branches past
