@@ -14,7 +14,8 @@
     "timeout": 14400
   },
   "start": {
-    "program": ["dist/AgeOfCalamityRecomp/AgeOfCalamityRecomp.exe", "dist/AgeOfCalamityRecomp-SteamDeck/AgeOfCalamityRecomp.sh"]
+    "program": ["python/pythonw.exe"],
+    "args": ["{install}/installer/setup.py", "--play"]
   },
   "requires": ["start", "files.folder"],
   "config": [

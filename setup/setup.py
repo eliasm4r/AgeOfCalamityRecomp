@@ -1140,9 +1140,37 @@ def prepare(args):
     return subprocess.call([python_exe(), "-u", str(ROOT / "tools" / "make_build.py"), *args], cwd=str(ROOT))
 
 
+def outdated():
+    """The version this package carries is not the one built: RecompLauncher's update replaces the package (its
+    sources.zip) but runs no prepare step, so the game folder still holds the old build."""
+    want = package_version()
+    if PACKAGED:
+        try:
+            with zipfile.ZipFile(SOURCES) as z:
+                want = z.read("VERSION").decode("utf-8-sig").strip()
+        except (OSError, KeyError, zipfile.BadZipFile):
+            pass
+    return want != built_version()
+
+
+def play_or_update():
+    """recomplauncher.json start ("--play"): the game, waited for so the launcher sees it run; after an update, the
+    setup's Update first (the --rebuild flow: builds this PC's version, then starts the game)."""
+    if outdated() or not game_ready():
+        return None
+    folder = game_dir()
+    cmd = [str(folder / "AgeOfCalamityRecomp.exe")] if WIN else ["sh", str(folder / "AgeOfCalamityRecomp.sh")]
+    return subprocess.call(cmd, cwd=str(folder))
+
+
 def main():
     if "--prepare" in sys.argv[1:]:
         return prepare(sys.argv[1:])
+    play = "--play" in sys.argv[1:]
+    if play:
+        code = play_or_update()
+        if code is not None:
+            return code
     if WIN:
         try:
             ctypes.windll.shcore.SetProcessDpiAwareness(1)
@@ -1150,7 +1178,7 @@ def main():
         except (AttributeError, OSError):
             pass
     try:
-        App(rebuild="--rebuild" in sys.argv[1:]).root.mainloop()
+        App(rebuild=play or "--rebuild" in sys.argv[1:]).root.mainloop()
     except Exception:
         import traceback
         report = traceback.format_exc()
