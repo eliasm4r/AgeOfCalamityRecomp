@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.8
+
+### Fixed
+- **Updrafts above 30 fps**: at 60 the wind did not carry you far enough (Impa fell short), above 60 it lifted you
+  forever. The arc from the top of an updraft is now the same at every frame rate.
+
 ## 0.5.7
 
 ### Fixed
