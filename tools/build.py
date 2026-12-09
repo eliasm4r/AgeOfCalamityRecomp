@@ -315,6 +315,11 @@ def runtime_rule(src: Path) -> str:
     return "cc_ffx" if src.is_relative_to(FFX / "sdk") else "cc_rt"
 
 
+def cpu_check_flags(src: Path) -> str:
+    """runtime/cpu_check.c runs on CPUs without AVX2 to say they lack it: plain x86-64 overrides RT_FLAGS' -march."""
+    return "\n  rtflags = $rtflags -march=x86-64" if src.name == "cpu_check.c" else ""
+
+
 def runtime_object(out: Path, src: Path) -> Path:
     """Object of a runtime source in <out>/obj; a .rc one gets .res.o (no clash with a .c of the same name)."""
     rel = src.relative_to(RUNTIME) if src.is_relative_to(RUNTIME) else Path(src.name)
@@ -426,7 +431,7 @@ def step_host(args, gen: Path, lib: Path) -> Path:
             lines.append(f"build {ninja_escape(o)}: rc {ninja_escape(src)} | {ninja_escape(RUNTIME / 'AgeOfCalamityRecomp.manifest')} "
                          f"{ninja_escape(ROOT / 'assets' / 'icon.ico')}")
         else:
-            lines.append(f"build {ninja_escape(o)}: {runtime_rule(src)} {ninja_escape(src)}")
+            lines.append(f"build {ninja_escape(o)}: {runtime_rule(src)} {ninja_escape(src)}" + cpu_check_flags(src))
         objs.append(o)
     exe = out / EXE
     lines.append(f"build {ninja_escape(exe)}: link " + " ".join(ninja_escape(o) for o in objs) + f" {ninja_escape(lib)}")
@@ -565,7 +570,7 @@ def step_dist(args, gen: Path, lib: Path) -> Path:
     objs = []
     for src in runtime_sources() + [host / "modules.c"]:
         o = runtime_object(out, src)
-        lines.append(f"build {ninja_escape(o)}: {runtime_rule(src)} {ninja_escape(src)}")
+        lines.append(f"build {ninja_escape(o)}: {runtime_rule(src)} {ninja_escape(src)}" + cpu_check_flags(src))
         objs.append(o)
     exe = out / "AgeOfCalamityRecomp"
     lines.append(f"build {ninja_escape(exe)}: link " + " ".join(ninja_escape(o) for o in objs) + f" {ninja_escape(lib)}")
