@@ -5,7 +5,8 @@
   "repo": "eliasm4r/AgeOfCalamityRecomp",
   "game": {
     "kind": "folder",
-    "label": "Your folder with the Switch base game NSP, the 1.3.0 update NSP, any DLC NSPs and your prod.keys."
+    "label": "Your folder with the Switch base game NSP, the 1.3.0 update NSP, any DLC NSPs and your prod.keys.",
+    "check": { "ids": ["01002B00111A2000"] }
   },
   "prepare": {
     "program": ["python/python.exe"],
