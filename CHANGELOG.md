@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.11
+
+### Fixed
+- **RecompLauncher**: since 0.5.9 the launcher could not use this project's file (Play named no program for Linux),
+  so Easy Setup was off. Play has a Linux entry again.
+
 ## 0.5.10
 
 ### Changed
