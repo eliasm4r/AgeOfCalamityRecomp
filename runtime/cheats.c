@@ -418,6 +418,13 @@ static void run(const Cheat *c, uint64_t keys) {
     }
 }
 
+// ---- the game's own cheats (issue #47): Atmosphere data cheats for 1.3.0, addresses found here, not copied.
+// Heap offsets are the save block (heap+0x4C16xxxx), which the game keeps at one place for the whole run.
+#define BUILTIN_BID "C3CF52BF2B05D731"
+static const char kBuiltin[] =
+    "[Infinite Rupees]\n"
+    "041F0000 4C1677C8 0098967F\n";
+
 // ---- the file
 
 static char *read_text(const char *path) {
@@ -612,6 +619,13 @@ void cheats_init(void) {
     // a code cheat's set took its switch from the settings at start (patches.c), its mod's state unknown there: off
     // until a loaded cheat of an enabled mod switches it on below
     rt_patch_off_prefix("cheat_");
+    if (!strcmp(bid, BUILTIN_BID)) {   // the game's own cheats (#47) come first, data only: tools/cheats.py never sees them
+        char *text = strdup(kBuiltin);
+        if (!text) rt_fatal("cheats: out of memory");
+        parse(text, "Built-in");
+        free(text);
+        g_files++;
+    }
     for (int k = 0; k < mods_count(); k++) {   // the Mods tab's order, top first
         const ModInfo *mod = mods_at(k);
         if (!mod->enabled || mod->problem != MOD_OK || !mod->cheats[0] || !find_file(mod->cheats, path, sizeof path))
