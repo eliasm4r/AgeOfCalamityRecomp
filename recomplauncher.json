@@ -15,7 +15,7 @@
     "timeout": 14400
   },
   "start": {
-    "program": ["python/pythonw.exe"],
+    "program": ["python/pythonw.exe", "setup.sh"],
     "args": ["{install}/installer/setup.py", "--play"]
   },
   "requires": ["start", "files.folder"],
