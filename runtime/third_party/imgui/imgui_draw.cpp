@@ -4007,6 +4007,22 @@ const char* ImFont::CalcWordWrapPositionA(float scale, const char* text, const c
 
             // Allow wrapping after punctuation.
             inside_word = (c != '.' && c != ',' && c != ';' && c != '!' && c != '?' && c != '\"');
+            // AgeOfCalamityRecomp: Chinese and Japanese have no spaces, so a line may also end after any of their
+            // characters, but not before a closing mark (，。、：；！？）」』】ー).
+            if ((c >= 0x2E80 && c < 0xA000) || (c >= 0xF900 && c < 0xFB00) || (c >= 0xFF00 && c < 0xFFF0))
+            {
+                unsigned int n = 0;
+                if (next_s < text_end)
+                    ImTextCharFromUtf8(&n, next_s, text_end);
+                const bool closing = n == 0x3001 || n == 0x3002 || n == 0x3009 || n == 0x300B || n == 0x300D ||
+                                     n == 0x300F || n == 0x3011 || n == 0x30FC || n == 0xFF01 || n == 0xFF09 ||
+                                     n == 0xFF0C || n == 0xFF0E || n == 0xFF1A || n == 0xFF1B || n == 0xFF1F;
+                if (!closing)
+                {
+                    word_end = next_s;   // the break goes after this character
+                    inside_word = false;
+                }
+            }
         }
 
         // We ignore blank width at the end of the line (they can be skipped)

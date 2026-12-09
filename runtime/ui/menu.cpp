@@ -207,6 +207,7 @@ static int g_failed_flag() { return g_failed.load(std::memory_order_relaxed); }
 static int g_vk_ok;               // back end initialised for g_vk_fmt
 static VkFormat g_vk_fmt;
 static float g_font_scale;        // the scale of the uploaded font atlas; 0 when none is uploaded
+static const char *g_font_lang;   // the menu language it was made for (menu_lang: a catalog row's own string)
 static float g_style_scale;       // the scale the style was last sized for
 static ImGuiStyle g_base_style;   // the menu's style at 1080 lines
 static uint64_t g_last_ns;
@@ -395,7 +396,16 @@ static int fonts_up(float scale) {
     uint8_t *data[N] = {};
     ImVector<ImWchar> ranges[N];
     int merged = 0;
-    for (int i = 0; i < N; i++) {
+    // The menu language's font first: a character two fonts hold is drawn by the first merged, so Chinese text took
+    // the Japanese font for the characters both languages use and looked mixed (sizes, weights, heights).
+    const char *lang = menu_lang();
+    int order[N], k = 0;
+    for (int i = 0; i < N; i++)
+        if (!strcmp(kCjk[i].lang, lang)) order[k++] = i;
+    for (int i = 0; i < N; i++)
+        if (strcmp(kCjk[i].lang, lang)) order[k++] = i;
+    for (int oi = 0; oi < N; oi++) {
+        int i = order[oi];
         char path[512];
         uint64_t size = 0;
         if (!plat_font_path(kCjk[i].lang, path, sizeof path) || !(data[i] = plat_file_read(path, &size))) continue;
@@ -410,6 +420,9 @@ static int fonts_up(float scale) {
         ImFontGlyphRangesBuilder b;
         b.AddText(ui_text_in("en", kCjk[i].name));
         ui_text_visit(kCjk[i].lang, add_row_glyphs, &b);
+        // the players' own names (mod folders, cheats): in every font, the first that has a character draws it
+        for (int m = 0; m < mods_count(); m++) b.AddText(mods_at(m)->name), b.AddText(mods_at(m)->overridden_by);
+        for (int c = 0; c < cheats_count(); c++) b.AddText(cheats_info(c)->name);
         b.BuildRanges(&ranges[i]);
         ImFontConfig mc;
         mc.MergeMode = true;
@@ -424,6 +437,7 @@ static int fonts_up(float scale) {
     for (uint8_t *d : data) free(d);
     rt_log("menu: font atlas at %.1f px, language names from %d of %d system fonts", 26.0f * scale, merged, (int)N);
     g_font_scale = ok ? scale : 0;
+    g_font_lang = lang;
     return ok;
 }
 
@@ -1656,7 +1670,7 @@ extern "C" int menu_overlay_frame(uint64_t frame, const MenuTarget *t, const cha
     uint64_t t0 = plat_now_ns();
     if (!g_ctx_ok) make_context();
     float scale = menu_scale(t->height);
-    if (!vk_up(t) || (g_font_scale != scale && !fonts_up(scale))) {
+    if (!vk_up(t) || ((g_font_scale != scale || g_font_lang != menu_lang()) && !fonts_up(scale))) {
         rt_log("menu: Dear ImGui Vulkan back end set-up failed; the menu stays closed");
         g_failed.store(1);
         set_open(0);
