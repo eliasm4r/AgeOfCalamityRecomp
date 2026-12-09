@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.10
+
+### Changed
+- **RecompLauncher**: the launcher now checks that the folder you pick holds Age of Calamity (by its title ID), so
+  the game page shows Verified Copies.
+
 ## 0.5.9
 
 ### Fixed
