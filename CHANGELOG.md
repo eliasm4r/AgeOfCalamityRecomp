@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.12
+
+### Added
+- **Built-in cheats** (#47): F1 > Mods has a "Built-in" group with the game's own cheats: Infinite Rupees,
+  Infinite Health, Full Special Gauge and Instant Sheikah Runes. No cheat file needed.
+
+### Fixed
+- **F1 menu in Chinese** (#46): the menu now draws with the Chinese font first (no more mixed Japanese glyphs or
+  "??"), and lines break properly between Chinese characters.
+- **Setup stuck at step 3** on a PC without MSYS2: it waited forever after "MSYS2 is now ready to use".
+- **CPUs without AVX2** (Intel before Haswell, AMD FX): the game closed at once with no message. It now says that
+  the CPU is not supported.
+
 ## 0.5.11
 
 ### Fixed
