@@ -348,14 +348,21 @@ def run(cmd, cwd=None, env=None, problems=None) -> None:
     env = dict(env or os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", WSL_UTF8="1")
     p = subprocess.Popen([str(c) for c in box_wrap(cmd)], cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                          stdin=subprocess.DEVNULL)
-    for raw in iter(p.stdout.readline, b""):
-        line = raw.decode("utf-8", "replace").rstrip("\r\n").replace("\x00", "")
-        if line.startswith("@@PROBLEM ") and problems is not None:
-            problems.append(tuple((line.split(" ", 2) + [""])[1:3]))
-        elif line.strip():
-            out(line)
-            PROGRESS.line(line)
-    if p.wait():
+    def read():
+        for raw in iter(p.stdout.readline, b""):
+            line = raw.decode("utf-8", "replace").rstrip("\r\n").replace("\x00", "")
+            if line.startswith("@@PROBLEM ") and problems is not None:
+                problems.append(tuple((line.split(" ", 2) + [""])[1:3]))
+            elif line.strip():
+                out(line)
+                PROGRESS.line(line)
+    # The end of the command, not of its output: MSYS2's first start leaves gpg-agent and dirmngr running with the
+    # pipe inherited, so it never reaches EOF.
+    reader = threading.Thread(target=read, daemon=True)
+    reader.start()
+    p.wait()
+    reader.join(5)
+    if p.returncode:
         raise StepFailed(tr("exit", p.returncode))
 
 
@@ -723,7 +730,8 @@ def tools_msys2(args) -> None:
             shutil.rmtree(root, ignore_errors=True)   # the part an interrupted install left
             (root.parent / "msys64").rename(root)
         sfx.unlink(missing_ok=True)
-        msys(args, "true")   # first start: makes the home folder and the pacman keyring
+        # first start: makes the home folder and the pacman keyring; its gpg agents would keep running
+        msys(args, "gpgconf --homedir /etc/pacman.d/gnupg --kill all || true")
         # A fresh base updates its core first and MSYS2 closes every one of its processes, this shell included (exit
         # code 1): that first round may "fail"; the second updates the rest and must succeed.
         try:
