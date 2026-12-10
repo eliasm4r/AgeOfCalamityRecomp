@@ -419,7 +419,8 @@ static void run(const Cheat *c, uint64_t keys) {
 }
 
 // ---- the game's own cheats (issue #47): Atmosphere data cheats for 1.3.0, addresses found here, not copied.
-// Heap offsets are the save block (heap+0x4C16xxxx), which the game keeps at one place for the whole run. Battle values
+// The rupees (u32) are at +0x1e8 of the record [[main+0x277ca50]+0x1c8], found by the count the Materials menu shows: a
+// fixed heap address differs between machines (on a player's machine heap+0x4C1677C8 held a pointer). Battle values
 // go through the battle object [[main+0x277ca80]+0x10]: the heroes' records from +0x784, 0x6d0 bytes each, 5 of
 // them; a record holds the health (float) at +0x24 and its maximum at +0x28, the special gauge at +0x48 and its
 // maximum at +0x4c. COPY(cur): R1 = the maximum (cur + 4), stored at cur.
@@ -428,7 +429,7 @@ static void run(const Cheat *c, uint64_t keys) {
 #define COPY(cur, max) CHAIN(1) "54011000 " max "\n" CHAIN(0) "A4100200 " cur "\n"
 static const char kBuiltin[] =
     "[Infinite Rupees]\n"
-    "041F0000 4C1677C8 0098967F\n"
+    "58000000 0277CA50\n" "58001000 000001C8\n" "78000000 000001E8\n" "64000000 00000000 0098967F\n"
     "[Infinite Health]\n"
     COPY("000007A8", "000007AC") COPY("00000E78", "00000E7C") COPY("00001548", "0000154C")
     COPY("00001C18", "00001C1C") COPY("000022E8", "000022EC")
