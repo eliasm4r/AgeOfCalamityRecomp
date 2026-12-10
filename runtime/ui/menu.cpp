@@ -888,6 +888,7 @@ static void row_walk_key(void) {
 static const char *prompts_note(bool *restart) {
     *restart = false;
     romfs_prompts_tick();   // a change just made applies now (the game's button textures upload again)
+    if (romfs_prompts_keyboard()) return nullptr;   // the keyboard's keycaps, for now: the setting applies with the gamepad
     const char *layout = cfg_value("ACR_PAD_LAYOUT"), *used = romfs_prompts();
     const char *want = input_prompts_folder(input_prompts_pick(cfg_get("ACR_PROMPTS"), layout), layout);
     if (want == used || (want && used && !strcmp(want, used))) return nullptr;
@@ -952,6 +953,8 @@ static void tab_controls(float scale) {
         opt_choice("ACR_PROMPTS", UI_MENU_PROMPTS, prompts, 3, UI_MENU_PROMPTS_DESC, note);
         ask = restart && opt_button("##restart", UI_MENU_RESTART, UI_MENU_RESTART_DESC);
     }
+    if (romfs_prompts_ready("prompts-keyboard.bin"))
+        opt_toggle("ACR_KEYBOARD_PROMPTS", UI_MENU_KEYBOARD_PROMPTS, UI_MENU_KEYBOARD_PROMPTS_DESC);
     opt_toggle("ACR_AIM_LEFT_STICK", UI_MENU_AIM_LEFT_STICK, UI_MENU_AIM_LEFT_STICK_DESC);
     opt_toggle("ACR_MOTION", UI_MENU_MOTION, UI_MENU_MOTION_DESC);
     opt_toggle("ACR_GYRO_CALIBRATION", UI_MENU_GYRO_CALIBRATION, UI_MENU_GYRO_CALIBRATION_DESC);

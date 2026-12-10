@@ -5,7 +5,7 @@
 
 // FNV-1a 64 of n bytes (a texture's fingerprint; tools/make_prompts.py computes the same).
 uint64_t prompts_hash(const uint8_t *p, size_t n);
-enum { PROMPTS_FILES = 4 };   // romfs.c prompts_files: Xbox and PlayStation, each by position and by label
+enum { PROMPTS_FILES = 5 };   // romfs.c prompts_files: Xbox and PlayStation, each by position and by label; keyboard
 // Loads a file of tools/make_prompts.py into slot 0..PROMPTS_FILES-1: 1 when it is whole and well formed, 0 otherwise
 // (the slot stays empty then).
 int prompts_load(int slot, const char *path);

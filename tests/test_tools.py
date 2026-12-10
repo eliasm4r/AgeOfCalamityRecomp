@@ -766,10 +766,24 @@ class MakePromptsTest(unittest.TestCase):
         self.assertEqual(self.m.PS_POSITION["A"], "circle")
         self.assertEqual(set(self.m.PS_LABEL.values()), set(self.m.PS_POSITION.values()))
 
+    def test_keyboard_keys_are_the_default_bindings(self):
+        # prompts-keyboard.bin draws the first key runtime/input_map.c binds to each button by default
+        import re
+        self.assertEqual(self.m.OUTPUTS["prompts-keyboard.bin"], ("keyboard", False))
+        src = (Path(__file__).resolve().parents[1] / "runtime" / "input_map.c").read_text(encoding="utf-8")
+        first = {}
+        for key, action in re.findall(r"\{KEY_(\w+), B_(\w+)\}", src):
+            first.setdefault(action, key)
+        names = {"shift": "LSHIFT", "space": "SPACE", "mouse_l": "MOUSE_L", "mouse_r": "MOUSE_R"}
+        actions = {"A": "A", "B": "B", "X": "X", "Y": "Y", "LB": "L", "RB": "R", "LT": "ZL", "RT": "ZR",
+                   "menu": "PLUS", "view": "MINUS"}
+        for button, label in self.m.KEYS.items():
+            self.assertEqual(first[actions[button]], names.get(label, label), button)
+
     def test_letters_stay_in_their_box(self):
         import numpy as np
         y, x = self.m.grid(40, 60)
-        for word in ("A", "B", "X", "Y", "LB", "RT", "L1", "R2"):
+        for word in ("A", "B", "X", "Y", "LB", "RT", "L1", "R2", "E", "F", "M", "Q", "TAB"):
             cov = self.m.coverage(self.m.sd_text(y, x, word, 20, 30, 20), 40, 60)
             ys, xs = np.nonzero(cov > 0)
             self.assertTrue(len(ys), word)

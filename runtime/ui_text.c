@@ -213,6 +213,8 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_MENU_INVERT_RX] = "Invert right stick X (camera)", [UI_MENU_INVERT_RY] = "Invert right stick Y (camera)",
     [UI_MENU_INVERT_DESC] = "Reverses this stick direction.",
 
+    [UI_MENU_KEYBOARD_PROMPTS] = "Keyboard icons",
+    [UI_MENU_KEYBOARD_PROMPTS_DESC] = "On: while you play with the keyboard and mouse, the button icons show the keys (the default ones). Using the gamepad brings its icons back.",
     [UI_MENU_AIM_LEFT_STICK] = "Aim with the left stick",
     [UI_MENU_AIM_LEFT_STICK_DESC] = "On: the left stick also aims the bow, as in the original game. Off: only the right"
                                     " stick aims.",
@@ -985,6 +987,8 @@ static const char *const text_fr[UI_TEXT_COUNT] = {
     [UI_MENU_DLAA_ENGINE_FSR3] = "AMD FSR 3.1",
     [UI_MENU_FSR3_SHARPNESS] = "Netteté FSR 3.1",
     [UI_MENU_FSR3_SHARPNESS_DESC] = "Accentue la netteté de l'image 3D, avec FSR 3.1 uniquement. 0 désactive.",
+    [UI_MENU_KEYBOARD_PROMPTS] = "Icônes clavier",
+    [UI_MENU_KEYBOARD_PROMPTS_DESC] = "Activé : quand vous jouez au clavier et à la souris, les icônes montrent les touches (celles par défaut). Utiliser la manette remet ses icônes.",
     [UI_MENU_AIM_LEFT_STICK] = "Viser avec le stick gauche",
     [UI_MENU_AIM_LEFT_STICK_DESC] = "Activé : le stick gauche vise aussi à l'arc, comme dans le jeu d'origine. "
                                     "Désactivé : seul le stick droit vise.",
@@ -1165,6 +1169,8 @@ static const char *const text_zh_hans[UI_TEXT_COUNT] = {
     [UI_MENU_INVERT_RX] = "反转右摇杆 X 轴（镜头）", [UI_MENU_INVERT_RY] = "反转右摇杆 Y 轴（镜头）",
     [UI_MENU_INVERT_DESC] = "反转此摇杆方向。",
 
+    [UI_MENU_KEYBOARD_PROMPTS] = "键盘图标",
+    [UI_MENU_KEYBOARD_PROMPTS_DESC] = "开：使用键盘和鼠标游玩时，按键图标显示键盘按键（默认按键）。使用手柄时恢复手柄图标。",
     [UI_MENU_AIM_LEFT_STICK] = "用左摇杆瞄准",
     [UI_MENU_AIM_LEFT_STICK_DESC] = "开：左摇杆也可以瞄准弓箭，与原版游戏相同。关：只用右摇杆瞄准。",
     [UI_MENU_MOTION] = "体感操作", [UI_MENU_MOTION_DESC] = "通过倾斜手柄瞄准（陀螺仪）。",
@@ -1605,6 +1611,8 @@ static const char *const text_zh_hant[UI_TEXT_COUNT] = {
     [UI_MENU_INVERT_RX] = "反轉右搖桿 X 軸（鏡頭）",
     [UI_MENU_INVERT_RY] = "反轉右搖桿 Y 軸（鏡頭）",
     [UI_MENU_INVERT_DESC] = "反轉此搖桿方向。",
+    [UI_MENU_KEYBOARD_PROMPTS] = "鍵盤圖示",
+    [UI_MENU_KEYBOARD_PROMPTS_DESC] = "開：使用鍵盤和滑鼠遊玩時，按鍵圖示顯示鍵盤按鍵（預設按鍵）。使用手把時恢復手把圖示。",
     [UI_MENU_AIM_LEFT_STICK] = "用左搖桿瞄準",
     [UI_MENU_AIM_LEFT_STICK_DESC] = "開：左搖桿也可以瞄準弓箭，與原版遊戲相同。關：只用右搖桿瞄準。",
     [UI_MENU_MOTION] = "體感操作",
@@ -2167,6 +2175,8 @@ static const char *const text_es[UI_TEXT_COUNT] = {
     [UI_MENU_INVERT_RX] = "Invertir eje X del stick derecho (cámara)",
     [UI_MENU_INVERT_RY] = "Invertir eje Y del stick derecho (cámara)",
     [UI_MENU_INVERT_DESC] = "Invierte esta dirección del stick.",
+    [UI_MENU_KEYBOARD_PROMPTS] = "Iconos de teclado",
+    [UI_MENU_KEYBOARD_PROMPTS_DESC] = "Sí: al jugar con teclado y ratón, los iconos muestran las teclas (las predeterminadas). Al usar el mando vuelven sus iconos.",
     [UI_MENU_AIM_LEFT_STICK] = "Apuntar con el stick izquierdo",
     [UI_MENU_AIM_LEFT_STICK_DESC] = "Sí: el stick izquierdo también apunta el arco, como en el juego original. No: sol"
                                     "o apunta el stick derecho.",
@@ -2728,6 +2738,8 @@ static const char *const text_pt_br[UI_TEXT_COUNT] = {
     [UI_MENU_INVERT_RX] = "Inverter eixo X do analógico direito (câmera)",
     [UI_MENU_INVERT_RY] = "Inverter eixo Y do analógico direito (câmera)",
     [UI_MENU_INVERT_DESC] = "Inverte esta direção do analógico.",
+    [UI_MENU_KEYBOARD_PROMPTS] = "Ícones de teclado",
+    [UI_MENU_KEYBOARD_PROMPTS_DESC] = "Ligado: ao jogar com teclado e mouse, os ícones mostram as teclas (as padrão). Usar o controle traz os ícones dele de volta.",
     [UI_MENU_AIM_LEFT_STICK] = "Mirar com o analógico esquerdo",
     [UI_MENU_AIM_LEFT_STICK_DESC] = "Ligado: o analógico esquerdo também mira o arco, como no jogo original. Desligado"
                                     ": só o analógico direito mira.",
@@ -3281,6 +3293,8 @@ static const char *const text_de[UI_TEXT_COUNT] = {
     [UI_MENU_INVERT_RX] = "Rechter Stick X umkehren (Kamera)",
     [UI_MENU_INVERT_RY] = "Rechter Stick Y umkehren (Kamera)",
     [UI_MENU_INVERT_DESC] = "Kehrt diese Stickrichtung um.",
+    [UI_MENU_KEYBOARD_PROMPTS] = "Tastatursymbole",
+    [UI_MENU_KEYBOARD_PROMPTS_DESC] = "An: Beim Spielen mit Tastatur und Maus zeigen die Symbole die Tasten (die Standardtasten). Mit dem Controller kehren seine Symbole zurück.",
     [UI_MENU_AIM_LEFT_STICK] = "Mit dem linken Stick zielen",
     [UI_MENU_AIM_LEFT_STICK_DESC] = "An: Der linke Stick zielt auch mit dem Bogen, wie im Originalspiel. Aus: Nur der "
                                     "rechte Stick zielt.",
@@ -3842,6 +3856,8 @@ static const char *const text_it[UI_TEXT_COUNT] = {
     [UI_MENU_INVERT_RX] = "Inverti asse X stick destro (telecamera)",
     [UI_MENU_INVERT_RY] = "Inverti asse Y stick destro (telecamera)",
     [UI_MENU_INVERT_DESC] = "Inverte questa direzione dello stick.",
+    [UI_MENU_KEYBOARD_PROMPTS] = "Icone tastiera",
+    [UI_MENU_KEYBOARD_PROMPTS_DESC] = "Sì: giocando con tastiera e mouse, le icone mostrano i tasti (quelli predefiniti). Usando il controller tornano le sue icone.",
     [UI_MENU_AIM_LEFT_STICK] = "Mira con lo stick sinistro",
     [UI_MENU_AIM_LEFT_STICK_DESC] = "Sì: anche lo stick sinistro mira con l'arco, come nel gioco originale. No: mira s"
                                     "olo lo stick destro.",
@@ -4397,6 +4413,8 @@ static const char *const text_nl[UI_TEXT_COUNT] = {
     [UI_MENU_INVERT_RX] = "Rechterstick X omkeren (camera)",
     [UI_MENU_INVERT_RY] = "Rechterstick Y omkeren (camera)",
     [UI_MENU_INVERT_DESC] = "Keert deze stickrichting om.",
+    [UI_MENU_KEYBOARD_PROMPTS] = "Toetsenbordpictogrammen",
+    [UI_MENU_KEYBOARD_PROMPTS_DESC] = "Aan: als je met toetsenbord en muis speelt, tonen de pictogrammen de toetsen (de standaardtoetsen). Met de controller komen zijn pictogrammen terug.",
     [UI_MENU_AIM_LEFT_STICK] = "Richten met de linkerstick",
     [UI_MENU_AIM_LEFT_STICK_DESC] = "Aan: de linkerstick richt ook de boog, zoals in het originele spel. Uit: alleen d"
                                     "e rechterstick richt.",
@@ -4937,6 +4955,8 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
     [UI_MENU_INVERT_RX] = "Инвертировать X правого стика (камера)",
     [UI_MENU_INVERT_RY] = "Инвертировать Y правого стика (камера)",
     [UI_MENU_INVERT_DESC] = "Меняет направление этого стика на обратное.",
+    [UI_MENU_KEYBOARD_PROMPTS] = "Значки клавиатуры",
+    [UI_MENU_KEYBOARD_PROMPTS_DESC] = "Вкл.: при игре на клавиатуре и мыши значки показывают клавиши (по умолчанию). С геймпадом возвращаются его значки.",
     [UI_MENU_AIM_LEFT_STICK] = "Прицеливание левым стиком",
     [UI_MENU_AIM_LEFT_STICK_DESC] = "Вкл.: левый стик тоже целится луком, как в оригинальной игре. Выкл.: целится толь"
                                     "ко правый стик.",
@@ -5489,6 +5509,8 @@ static const char *const text_pl[UI_TEXT_COUNT] = {
     [UI_MENU_INVERT_RX] = "Odwróć oś X prawej gałki (kamera)",
     [UI_MENU_INVERT_RY] = "Odwróć oś Y prawej gałki (kamera)",
     [UI_MENU_INVERT_DESC] = "Odwraca ten kierunek gałki.",
+    [UI_MENU_KEYBOARD_PROMPTS] = "Ikony klawiatury",
+    [UI_MENU_KEYBOARD_PROMPTS_DESC] = "Wł.: podczas gry na klawiaturze i myszy ikony pokazują klawisze (domyślne). Użycie pada przywraca jego ikony.",
     [UI_MENU_AIM_LEFT_STICK] = "Celowanie lewą gałką",
     [UI_MENU_AIM_LEFT_STICK_DESC] = "Wł.: lewa gałka też celuje łukiem, jak w oryginalnej grze. Wył.: celuje tylko pra"
                                     "wa gałka.",
@@ -6029,6 +6051,8 @@ static const char *const text_tr[UI_TEXT_COUNT] = {
     [UI_MENU_INVERT_RX] = "Sağ çubuk X eksenini ters çevir (kamera)",
     [UI_MENU_INVERT_RY] = "Sağ çubuk Y eksenini ters çevir (kamera)",
     [UI_MENU_INVERT_DESC] = "Bu çubuk yönünü ters çevirir.",
+    [UI_MENU_KEYBOARD_PROMPTS] = "Klavye simgeleri",
+    [UI_MENU_KEYBOARD_PROMPTS_DESC] = "Açık: klavye ve fareyle oynarken simgeler tuşları gösterir (varsayılan tuşlar). Oyun kumandası kullanılınca onun simgeleri geri gelir.",
     [UI_MENU_AIM_LEFT_STICK] = "Sol çubukla nişan alma",
     [UI_MENU_AIM_LEFT_STICK_DESC] = "Açık: sol çubuk da yayla nişan alır, orijinal oyundaki gibi. Kapalı: yalnızca sağ"
                                     " çubuk nişan alır.",
@@ -6573,6 +6597,8 @@ static const char *const text_id[UI_TEXT_COUNT] = {
     [UI_MENU_INVERT_RX] = "Balik sumbu X stik kanan (kamera)",
     [UI_MENU_INVERT_RY] = "Balik sumbu Y stik kanan (kamera)",
     [UI_MENU_INVERT_DESC] = "Membalik arah stik ini.",
+    [UI_MENU_KEYBOARD_PROMPTS] = "Ikon keyboard",
+    [UI_MENU_KEYBOARD_PROMPTS_DESC] = "Aktif: saat bermain dengan keyboard dan mouse, ikon menampilkan tombolnya (tombol bawaan). Memakai gamepad mengembalikan ikonnya.",
     [UI_MENU_AIM_LEFT_STICK] = "Membidik dengan stik kiri",
     [UI_MENU_AIM_LEFT_STICK_DESC] = "Aktif: stik kiri juga membidik busur, seperti di game asli. Nonaktif: hanya stik "
                                     "kanan yang membidik.",
@@ -7103,6 +7129,8 @@ static const char *const text_vi[UI_TEXT_COUNT] = {
     [UI_MENU_INVERT_RX] = "Đảo trục X cần phải (camera)",
     [UI_MENU_INVERT_RY] = "Đảo trục Y cần phải (camera)",
     [UI_MENU_INVERT_DESC] = "Đảo hướng cần này.",
+    [UI_MENU_KEYBOARD_PROMPTS] = "Biểu tượng bàn phím",
+    [UI_MENU_KEYBOARD_PROMPTS_DESC] = "Bật: khi chơi bằng bàn phím và chuột, biểu tượng hiện các phím (phím mặc định). Dùng tay cầm sẽ trả lại biểu tượng của nó.",
     [UI_MENU_AIM_LEFT_STICK] = "Ngắm bằng cần trái",
     [UI_MENU_AIM_LEFT_STICK_DESC] = "Bật: cần trái cũng ngắm cung, như game gốc. Tắt: chỉ cần phải ngắm.",
     [UI_MENU_MOTION] = "Điều khiển chuyển động",
@@ -7604,6 +7632,8 @@ static const char *const text_ja[UI_TEXT_COUNT] = {
     [UI_MENU_INVERT_RX] = "右スティック X 反転（カメラ）",
     [UI_MENU_INVERT_RY] = "右スティック Y 反転（カメラ）",
     [UI_MENU_INVERT_DESC] = "このスティックの方向を反転します。",
+    [UI_MENU_KEYBOARD_PROMPTS] = "キーボードのアイコン",
+    [UI_MENU_KEYBOARD_PROMPTS_DESC] = "オン：キーボードとマウスで遊ぶ間、ボタンのアイコンがキーを表示します（初期設定のキー）。コントローラーを使うと元に戻ります。",
     [UI_MENU_AIM_LEFT_STICK] = "左スティックで照準",
     [UI_MENU_AIM_LEFT_STICK_DESC] = "オン：元のゲームと同じく左スティックでも弓の照準を動かせます。オフ：右スティックのみで照準。",
     [UI_MENU_MOTION] = "モーション操作",
@@ -8098,6 +8128,8 @@ static const char *const text_ko[UI_TEXT_COUNT] = {
     [UI_MENU_INVERT_RX] = "오른쪽 스틱 X 반전(카메라)",
     [UI_MENU_INVERT_RY] = "오른쪽 스틱 Y 반전(카메라)",
     [UI_MENU_INVERT_DESC] = "이 스틱 방향을 반전합니다.",
+    [UI_MENU_KEYBOARD_PROMPTS] = "키보드 아이콘",
+    [UI_MENU_KEYBOARD_PROMPTS_DESC] = "켜기: 키보드와 마우스로 플레이하는 동안 버튼 아이콘이 키를 표시합니다(기본 키). 게임패드를 사용하면 패드 아이콘으로 돌아갑니다.",
     [UI_MENU_AIM_LEFT_STICK] = "왼쪽 스틱으로 조준",
     [UI_MENU_AIM_LEFT_STICK_DESC] = "켜기: 원래 게임처럼 왼쪽 스틱으로도 활을 조준합니다. 끄기: 오른쪽 스틱으로만 조준합니다.",
     [UI_MENU_MOTION] = "모션 조작",

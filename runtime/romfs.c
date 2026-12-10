@@ -30,6 +30,7 @@
 #include "cfg.h"
 #include "fs.h"
 #include "host.h"
+#include "input.h"
 #include "input_map.h"
 #include "layout.h"
 #include "mods.h"
@@ -489,14 +490,15 @@ static void added_init(void) {
 // The Xbox prompts' files (input_prompts_folder) and whether each was next to romfs-index.bin at start; the one the
 // settings asked for at start, the one overlay_init loaded (NULL: the game's own prompts) and why the first did not
 // load (ROMFS_PROMPTS_*). The menu compares them with the settings in effect (ui/menu.cpp prompts_note).
-static struct { const char *name; int ready; } prompts_files[4];
+static struct { const char *name; int ready; } prompts_files[PROMPTS_FILES];   // the last: the keyboard's
+#define KEYBOARD_PROMPTS "prompts-keyboard.bin"
 static const char *prompts_wanted, *prompts_loaded;
 static int prompts_off;
 
 const char *romfs_prompts(void) { return prompts_loaded; }
 
 int romfs_prompts_ready(const char *folder) {
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < PROMPTS_FILES; i++)
         if (folder && prompts_files[i].name && !strcmp(prompts_files[i].name, folder)) return prompts_files[i].ready != 0;
     return 0;
 }
@@ -505,25 +507,36 @@ int romfs_prompts_off(const char *folder) {
     return folder && prompts_wanted && !strcmp(folder, prompts_wanted) ? prompts_off : ROMFS_PROMPTS_OK;
 }
 
+int romfs_prompts_keyboard(void) {
+    const char *used = romfs_prompts();
+    return used && !strcmp(used, KEYBOARD_PROMPTS);
+}
+
 // The prompts' file the settings ask for now; selects it in prompts.c (live: the game's button textures upload again,
-// vk_texture.c). Called at start and at every present; it only looks again when a setting changed.
+// vk_texture.c). Called at start and at every present; it only looks again when a setting changed or the keyboard and
+// mouse took over from the gamepad or the other way round: while they play (input_keyboard_last) and
+// ACR_KEYBOARD_PROMPTS is on, the keycaps of prompts-keyboard.bin stand in for the file the settings name.
 void romfs_prompts_tick(void) {
     static unsigned seen = ~0u;
+    static int kb_seen = -1;
     static PlatMutex mu = PLAT_MUTEX_INIT;   // the menu thread and the present
     unsigned v = cfg_version();
-    if (__atomic_load_n(&seen, __ATOMIC_ACQUIRE) == v) return;
+    int kb = input_keyboard_last();
+    if (__atomic_load_n(&seen, __ATOMIC_ACQUIRE) == v && __atomic_load_n(&kb_seen, __ATOMIC_RELAXED) == kb) return;
     plat_mutex_lock(&mu);
-    if (seen != v) {
+    if (seen != v || kb_seen != kb) {
         const char *layout = cfg_value("ACR_PAD_LAYOUT");
         const char *want = input_prompts_folder(input_prompts_pick(cfg_value("ACR_PROMPTS"), layout), layout);
         int slot = -1;
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < PROMPTS_FILES - 1; i++)
             if (want && prompts_files[i].name && !strcmp(want, prompts_files[i].name)) slot = i;
         prompts_wanted = want;
         prompts_off = !want ? ROMFS_PROMPTS_OK
                       : slot < 0 || !prompts_files[slot].ready ? ROMFS_PROMPTS_MISSING
                       : prompts_files[slot].ready < 0 ? ROMFS_PROMPTS_FAILED : ROMFS_PROMPTS_OK;
         const char *now = want && prompts_off == ROMFS_PROMPTS_OK ? want : NULL;
+        if (kb && cfg_bool("ACR_KEYBOARD_PROMPTS") && prompts_files[PROMPTS_FILES - 1].ready > 0)
+            now = KEYBOARD_PROMPTS, slot = PROMPTS_FILES - 1;
         if (now != prompts_loaded) {
             rt_log("prompts: %s", now ? now : "the game's own buttons");
             if (want && !now)
@@ -532,6 +545,7 @@ void romfs_prompts_tick(void) {
         }
         prompts_loaded = now;
         prompts_select(now ? slot : -1);
+        __atomic_store_n(&kb_seen, kb, __ATOMIC_RELAXED);
         __atomic_store_n(&seen, v, __ATOMIC_RELEASE);
     }
     plat_mutex_unlock(&mu);
@@ -543,8 +557,9 @@ static void overlay_init(void) {
     // setting uploads the atlas again (romfs_prompts_tick). ready: 1 loaded, -1 damaged, 0 missing.
     char path[2100];
     static const char *const layouts[2] = {"nintendo", "xbox"};   // one of each file
-    for (int i = 0; i < 4; i++) {
-        prompts_files[i].name = input_prompts_folder(i < 2 ? PROMPTS_XBOX : PROMPTS_PLAYSTATION, layouts[i & 1]);
+    for (int i = 0; i < PROMPTS_FILES; i++) {
+        prompts_files[i].name = i == PROMPTS_FILES - 1 ? KEYBOARD_PROMPTS
+                                : input_prompts_folder(i < 2 ? PROMPTS_XBOX : PROMPTS_PLAYSTATION, layouts[i & 1]);
         int there = snprintf(path, sizeof path, "%s/%s", index_dir, prompts_files[i].name) < (int)sizeof path &&
                     plat_file_exists(path);
         prompts_files[i].ready = !there ? 0 : prompts_load(i, path) ? 1 : -1;

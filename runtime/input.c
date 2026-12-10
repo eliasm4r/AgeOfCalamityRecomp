@@ -327,7 +327,14 @@ static void mouse_camera(int32_t out[2]) {
         }
     }
     double x = held[0], y = held[1], len = sqrt(x * x + y * y);
-    if (len > STICK_MAX) x *= STICK_MAX / len, y *= STICK_MAX / len;
+    if (len > STICK_MAX) x *= STICK_MAX / len, y *= STICK_MAX / len, len = STICK_MAX;
+    // Over the game's own dead zone (input_map.h): it reads a stick under half its travel as at rest, so a slow mouse
+    // did not turn the camera at all and a fast one jumped to half speed at once. Any motion now starts at its edge
+    // and the turn speed follows the mouse's speed over the rest of the travel, whatever ACR_GAME_DEADZONE says.
+    if (len > 0) {
+        double k = (INPUT_GAME_DEAD_EDGE * STICK_MAX + len * (1 - INPUT_GAME_DEAD_EDGE)) / len;
+        x *= k, y *= k;
+    }
     out[0] = (int32_t)lround(x);
     out[1] = (int32_t)lround(y);
 }
@@ -797,6 +804,13 @@ int input_pad_stick_percent(double pct[2]) {
     return ok;
 }
 
+static int kb_last;   // input_keyboard_last
+
+int input_keyboard_last(void) { return __atomic_load_n(&kb_last, __ATOMIC_RELAXED); }
+
+// Whether a stick sample is tilted enough to count as the gamepad being used (a third of the travel).
+static int tilted(const int32_t s[2]) { return (double)s[0] * s[0] + (double)s[1] * s[1] > (STICK_MAX / 3.0) * (STICK_MAX / 3.0); }
+
 static void poll_merged(uint64_t *buttons, int32_t *lx, int32_t *ly, int32_t *rx, int32_t *ry) {
     uint64_t b = 0;
     int32_t sl[2] = {0, 0}, sr[2] = {0, 0};
@@ -822,6 +836,7 @@ static void poll_merged(uint64_t *buttons, int32_t *lx, int32_t *ly, int32_t *rx
             if (inv[1]) sl[1] = -sl[1];
             if (inv[2]) sr[0] = -sr[0];
             if (inv[3]) sr[1] = -sr[1];
+            if (b || tilted(sl) || tilted(sr)) __atomic_store_n(&kb_last, 0, __ATOMIC_RELAXED);
         }
         if (ikb_foreground()) {
             uint8_t down[KEY_COUNT] = {0};
@@ -853,6 +868,9 @@ static void poll_merged(uint64_t *buttons, int32_t *lx, int32_t *ly, int32_t *rx
             pick(&sr[0], &sr[1], k[0], k[1]);
             mouse_camera(k);
             pick(&sr[0], &sr[1], k[0], k[1]);
+            int any = k[0] || k[1];
+            for (int i = 1; i < KEY_COUNT && !any; i++) any = down[i];
+            if (any) __atomic_store_n(&kb_last, 1, __ATOMIC_RELAXED);
         }
     }
     script_apply(&b, sl, sr);

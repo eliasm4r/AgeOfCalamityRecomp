@@ -41,7 +41,7 @@ static const char *const known[] = {
     "DUMP_LOG", "DUMP_LOG_VKFMT", "DUMP_MAX", "PERF_LOG", "ATTACK_SHOTS", "ATTACK_DUMP", "HIT_SHOTS", "HIT_DUMP", "MARK_DUMP", "DARK_SECS", "DUMP_RAW", "DUMP_VBIN", "EXEFS", "FEEDBACK", "FIX_C0", "FIX_ZERO", "FLIGHT", "FLIGHT_AT", "FLIGHT_DIR", "FLIGHT_FRAMES",
     "FLIGHT_SPIKE_MS", "FLIGHT_THUMBS", "FOV", "FPS60", "FPS_LIMIT", "FRAME_QUEUE", "FREEZE_IDLE", "FREEZE_SHADOW", "FREE_CORES",
     "FULLSCREEN", "FXAA", "GAME_DEADZONE", "GPL", "GPL_DRAW_BUILD", "GPU", "GPU_INDEX", "GPU_NAME", "GYRO_BIAS_PAD", "GYRO_BIAS_X", "GYRO_BIAS_Y", "GYRO_BIAS_Z", "GYRO_CALIBRATION", "HANG_SECS", "HDR", "HDR_GAME_NITS",
-    "HDR_PEAK_NITS", "HDR_UI_NITS", "INPUT", "INPUT_RECORD", "INPUT_SCRIPT", "INVERT_LX", "INVERT_LY", "INVERT_RX", "INVERT_RY", "LANG", "LIB_PREBUILD",
+    "HDR_PEAK_NITS", "HDR_UI_NITS", "INPUT", "INPUT_RECORD", "INPUT_SCRIPT", "INVERT_LX", "INVERT_LY", "INVERT_RX", "INVERT_RY", "KEYBOARD_PROMPTS", "LANG", "LIB_PREBUILD",
     "LIB_PREBUILD_KEEP", "LIB_PREBUILD_THREADS", "LOCALE", "LSTICK_DEADZONE", "MEMORY", "MENU_LANG", "MENU_TEST",
     "MENU_TEST_DIR", "MENU_TEST_FOCUS", "MENU_TEST_SET", "MINIMAL_LAYOUT", "MIRROR_GAP", "MIRROR_WB", "MODS_DIR", "MODS_DISABLED", "MODS_ORDER", "MODS_REBUILD", "MOTION", "MOUSE_SENS", "MOVIE_HOST", "MOVIE_PACE", "MUTE", "MUTE_BACKGROUND",
     "ONE_PER_CORE", "OPERATION_MODE", "OUTPUT_RES", "PAD_LAYOUT", "PATCH_ASPECT", "PATCH_OUTPUT", "PATCH_SCENE", "PCSS", "PCSS_K", "PEEK", "PEEK_EVERY", "PERF_OVERLAY", "PERF_SLOW_MS", "PIPELINE_CACHE", "PIPE_MEMO", "PIPE_PREBUILD", "PIPE_SKIP", "PIPE_SYNC", "PIPE_WAIT",
@@ -79,7 +79,7 @@ static const struct { const char *key, *section; } sections[] = {
     {"INVERT_LX", "input"}, {"INVERT_LY", "input"}, {"INVERT_RX", "input"}, {"INVERT_RY", "input"},
     {"AIM_LEFT_STICK", "input"}, {"MOTION", "input"}, {"GYRO_CALIBRATION", "input"}, {"GYRO_BIAS_X", "input"}, {"GYRO_BIAS_Y", "input"},
     {"GYRO_BIAS_Z", "input"}, {"GYRO_BIAS_PAD", "input"}, {"RUMBLE_STRENGTH", "input"}, {"RUMBLE_CURVE", "input"}, {"RUMBLE_TRIGGERS", "input"},
-    {"PAD_LAYOUT", "input"}, {"PROMPTS", "input"}, {"STICK_DEADZONE", "input"}, {"GAME_DEADZONE", "input"}, {"LSTICK_DEADZONE", "input"}, {"RSTICK_DEADZONE", "input"},
+    {"PAD_LAYOUT", "input"}, {"PROMPTS", "input"}, {"KEYBOARD_PROMPTS", "input"}, {"STICK_DEADZONE", "input"}, {"GAME_DEADZONE", "input"}, {"LSTICK_DEADZONE", "input"}, {"RSTICK_DEADZONE", "input"},
     {"MOUSE_SENS", "input"}, {"WALK_KEY", "input"}, {"WALK_SCALE", "input"}, {"INPUT_RECORD", "input"},
     {"BIND_A", "input"}, {"BIND_B", "input"}, {"BIND_X", "input"}, {"BIND_Y", "input"}, {"BIND_LCLICK", "input"},
     {"BIND_RCLICK", "input"}, {"BIND_L", "input"}, {"BIND_R", "input"}, {"BIND_ZL", "input"}, {"BIND_ZR", "input"},
@@ -153,6 +153,7 @@ static const CfgMeta metas[] = {
     {"STICK_DEADZONE", "8", "0..50", LIVE}, {"GAME_DEADZONE", "1", "0|1", LIVE},   // input.c stick_dead_get
     {"LSTICK_DEADZONE", "", "0..50", LIVE}, {"RSTICK_DEADZONE", "", "0..50", LIVE},
     {"MOUSE_SENS", "1", "0..10", LIVE},
+    {"KEYBOARD_PROMPTS", "1", "0|1", LIVE},   // romfs_prompts_tick: keycaps while the keyboard and mouse play
     {"WALK_KEY", "none", NULL, LIVE}, {"WALK_SCALE", "0.51", "0.2..0.9", LIVE},
     {"MENU_LANG", "", "en|fr", LIVE},   // ui_text.c menu_lang: unset follows the system's language
     {"AMIIBO_DIR", "", NULL, LIVE},

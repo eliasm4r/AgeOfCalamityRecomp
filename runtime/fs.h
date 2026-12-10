@@ -46,6 +46,8 @@ int romfs_patches_loaded(void);                            // a romfs-patches ma
 enum { ROMFS_PROMPTS_OK, ROMFS_PROMPTS_MISSING, ROMFS_PROMPTS_FAILED };
 const char *romfs_prompts(void);
 int romfs_prompts_ready(const char *folder);
+// 1 while the keyboard prompts (prompts-keyboard.bin) stand in for the file the settings name (romfs_prompts_tick).
+int romfs_prompts_keyboard(void);
 int romfs_prompts_off(const char *folder);
 // Selects the prompts the settings ask for (live; at every present, and the menu before it reads them).
 void romfs_prompts_tick(void);

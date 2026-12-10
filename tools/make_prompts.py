@@ -11,6 +11,8 @@ ones and writes four files next to romfs-index.bin (runtime/input_map.c input_pr
     prompts-xbox-label.bin  Xbox, for the Xbox, PlayStation and automatic layouts (A on the bottom button): A shows A
     prompts-ps.bin          PlayStation, Nintendo layout: A shows circle, B cross, X triangle, Y square
     prompts-ps-label.bin    PlayStation, the other layouts: A shows cross, B circle, X square, Y triangle
+    prompts-keyboard.bin    keyboard and mouse, the default keys of runtime/input_map.c: A shows E, B Shift (an arrow),
+                            X Space, Y the left mouse button, L Q, R R, ZL the right mouse button, ZR F, + Tab, - M
 
 Xbox: L and R show LB and RB, ZL and ZR show LT and RT, + shows Menu (three bars) and - shows View (two squares).
 PlayStation: L1, R1, L2, R2, + shows Options (three bars) and - shows Create (three slanted strokes).
@@ -45,7 +47,8 @@ G1T_TYPE = 0xAFBEC60C
 MAGIC = b"ACRPRM2\0"
 # file: (controller, face buttons by position)
 OUTPUTS = {"prompts-xbox.bin": ("xbox", True), "prompts-xbox-label.bin": ("xbox", False),
-           "prompts-ps.bin": ("ps", True), "prompts-ps-label.bin": ("ps", False)}
+           "prompts-ps.bin": ("ps", True), "prompts-ps-label.bin": ("ps", False),
+           "prompts-keyboard.bin": ("keyboard", False)}
 
 WHITE, BLUE = (252, 252, 252), (60, 188, 252)
 XBOX = {"A": (58, 154, 46), "B": (217, 50, 46), "X": (47, 111, 216), "Y": (209, 154, 0)}
@@ -275,6 +278,10 @@ GLYPHS = {
     "T": (0.78, [[(0, 0), (0, 0.78)], [(0, 0.39), (1, 0.39)]]),
     "1": (0.36, [[(0.22, 0), (0, 0.32), (1, 0.32)]]),
     "2": (0.68, [arc(0.3, 0.34, 0.3, np.pi, 2 * np.pi + 0.6) + [(1, 0), (1, 0.68)]]),
+    "E": (0.62, [[(0, 0.62), (0, 0), (1, 0), (1, 0.62)], [(0.5, 0), (0.5, 0.52)]]),
+    "F": (0.6, [[(0, 0.6), (0, 0), (1, 0)], [(0.5, 0), (0.5, 0.5)]]),
+    "M": (0.9, [[(1, 0), (0, 0), (0.62, 0.45), (0, 0.9), (1, 0.9)]]),
+    "Q": (0.9, [arc(0.5, 0.45, 0.47, 0, 2 * np.pi, 28), [(0.68, 0.56), (1.02, 0.94)]]),
 }
 
 
@@ -333,6 +340,51 @@ def squares(y, x, cy, cx, size):
     return np.minimum(np.maximum(back, -gap), front)
 
 
+# ---- keyboard and mouse: keycaps with the key of runtime/input_map.c's default bindings
+KEYS = {"A": "E", "B": "shift", "X": "space", "Y": "mouse_l", "LB": "Q", "RB": "R", "LT": "mouse_r", "RT": "F",
+        "menu": "TAB", "view": "M"}
+KEY_INK = (36, 36, 40)
+
+
+def key_label(y, x, what, cy, cx, s):
+    """The mark of a key in a keycap of size s centred on (cy, cx)."""
+    t = s * 0.075
+    if what == "shift":   # an outlined arrow up
+        a, b, c, d = s * 0.4, s * 0.02, s * 0.36, s * 0.15
+        pts = [(cy - a, cx), (cy - b, cx - c), (cy - b, cx - d), (cy + a * 0.92, cx - d), (cy + a * 0.92, cx + d),
+               (cy - b, cx + d), (cy - b, cx + c), (cy - a, cx)]
+        return sd_lines(y, x, [pts], t / 2)
+    if what == "space":   # the space bar's bracket
+        w, h = s * 0.36, s * 0.13
+        return sd_lines(y, x, [[(cy - h, cx - w), (cy + h, cx - w), (cy + h, cx + w), (cy - h, cx + w)]], t * 0.6)
+    if what in ("mouse_l", "mouse_r"):   # a mouse with the pressed button filled
+        hh, hw = s * 0.37, s * 0.25
+        outline = np.abs(sd_box(y, x, cy, cx, hh, hw, hw * 0.95)) - t * 0.5
+        side = (cx - x) if what == "mouse_r" else (x - cx)
+        button = np.maximum.reduce([sd_box(y, x, cy, cx, hh, hw, hw * 0.95), y - (cy - s * 0.04), side + t * 0.3])
+        split = sd_lines(y, x, [[(cy - hh, cx), (cy - s * 0.04, cx)], [(cy - s * 0.04, cx - hw), (cy - s * 0.04, cx + hw)]],
+                         t * 0.3)
+        return np.minimum.reduce([outline, button, split])
+    return sd_text(y, x, what, cy, cx, s * (0.46 if len(what) == 1 else 0.27))
+
+
+def keycap(img: np.ndarray, box, name: str, color, square: bool, whole: bool = False) -> None:
+    """A keycap over the game's icon in box (the whole box: the Switch's thin minus would make it a bar): white with a
+    dark mark, or the highlight blue with the mark cut out."""
+    y0, x0, y1, x1 = box if whole else tight(img, box)
+    cy, cx = (y0 + y1 + 1) / 2 - box[0], (x0 + x1 + 1) / 2 - box[1]
+    hh, hw = (y1 - y0 + 1) / 2, (x1 - x0 + 1) / 2
+    if square:
+        hh = hw = min(hh, hw)
+    m = min(hh, hw)
+    body = (lambda y, x, cy=cy, cx=cx, hh=hh, hw=hw, m=m: sd_box(y, x, cy, cx, hh * 0.94, hw * 0.94, m * 0.32), color)
+    mark = lambda y, x, cy=cy, cx=cx, m=m, w=KEYS[name]: key_label(y, x, w, cy, cx, 2 * m)
+    if color == BLUE:
+        draw(img, box, body, hole=mark)
+    else:
+        draw(img, box, body, ink=mark, ink_color=KEY_INK)
+
+
 # ---- the icons: (approximate box y0, x0, y1, x1 of the game's icon, what to draw)
 FACE = [((404, 782, 455, 833), "A", WHITE), ((404, 835, 455, 886), "A", BLUE),
         ((404, 888, 455, 939), "B", WHITE), ((404, 941, 455, 992), "B", BLUE),
@@ -378,6 +430,11 @@ def draw(img: np.ndarray, box, body, hole=None, ink=None, ink_color=None):
 def redraw_faces(img: np.ndarray, faces: list, pad: str, by_position: bool) -> list:
     """Draws the Xbox or PlayStation face buttons over the Switch ones of faces (box, letter, colour)."""
     changed = []
+    if pad == "keyboard":
+        for box, letter, color in faces:
+            keycap(img, box, letter, color, True)
+            changed.append(box)
+        return changed
     for box, letter, color in faces:
         y0, x0, y1, x1 = tight(img, box)
         cy, cx, r = (y0 + y1 + 1) / 2 - box[0], (x0 + x1 + 1) / 2 - box[1], (y1 - y0 + 1) / 2
@@ -401,6 +458,14 @@ def redraw_buttons(img: np.ndarray, pad: str, by_position: bool, faces=FACE, sho
     """Draws the Xbox or PlayStation icons into the button atlas (RGBA), or into another texture given its icons;
     returns the boxes it changed."""
     changed = redraw_faces(img, faces, pad, by_position)
+    if pad == "keyboard":
+        for box, name, color in list(shoulders) + list(triggers):
+            keycap(img, box, name, color, False)
+            changed.append(box)
+        for box, name, color in list(rounds) + list(plains):
+            keycap(img, box, name, color, True, whole=True)
+            changed.append(box)
+        return changed
     for group, top_r, shoulder in ((shoulders, 0.5, True), (triggers, 0.95, False)):
         for box, word, color in group:
             y0, x0, y1, x1 = tight(img, box)
@@ -436,6 +501,10 @@ def redraw_tabs(img: np.ndarray, pad: str, by_position: bool, tabs=None) -> list
     """The menu's L and R tabs as LB and RB (L1 and R1)."""
     changed = []
     for box, word in tabs or TABS:
+        if pad == "keyboard":
+            keycap(img, box, word, WHITE, False)
+            changed.append(box)
+            continue
         y0, x0, y1, x1 = tight(img, box)
         cy, cx = (y0 + y1 + 1) / 2 - box[0], (x0 + x1 + 1) / 2 - box[1]
         hh, hw = (y1 - y0 + 1) / 2, (x1 - x0 + 1) / 2
