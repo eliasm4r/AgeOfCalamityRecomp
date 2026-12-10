@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.13
+
+### Fixed
+- **Infinite Rupees crash** (#47): the built-in cheat wrote to a fixed memory address that did not hold the
+  rupees, and on some PCs it crashed the game. It now finds the real rupee count and sets it to 9,999,999.
+
 ## 0.5.12
 
 ### Added
