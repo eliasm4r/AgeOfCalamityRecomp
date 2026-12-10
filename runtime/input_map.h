@@ -66,6 +66,9 @@ typedef struct InputMap {
 extern InputMap input_map;
 
 void input_map_reset(void);
+// 1 when each key the keyboard prompts draw (prompts-keyboard.bin: the first default key of A, B, X, Y, L, R, ZL, ZR,
+// Plus, Minus, the stick presses and W for the left stick) is still bound to its button, so the keycaps tell the truth; 0 once one of them was rebound.
+int input_map_prompt_keys(void);
 // The script and settings.ini names, any case when parsed; NULL for an id without one. Actions: A B X Y LCLICK RCLICK L R ZL
 // ZR PLUS MINUS LEFT UP RIGHT DOWN, then LSTICK_LEFT LSTICK_UP LSTICK_RIGHT LSTICK_DOWN and the same for RSTICK (the
 // stick directions the keys drive). Keys: a-z 0-9 space tab lshift ... (key_names in input_map.c). Pads: south east ...

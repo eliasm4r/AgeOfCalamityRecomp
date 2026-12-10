@@ -70,6 +70,20 @@ const char *input_pad_name(int pad) { return pad > PAD_NONE && pad < PAD_COUNT ?
 
 void input_map_reset(void) { input_map = defaults; }
 
+int input_map_prompt_keys(void) {
+    // tools/make_prompts.py KEYS: the first default key of each of these buttons is the one its keycap shows
+    static const int shown[] = {B_A, B_B, B_X, B_Y, B_L, B_R, B_ZL, B_ZR, B_PLUS, B_MINUS, B_STICK_L, B_STICK_R, B_SL_UP};
+    for (size_t s = 0; s < sizeof shown / sizeof *shown; s++) {
+        int key = KEY_NONE, bound = 0;
+        for (int i = 0; i < defaults.nkeys && key == KEY_NONE; i++)
+            if (defaults.keys[i].action == shown[s]) key = defaults.keys[i].key;
+        for (int i = 0; i < input_map.nkeys && !bound; i++)
+            bound = input_map.keys[i].key == key && input_map.keys[i].action == shown[s];
+        if (!bound) return 0;
+    }
+    return 1;
+}
+
 static int key_id(const char *name) {
     for (int k = KEY_A; k < KEY_COUNT; k++)
         if (key_names[k] && !strcasecmp(key_names[k], name)) return k;

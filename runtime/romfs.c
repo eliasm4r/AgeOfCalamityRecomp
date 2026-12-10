@@ -518,7 +518,7 @@ int romfs_prompts_keyboard(void) {
 // ACR_KEYBOARD_PROMPTS is on, the keycaps of prompts-keyboard.bin stand in for the file the settings name.
 void romfs_prompts_tick(void) {
     static unsigned seen = ~0u;
-    static int kb_seen = -1;
+    static int kb_seen = -1, kb_rebound;
     static PlatMutex mu = PLAT_MUTEX_INIT;   // the menu thread and the present
     unsigned v = cfg_version();
     int kb = input_keyboard_last();
@@ -535,8 +535,10 @@ void romfs_prompts_tick(void) {
                       : slot < 0 || !prompts_files[slot].ready ? ROMFS_PROMPTS_MISSING
                       : prompts_files[slot].ready < 0 ? ROMFS_PROMPTS_FAILED : ROMFS_PROMPTS_OK;
         const char *now = want && prompts_off == ROMFS_PROMPTS_OK ? want : NULL;
-        if (kb && cfg_bool("ACR_KEYBOARD_PROMPTS") && prompts_files[PROMPTS_FILES - 1].ready > 0)
-            now = KEYBOARD_PROMPTS, slot = PROMPTS_FILES - 1;
+        if (kb && cfg_bool("ACR_KEYBOARD_PROMPTS") && prompts_files[PROMPTS_FILES - 1].ready > 0) {
+            if (input_map_prompt_keys()) now = KEYBOARD_PROMPTS, slot = PROMPTS_FILES - 1;
+            else if (!kb_rebound++) rt_log("prompts: a key the keyboard icons show was rebound: the gamepad's icons stay");
+        }
         if (now != prompts_loaded) {
             rt_log("prompts: %s", now ? now : "the game's own buttons");
             if (want && !now)

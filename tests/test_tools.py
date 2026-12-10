@@ -774,16 +774,19 @@ class MakePromptsTest(unittest.TestCase):
         first = {}
         for key, action in re.findall(r"\{KEY_(\w+), B_(\w+)\}", src):
             first.setdefault(action, key)
-        names = {"shift": "LSHIFT", "space": "SPACE", "mouse_l": "MOUSE_L", "mouse_r": "MOUSE_R"}
+        names = {"shift": "LSHIFT", "space": "SPACE", "mouse_l": "MOUSE_L", "mouse_r": "MOUSE_R", "CTRL": "LCTRL",
+                 "wasd": "W"}
         actions = {"A": "A", "B": "B", "X": "X", "Y": "Y", "LB": "L", "RB": "R", "LT": "ZL", "RT": "ZR",
-                   "menu": "PLUS", "view": "MINUS"}
+                   "menu": "PLUS", "view": "MINUS", "lclick": "STICK_L", "rclick": "STICK_R", "lmove": "SL_UP"}
         for button, label in self.m.KEYS.items():
+            if button == "rmove":   # the mouse camera, no binding
+                continue
             self.assertEqual(first[actions[button]], names.get(label, label), button)
 
     def test_letters_stay_in_their_box(self):
         import numpy as np
         y, x = self.m.grid(40, 60)
-        for word in ("A", "B", "X", "Y", "LB", "RT", "L1", "R2", "E", "F", "M", "Q", "TAB"):
+        for word in ("A", "B", "X", "Y", "LB", "RT", "L1", "R2", "E", "F", "M", "Q", "TAB", "C"):
             cov = self.m.coverage(self.m.sd_text(y, x, word, 20, 30, 20), 40, 60)
             ys, xs = np.nonzero(cov > 0)
             self.assertTrue(len(ys), word)
