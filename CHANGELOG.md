@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.14
+
+### Added
+- **Keyboard icons**: while you play with the keyboard and mouse, the button icons show the keys (default keys;
+  the sticks show the movement keys and the mouse). The gamepad's icons come back as soon as it is used, and stay
+  for a button whose shown key you rebound. F1 > Controls > Keyboard icons turns it off.
+
+### Fixed
+- **Mouse camera**: a slow mouse did not turn the camera and a fast one jumped to half speed; it now turns smoothly.
+- **Ultrawide hearts** (#49): on a screen wider than 16:9 the hearts stayed at the edge of the 16:9 area while the
+  rest of the HUD went to the screen's edge. They now sit at the edge, above the special gauge.
+
 ## 0.5.13
 
 ### Fixed
