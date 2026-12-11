@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.15
 
 ### Fixed
 - **Ultrawide HUD after the Loot tab** (#49): on a screen wider than 16:9, after the pause menu's Loot tab the
