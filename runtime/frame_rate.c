@@ -216,6 +216,19 @@ static void fps_block(double dt) {
         // resolution.c): count down
         uint32_t results_left;
         memcpy(&results_left, page + 2192, sizeof results_left);
+        // +2200: the results screen's pane that set it (set aspect main+0x18ce740): logged when that starts, as the
+        // HUD pieces at the far left lose the ultrawide margin then (#49: after a menu, outside the results screen)
+        static uint32_t was_left, logged;   // the count left after the last present, the pane last logged
+        uint32_t results_pane;
+        memcpy(&results_pane, page + 2200, sizeof results_pane);
+        if (results_pane) {
+            if (!was_left || results_pane != logged)
+                rt_log("resolution: results screen layout %08x: the HUD's far left pieces lose the side margin",
+                       results_pane);
+            logged = results_pane;
+            memset(page + 2200, 0, sizeof results_pane);
+        }
+        was_left = results_left ? results_left - 1 : 0;
         if (results_left) {
             results_left--;
             memcpy(page + 2192, &results_left, sizeof results_left);

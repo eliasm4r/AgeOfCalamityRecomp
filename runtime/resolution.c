@@ -241,11 +241,12 @@ void res_init(void) {
         memcpy(page + 272, sided, sizeof sided);
         // +2048: the top panes (no parent) that may move out so (set aspect main+0x18ce8dc), 16 name hashes: the battle
         // HUD's and the parked pieces of the mission preparation, found by logging every top pane the margin moved
-        // (2026-12-04; the last slots repeat the first). Every other top pane stays around the centre: the Options
-        // menu's column, the preparation's Buy button and the results screen's lists went to the side or off screen
-        // (issue #7), as the Allies menu's pills, the markers over units and the camp map had before
+        // (2026-12-04; the last slots repeat the first), and 5749c55a, the hearts' row (x -624; #49: logged among the
+        // Options menu's panes on 12-04, but it is the battle HUD's). Every other top pane stays around the centre: the
+        // Options menu's column, the preparation's Buy button and the results screen's lists went to the side or off
+        // screen (issue #7), as the Allies menu's pills, the markers over units and the camp map had before
         const uint32_t moving[16] = {0xaef06207, 0xcd5e8428, 0xebcca649, 0xc7fe8acf, 0x6ae49221, 0x892704bd,
-                                     0x477bd969, 0x70f4ad9a, 0xf9b987e2, 0x19189176, 0xaef06207, 0xaef06207,
+                                     0x477bd969, 0x70f4ad9a, 0xf9b987e2, 0x19189176, 0x5749c55a, 0xaef06207,
                                      0xaef06207, 0xaef06207, 0xaef06207, 0xaef06207};
         memcpy(page + 2048, moving, sizeof moving);
         // +2176: the results screen's panes (its EX challenge lists' roots and its main layout); while one of them
