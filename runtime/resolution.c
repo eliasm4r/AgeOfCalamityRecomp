@@ -251,8 +251,9 @@ void res_init(void) {
         memcpy(page + 2048, moving, sizeof moving);
         // +2176: the results screen's panes (its EX challenge lists' roots and its main layout); while one of them
         // updates, page +2192 stays above 0: a HUD piece it keeps far left (+2128: x under -(margin + 400), the
-        // leader's pill) is built again without the margin, and vk_exec_draw.c drops its capture copy-backs (set
-        // aspect main+0x18ce740)
+        // leader's pill) is built again without the margin, and with it once that ends (frame_rate.c then sets -400
+        // there for a while: the pause menu's Loot tab is the main layout too, #49), and vk_exec_draw.c drops its
+        // capture copy-backs (set aspect main+0x18ce740)
         const float results_left = -(margin + 400.0f);
         memcpy(page + 2128, &results_left, sizeof results_left);
         const uint32_t results[4] = {0x59010e47, 0x814f6fda, 0x609e4a8a, 0xe88c0797};

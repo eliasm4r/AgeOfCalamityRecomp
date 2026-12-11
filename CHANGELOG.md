@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **Ultrawide HUD after the Loot tab** (#49): on a screen wider than 16:9, after the pause menu's Loot tab the
+  leader's portrait and the gauge under the hearts moved back to the 16:9 area. They now go back to the screen's edge.
+
 ## 0.5.14
 
 ### Added

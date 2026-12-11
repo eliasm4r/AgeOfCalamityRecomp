@@ -187,7 +187,10 @@ site aspect main 18cea84 ad000130 @page:x10 bd40c264 0e040484 fd443145 2ea58c84 
 # (main+0x18ce9ac). The rupees and Victoire (right, a top pane) keep theirs, as in the battle. x9, x10 and v16-v21 are
 # free there. The hash of a pane that sets the signal also goes to page +2200 (the larger one of the frame), which
 # runtime/frame_rate.c logs and clears: a player's HUD pill and gauge went back to the 16:9 area after a menu (#49).
-site aspect main 18ce740 b50008b4 @page:x9 b940c26a 4e040d50 3dc22131 6eb08e31 6eb0aa31 0e311e14 bd489933 2eb46673 bd089933 4f000492 4e321e31 bd489132 2eb16652 bd089132 f940726a bd403153 bd485134 7eb3e693 0eb28e55 0e351e73 1e26026a f9406a69 dac01129 d346fd29 52000129 531d7129 0a09014a 0a2a0108 b50008b4   # cbnz x20,0x18ce854
+# The pause menu's Loot tab is that main layout too (e88c0797, #49), and HUD pieces are built once: when the signal
+# ends, frame_rate.c sets page +2196 for 30 presents and page +2128 to -400 (where those pieces are without the
+# margin), and the same rule takes them through the full build again, which gives the margin back.
+site aspect main 18ce740 b50008b4 @page:x9 b940c26a 4e040d50 3dc22131 6eb08e31 6eb0aa31 0e311e14 bd489933 2eb46673 bd089933 4f000492 4e321e31 bd489132 2eb16652 bd089132 f940726a bd403153 bd485134 7eb3e693 bd489535 0eb21eb5 0eb58eb5 0e351e73 1e26026a f9406a69 dac01129 d346fd29 52000129 531d7129 0a09014a 0a2a0108 b50008b4   # cbnz x20,0x18ce854
 # The UI's pieces against a side of the screen go to that side of a wider one (#7: the hearts in the top left corner,
 # the minimap in the bottom right one, the title menu on the right). The layouts place their panes in 1920x1080 units
 # around the screen's centre, nearly all with the centre of their parent as origin (the high nibble of pane+0x10d, 1;

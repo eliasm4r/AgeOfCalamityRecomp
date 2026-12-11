@@ -223,16 +223,29 @@ static void fps_block(double dt) {
         memcpy(&results_pane, page + 2200, sizeof results_pane);
         if (results_pane) {
             if (!was_left || results_pane != logged)
-                rt_log("resolution: results screen layout %08x: the HUD's far left pieces lose the side margin",
+                rt_log("resolution: results screen layout %08x: the HUD's far left pieces leave the side margin until "
+                       "it closes",
                        results_pane);
             logged = results_pane;
             memset(page + 2200, 0, sizeof results_pane);
         }
         was_left = results_left ? results_left - 1 : 0;
+        // +2196: presents left to build those pieces again, with the margin, once it ends (the pause menu's Loot tab
+        // uses the results screen's layout, #49); +2128: how far left a piece must be for either, -(margin + 400)
+        // with the margin, -400 without (the margin at +216, resolution.c)
+        static uint32_t rebuild_left;
         if (results_left) {
             results_left--;
             memcpy(page + 2192, &results_left, sizeof results_left);
+            rebuild_left = results_left ? 0 : 30;
+        } else if (rebuild_left) {
+            rebuild_left--;
         }
+        float margin, far_left;
+        memcpy(&margin, page + 216, sizeof margin);
+        far_left = rebuild_left ? -400.0f : -(margin + 400.0f);
+        memcpy(page + 2128, &far_left, sizeof far_left);
+        memcpy(page + 2196, &rebuild_left, sizeof rebuild_left);
         float ratio = (float)(vs / 2.0);
         memcpy(page, &ratio, sizeof ratio);
         acc30 += vs / 2.0;
