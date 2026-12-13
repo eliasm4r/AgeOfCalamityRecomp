@@ -214,8 +214,16 @@ static void fps_block(double dt) {
     if (page) {
         // +2192: presents left with the results screen open (set aspect main+0x18ce740 sets 4 while its panes update,
         // resolution.c): count down
-        uint32_t results_left;
+        uint32_t results_left, loot_left;
         memcpy(&results_left, page + 2192, sizeof results_left);
+        // +2204: presents left in which the Loot tab was seen (its content or the main layout after it, #49): no
+        // signal then (the one its first present may have set ends), and the margin rebuild keeps going
+        memcpy(&loot_left, page + 2204, sizeof loot_left);
+        if (loot_left) {
+            loot_left--, results_left = 0;
+            memcpy(page + 2204, &loot_left, sizeof loot_left);
+            memcpy(page + 2192, &results_left, sizeof results_left);
+        }
         // +2200: the results screen's pane that set it (set aspect main+0x18ce740): logged when that starts, as the
         // HUD pieces at the far left lose the ultrawide margin then (#49: after a menu, outside the results screen)
         static uint32_t was_left, logged;   // the count left after the last present, the pane last logged
@@ -241,6 +249,7 @@ static void fps_block(double dt) {
         } else if (rebuild_left) {
             rebuild_left--;
         }
+        if (loot_left) rebuild_left = 30;
         float margin, far_left;
         memcpy(&margin, page + 216, sizeof margin);
         far_left = rebuild_left ? -400.0f : -(margin + 400.0f);
