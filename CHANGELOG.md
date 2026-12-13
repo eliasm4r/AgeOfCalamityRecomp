@@ -1,5 +1,34 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Button layout** (#52): F1 > Controls > Button layout picks which button confirms. Xbox and PlayStation put A on
+  the bottom button (A / cross confirms, B / circle goes back); Nintendo keeps it on the right, as on the Switch
+  (the default); Automatic picks from the controller. `pad_layout` in settings.ini is no longer reset to Nintendo.
+- **32:10 screens** (#7): 3840x1200 and 5120x1600 in F1 > Display > Game resolution.
+
+### Fixed
+- **Ultrawide subtitles** (#7): in cutscenes the subtitles' dark shadow stretched into two bands on either side of the
+  text on a screen wider than 16:9. It now has the same size as at 16:9.
+- **Ultrawide menus** (#7): the camp's Battles and Installations tabs and the character select showed a second copy
+  of their list at the far left; the Installations map showed its own edge at the far left and battle icons in the
+  black side areas, and the character select's stats boxes ran past the blue background. They now stop at the 16:9
+  area's edge, as the screen's edge cuts them at 16:9.
+- **Cloud saves between PCs** (#51): each install named its save folder after its own random ID (account.uid), so a
+  save copied from another install (RecompLauncher's cloud saves, or by hand) stayed in a folder this install never
+  opened. Every install now uses the same folder name: a copied save loads as it is. The first start renames the
+  install's save folder once. RecompLauncher also backs up the Steam Deck / Linux save folder, and no longer
+  settings.ini (each PC keeps its own settings).
+- **Ultrawide HUD after the Loot tab** (#49): when the pause menu closed after the Loot tab, the leader's portrait
+  and the gauge under the hearts showed at the 16:9 area's edge for a moment, then jumped to the screen's edge. They
+  now stay at the screen's edge.
+- **Setup stuck on "unable to lock database"** (#50, #53): a stuck pacman of another MSYS2 (C:\msys64) kept the
+  setup's own MSYS2 locked. Only a pacman of the setup's own MSYS2 counts now, as MSYS2 itself lists it, and the log
+  says when the lock has to stay.
+- **Crackling sound**: on Windows the sound crackled when the game hitched in busy scenes, and on some Bluetooth
+  headphones. The sound now keeps 60 ms queued (was 20 ms). `audio_prefill_ms` in settings.ini still sets it.
+
 ## 0.5.15
 
 ### Fixed

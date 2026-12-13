@@ -53,7 +53,7 @@ No emulator, sharper resolutions, keyboard, mouse and modern controllers.
 - **Steam Deck profile**: detected by itself, with full screen 1280x800, handheld render mode and a quick menu on
   **L3+R3**.
 - **Keyboard and mouse** and **Xbox, PlayStation and Switch controllers**, every key and button rebindable (the
-  controller plays as on the Switch, A on the right button, until you remap it), Xbox or PlayStation button prompts
+  controller plays as on the Switch, A on the right button, unless you pick the Xbox or PlayStation layout), Xbox or PlayStation button prompts
   that change at once, rumble and motion.
 - **All four DLCs** mounted from your own files, including *Pulse of the Ancients* and *Guardian of Remembrance*.
 - **Options menu on F1** with graphics, sound, controls, amiibo, mods and cheats, and a **performance overlay on F10**.
@@ -249,8 +249,8 @@ twice the processor time of 30.
 <br>
 
 The game keeps its whole save in one file, `svdt`, and this recompilation keeps it as a plain file too, in
-`dist/<platform>/profile/save/<folder>/svdt` (the folder name is the profile's user ID; on Windows the install folder
-holds `dist`). Start the game once so the folder exists, close it, copy your old `svdt` over that one, then start
+`dist/<platform>/profile/save/00000000000000010000000000000001/svdt` (the same folder name on every install; on
+Windows the install folder holds `dist`). Start the game once so the folder exists, close it, copy your old `svdt` over that one, then start
 again. Keep a copy of both files first: the setup never touches saves, but this replaces yours.
 
 Where to find the old one: on a Switch, save managers such as JKSV export it; in Ryujinx, *Open User Save Directory*
