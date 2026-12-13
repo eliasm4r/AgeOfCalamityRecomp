@@ -2478,6 +2478,25 @@ static int results_copy_back(const GfxShader *vs, const GfxShader *fs) {
 // vk_dump.c prints) draws them; prepare_draw sets frame_strip, op_draw_idx calls frame_slice.
 static int frame_strip;
 
+// A cutscene's subtitle shadow (issue #7): the line drawn into a capture 1920 wide, blurred, then copied back by this
+// vertex + fragment pair (the results screen's copy-back pair) in a pane 1920 wide and centred, which the side fill
+// (main+0x18f1fa8) widened to the layout's width: the blur stretched twice as wide at 32:9, two dark bands on either
+// side of the text while the text itself keeps its size (page +448). Such a quad (x from -lw/2 to lw/2) is drawn at
+// 1920 again (shadow_narrow), as at 16:9; prepare_draw sets shadow_pair, op_draw_idx calls shadow_narrow.
+static int shadow_pair;
+static uint64_t map_vs;   // the SPIR-V hash of a map_pair draw's vertex stage (quad_span reads its own transform)
+static uint32_t map_cut_pass;   // pass_serial + 1 of the last pass a map tile was drawn in: its markers are cut too
+static int map_pair;
+static int map_shaders(const GfxShader *vs, const GfxShader *fs);
+
+static int shadow_shaders(const GfxShader *vs, const GfxShader *fs) {
+    const uint8_t *page = rt_patch_page();
+    float margin;
+    if (!page || !vs || !fs) return 0;
+    memcpy(&margin, page + 216, sizeof margin);
+    return margin > 0 && spirv_hash(vs) == 0x4175f05f9fa69ab8ull && spirv_hash(fs) == 0x62e362a88a6b8b54ull;
+}
+
 static int frame_strip_shaders(const GfxShader *vs, const GfxShader *fs) {
     const uint8_t *page = rt_patch_page();
     float margin, vm;
@@ -2524,6 +2543,9 @@ static int prepare_draw(VkExec *ex, int prim, int32_t count, int restart) {
     if (!has_vs) { warn_once(W_NO_VS, "a draw with a program that has no vertex stage is skipped"); SKIP("no vertex stage"); }
     if (results_copy_back(vs, has_fs ? fs : NULL)) SKIP("results screen capture copy-back");
     frame_strip = frame_strip_shaders(vs, has_fs ? fs : NULL);
+    shadow_pair = shadow_shaders(vs, has_fs ? fs : NULL);
+    map_pair = map_shaders(vs, has_fs ? fs : NULL);
+    if (map_pair) map_vs = spirv_hash(vs);
     // A draw into a target the previous frame did not render (or into none) waits for a pending shader or pipeline:
     // one-shot draws (volumes and LUTs generated once, later only sampled) would leave their target empty for the
     // session. A draw into per-frame targets is skipped until they are ready and comes back next frame.
@@ -2862,6 +2884,203 @@ static int restart_for(const VkExec *ex, int prim, int itype) {
     return 0;
 }
 
+// Row r of the vertex stage's c3, from this submission's update when it wrote it, else the snapshot, else memory. 0
+// when unbound.
+static int c3_row(const VkExec *ex, int r, float m[4]) {
+    const p_bind_buf *u = &ex->ubo[0][0];
+    if (!u->addr || (u->size && u->size < (uint64_t)(r + 1) * 16)) return 0;
+    uint64_t a = u->addr + (uint64_t)r * 16;
+    if (upd_read(ex, a, m, 16)) return 1;
+    const void *p = vk_usnap_bytes(a, 16);
+    VkMemSpan sp;
+    if (!p && vk_mem_resolve(a, 16, &sp)) p = (const void *)(uintptr_t)a;
+    if (!p) return 0;
+    memcpy(m, p, 16);
+    return 1;
+}
+
+// The place of such a copy: row 6 of the vertex stage's c3 (the pane's world x row: scale, shear, 0, offset).
+static int copy_place(const VkExec *ex, float m[4]) { return c3_row(ex, 6, m); }
+
+// Draws d (16-bit indices, triangles, one vertex stream with x first) itself when its quad spans the layout's whole
+// width: x scaled back to 1920. Returns 1 without drawing when the copy lies wholly out of the 16:9 screen (the menus
+// draw their lists into captures from panes they park there, then copy them back to the parked place as well: in sight
+// at 32:9, a second list at the far left; issue #7). 0: draw it as usual.
+static int shadow_narrow(VkExec *ex, const p_draw_idx *d) {
+    const uint8_t *page = rt_patch_page();
+    float lw;
+    memcpy(&lw, page + 228, sizeof lw);
+    uint32_t stride = ex->pipe.vstream[0].stride;
+    if (d->prim != NVN_DRAW_PRIMITIVE_TRIANGLES || d->itype != NVN_INDEX_TYPE_UNSIGNED_SHORT || d->count > 24 ||
+        d->instances > 1 || stride < 8 || stride > 64 || stride % 4 || !ex->vbuf[0].address || d->base_vertex < 0 ||
+        lw <= 1920.0f)
+        return 0;
+    const uint16_t *ix = (const uint16_t *)(uintptr_t)d->ibuf;
+    const uint8_t *vb = (const uint8_t *)(uintptr_t)ex->vbuf[0].address;
+    static _Thread_local float verts[24][16];
+    float lo = 1e30f, hi = -1e30f, half = lw / 2;
+    for (int j = 0; j < d->count; j++) {
+        uint64_t at = ((uint64_t)d->base_vertex + ix[j]) * stride;
+        if (ex->vbuf[0].size && at + stride > ex->vbuf[0].size) return 0;
+        memcpy(verts[j], vb + at, stride);
+        lo = verts[j][0] < lo ? verts[j][0] : lo, hi = verts[j][0] > hi ? verts[j][0] : hi;
+    }
+    float m[4];   // the vertex stage's c3 row 6: x' = m0 x + m1 y + m3 (1920 about the centre)
+    if (copy_place(ex, m)) {
+        float ylo = 1e30f, yhi = -1e30f, wlo = 1e30f, whi = -1e30f;
+        for (int j = 0; j < d->count; j++) ylo = verts[j][1] < ylo ? verts[j][1] : ylo, yhi = verts[j][1] > yhi ? verts[j][1] : yhi;
+        const float xs[2] = {lo, hi}, ys[2] = {ylo, yhi};
+        for (int i = 0; i < 2; i++)
+            for (int j = 0; j < 2; j++) {
+                float w = m[0] * xs[i] + m[1] * ys[j] + m[3];
+                wlo = w < wlo ? w : wlo, whi = w > whi ? w : whi;
+            }
+        if (whi <= -960.0f || wlo >= 960.0f) {   // parked out of the 16:9 screen: not drawn, as nothing shows there at 16:9
+            static int told;
+            if (!told) told = 1, rt_log("resolution: a copy of a parked menu piece (x %.0f to %.0f) is not drawn", wlo, whi);
+            return 1;
+        }
+    }
+    if (fabsf(lo + half) > 0.5f || fabsf(hi - half) > 0.5f) return 0;
+    static int logged;
+    if (!logged) {
+        logged = 1;
+        rt_log("resolution: a subtitle's shadow (a quad %.0f wide) is drawn 1920 wide, as at 16:9", lw);
+    }
+    float k = 1920.0f / lw;
+    for (int j = 0; j < d->count; j++) verts[j][0] *= k;
+    VkBuffer buf;
+    VkDeviceSize off, size = (VkDeviceSize)d->count * stride, vstride = stride;
+    uint8_t *dst = scratch(ex, size, &buf, &off);
+    for (int j = 0; j < d->count; j++) memcpy(dst + (size_t)j * stride, verts[j], stride);
+    vkCmdBindVertexBuffers2(ex->cb, 0, 1, &buf, &off, &size, vk_pipeline_vertex_input_dynamic() ? NULL : &vstride);
+    B.vb_valid = 0;   // the next draw binds its streams again
+    vkCmdDraw(ex->cb, (uint32_t)d->count, 1, 0, (uint32_t)d->base_instance);
+    ex->recorded++;
+    return 1;
+}
+
+// The camp map's Installations tab (issue #7): zoomed in, its tiles reach past the 16:9 screen, and at 32:9 the map's
+// own edge showed at the far left, a white coast then black. A tile of the map pair (map_pair 1: the UI's textured quad
+// pair with a 2048 x 1024+ tile of the map's format) that crosses one edge of the 16:9 screen is cut there by the
+// scissor, as the screen's edge cuts it at 16:9; the camp's backdrop shows beside it, as on the Battles tab. What the
+// UI's quad shaders draw after it in the same pass (place names, markers, icons: map_pair 2) is cut the same way, or
+// not drawn when wholly out of the 16:9 screen (a batch of icons is cut at both edges); one quad across the whole
+// screen (a backdrop) stays as it is.
+
+static int map_shaders(const GfxShader *vs, const GfxShader *fs) {
+    const uint8_t *page = rt_patch_page();
+    float margin;
+    if (!page || !vs || !fs) return 0;
+    memcpy(&margin, page + 216, sizeof margin);
+    if (margin <= 0) return 0;
+    if (spirv_hash(vs) == 0xaa47954c5e5396d7ull) return 2;   // the map's place names
+    if (spirv_hash(vs) == 0x8285ac223ebc1649ull && spirv_hash(fs) == 0x3e686e9899658ae4ull) return 2;   // battle icons
+    if (spirv_hash(vs) != 0x76a45140ed621358ull) return 0;
+    return spirv_hash(fs) == 0x62e362a88a6b8b54ull ? 1 : 2;   // a tile or a marker; the markers' icons
+}
+
+// The battle icons' vertex stage (map_shaders) takes layout pixels and no pane row: x_ndc = x c3[0].x + c3[0].z.
+#define ICON_VS 0x8285ac223ebc1649ull
+
+// The x span of d's quads once placed, in the 1920 UI's units about the centre: the vertex stage's c3 row 6, or for
+// the icons' stage its pixels to clip space and that back to the layout's width lw. 0: not a 16-bit indexed triangle
+// draw (one quad or a batch of them), or no place.
+static int quad_span(VkExec *ex, const p_draw_idx *d, float lw, float *lo, float *hi) {
+    uint32_t stride = ex->pipe.vstream[0].stride;
+    float m[4];
+    if (d->prim != NVN_DRAW_PRIMITIVE_TRIANGLES || d->itype != NVN_INDEX_TYPE_UNSIGNED_SHORT || d->count > 3072 ||
+        d->instances > 1 || stride < 8 || stride > 64 || stride % 4 || !ex->vbuf[0].address || d->base_vertex < 0 ||
+        ex->pass_w < 2 * ex->pass_h)
+        return 0;
+    if (map_vs == ICON_VS) {   // x' = (x c0.x + c0.z) lw / 2, as x' = m0 x + m1 y + m3 below
+        float r0[4];
+        if (!c3_row(ex, 0, r0) || r0[0] == 0.0f) return 0;
+        m[0] = r0[0] * lw / 2, m[1] = 0, m[2] = 0, m[3] = r0[2] * lw / 2;
+    } else if (!copy_place(ex, m)) {
+        return 0;
+    }
+    const uint16_t *ix = (const uint16_t *)(uintptr_t)d->ibuf;
+    const uint8_t *vb = (const uint8_t *)(uintptr_t)ex->vbuf[0].address;
+    *lo = 1e30f, *hi = -1e30f;
+    for (int j = 0; j < d->count; j++) {
+        uint64_t at = ((uint64_t)d->base_vertex + ix[j]) * stride;
+        float xy[2];
+        if (ex->vbuf[0].size && at + stride > ex->vbuf[0].size) return 0;
+        memcpy(xy, vb + at, sizeof xy);
+        float w = m[0] * xy[0] + m[1] * xy[1] + m[3];
+        *lo = w < *lo ? w : *lo, *hi = w > *hi ? w : *hi;
+    }
+    return 1;
+}
+
+// Cuts the next draw at the 16:9 screen's left and/or right edge (the scissor; the draw after sets the pass's own).
+static void edge_scissor(VkExec *ex, float lw, int left, int right) {
+    float k = (float)ex->pass_w / lw;
+    int64_t e0 = (int64_t)lroundf((lw / 2 - 960.0f) * k), e1 = (int64_t)lroundf((lw / 2 + 960.0f) * k);
+    VkRect2D r = vk_exec_scissor(ex);
+    int64_t x0 = r.offset.x, x1 = x0 + r.extent.width;
+    if (left && x0 < e0) x0 = e0;
+    if (right && x1 > e1) x1 = e1;
+    if (x1 <= x0) return;
+    r.offset.x = (int32_t)x0, r.extent.width = (uint32_t)(x1 - x0);
+    vkCmdSetScissorWithCount(ex->cb, 1, &r);
+    ex->recorded++;
+    ex->dirty |= VK_EXEC_DIRTY_SCISSOR;
+}
+
+
+// 1: d is not drawn (a marker of a cut map, wholly out of the 16:9 screen).
+static int map_clip(VkExec *ex, const p_draw_idx *d) {
+    const uint8_t *page = rt_patch_page();
+    float lw, lo, hi;
+    memcpy(&lw, page + 228, sizeof lw);
+    if (lw <= 1920.0f) return 0;
+    const VkTexImage *t = NULL;
+    if (map_pair == 1) {
+        uint64_t h = ex->tex[NVN_STAGE_FS][0];
+        view_t v;
+        int hv = 0;
+        if (h) t = vk_texture_by_id(NVN_HANDLE_TEX(h), &v, &hv);
+        if (t && (t->width != 2048 || t->height < 1024 || t->format != 133)) t = NULL;
+    }
+    if (!t && map_vs == 0x76a45140ed621358ull && d->count == 6 && quad_span(ex, d, lw, &lo, &hi) &&
+        ((lo > -960.0f && lo < 960.0f && hi > 960.0f && hi <= 1160.0f) ||
+         (hi < 960.0f && hi > -960.0f && lo < -960.0f && lo >= -1160.0f))) {
+        // A menu's plain panel run a little past the 16:9 screen (the character select's stats boxes, x 88 to 1088;
+        // issue #7): at 16:9 the screen's edge cut it, beside it now shows black. A flat colour (a texture of 8 texels
+        // or less across) is cut there too. A HUD piece the side margin moved reaches the far edge (beyond 1160) or
+        // lies wholly out of the 16:9 screen: untouched.
+        uint64_t h = ex->tex[NVN_STAGE_FS][0];
+        view_t v;
+        int hv = 0;
+        const VkTexImage *flat = h ? vk_texture_by_id(NVN_HANDLE_TEX(h), &v, &hv) : NULL;
+        if (flat && flat->width <= 8 && flat->height <= 8) {
+            static int told;
+            if (!told) told = 1, rt_log("resolution: a menu panel (x %.0f to %.0f) is cut at the 16:9 screen's edge", lo, hi);
+            edge_scissor(ex, lw, lo < -960.0f, hi > 960.0f);
+            return 0;
+        }
+    }
+    if (!t) {   // a marker, a place name or icons: only in the pass of a cut map, and not one quad across the whole screen
+        if (map_cut_pass != ex->pass_serial + 1 || !quad_span(ex, d, lw, &lo, &hi) ||
+            (d->count <= 6 && lo < -960.0f && hi > 960.0f))
+            return 0;
+        if (hi <= -960.0f || lo >= 960.0f) return 1;
+        if (lo < -960.0f || hi > 960.0f) edge_scissor(ex, lw, lo < -960.0f, hi > 960.0f);
+        return 0;
+    }
+    if (!quad_span(ex, d, lw, &lo, &hi)) return 0;
+    map_cut_pass = ex->pass_serial + 1;   // a map's pass: what is drawn on it stays in the 16:9 screen
+    if (hi <= -960.0f || lo >= 960.0f) return 1;
+    int left = lo < -960.0f, right = hi > 960.0f;
+    if (!left && !right) return 0;
+    static int told;
+    if (!told) told = 1, rt_log("resolution: a camp map tile (x %.0f to %.0f) is cut at the 16:9 screen's edge", lo, hi);
+    edge_scissor(ex, lw, left, right);
+    return 0;
+}
+
 static void op_draw_idx(VkExec *ex, const p_draw_idx *d) {
     c0_binst = (uint32_t)d->base_instance;
     static const uint32_t isize[3] = {1, 2, 4};
@@ -2873,6 +3092,8 @@ static void op_draw_idx(VkExec *ex, const p_draw_idx *d) {
     if (d->count <= 0 || !prepare_draw(ex, d->prim, d->count, restart)) return;
     vk_exec_frame.draws++;
     if (frame_strip && frame_slice(ex, d)) return;
+    if (shadow_pair && shadow_narrow(ex, d)) return;
+    if (map_pair && map_clip(ex, d)) return;
     uint64_t bytes = (uint64_t)d->count * isize[d->itype];
     VkMemSpan sp;
     if (!vk_mem_resolve(d->ibuf, bytes, &sp)) return warn_once(W_INDEX, "index buffer %#llx is not backed: draws with it are skipped", (unsigned long long)d->ibuf);
