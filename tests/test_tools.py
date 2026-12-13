@@ -5,6 +5,8 @@ import argparse
 import importlib.util
 import io
 import json
+import shlex
+import shutil
 import struct
 import subprocess
 import sys
@@ -559,27 +561,38 @@ class MakeBuildTest(unittest.TestCase):
         self.assertNotIn("PYTHONPATH", env)
         self.assertEqual(env["MSYS2_PATH_TYPE"], "minimal")
 
-    def pacman_lock(self, d, returncode, stdout):
-        """msys_unlock with a lock on disk and tasklist's answer; True when the lock is still there."""
+    def pacman_lock(self, d, ps_output):
+        """msys_unlock's script run by a real bash with a fake ps; True when the lock is still there."""
         lock = d / "var/lib/pacman/db.lck"
         lock.parent.mkdir(parents=True)
         lock.write_bytes(b"")
-        answer = subprocess.CompletedProcess([], returncode, stdout, b"")
-        with mock.patch.object(make_build, "capture", lambda *a, **k: answer), mock.patch.object(make_build, "out"):
+
+        def run(cmd, **_):
+            script = cmd[2].replace("/var/lib/pacman/db.lck", lock.as_posix())
+            fake_ps = "ps() { printf '%s\\n' " + shlex.quote(ps_output) + "; }; "
+            return subprocess.run([shutil.which("bash"), "-c", fake_ps + script], capture_output=True)
+        with mock.patch.object(make_build, "capture", run), mock.patch.object(make_build, "out"):
             make_build.msys_unlock(d)
         return lock.exists()
 
+    @unittest.skipUnless(shutil.which("bash"), "needs bash")
     def test_stale_pacman_lock_is_removed(self):
         with tempfile.TemporaryDirectory() as d:
-            self.assertFalse(self.pacman_lock(Path(d), 0, b"INFO: No tasks are running"))
+            self.assertFalse(self.pacman_lock(Path(d), "  1200  1  1  1200 pty0  197609 18:00:00 /usr/bin/bash"))
 
+    @unittest.skipUnless(shutil.which("bash"), "needs bash")
     def test_lock_of_a_running_pacman_stays(self):
         with tempfile.TemporaryDirectory() as d:
-            self.assertTrue(self.pacman_lock(Path(d), 0, b'"pacman.exe","1234","Console","1","9,000 K"'))
+            self.assertTrue(self.pacman_lock(Path(d), "  1234  1  1  1234 pty0  197609 18:00:00 /usr/bin/pacman"))
 
-    def test_lock_stays_when_tasklist_fails(self):
+    def test_lock_stays_when_msys_bash_is_missing(self):
         with tempfile.TemporaryDirectory() as d:
-            self.assertTrue(self.pacman_lock(Path(d), 1, b""))
+            lock = Path(d) / "var/lib/pacman/db.lck"
+            lock.parent.mkdir(parents=True)
+            lock.write_bytes(b"")
+            with mock.patch.object(make_build, "out"):
+                make_build.msys_unlock(Path(d))
+            self.assertTrue(lock.exists())
 
 
 class ReadOnlySystemTest(unittest.TestCase):
