@@ -8,7 +8,7 @@
 // into its destination mix, folds the submixes, runs the mix effects and writes the device sink's stereo mix into a
 // single-producer single-consumer ring. The SDL audio thread drains that ring without taking any lock: an empty ring
 // plays silence and never blocks the render thread or the guest. ACR_AUDIO=none (or ACR_AUDIO_OFF) mixes without a
-// device; ACR_AUDIO_PREFILL_MS (0..500, default 20, 60 on Linux) is the queued audio the output waits for after start or
+// device; ACR_AUDIO_PREFILL_MS (0..500, default 60) is the queued audio the output waits for after start or
 // underrun.
 // The device's clock paces the render thread, as the audio hardware paces the Switch's DSP (audio_mixer_pace_ns): a
 // frame is rendered when the ring holds less than the output target, max(prefill, two device periods), and at least 4/5
@@ -109,12 +109,9 @@ static void report_once(Mixer *m, unsigned bit, const char *msg, int value) {
 // to whole 5 ms render blocks. Returns -1 for a value outside 0..500 ms.
 // The Linux default is higher, as in TotK Recomp (valentderah/totk-pc-recomp, MIT): at 20 ms the PipeWire queue
 // (max(prefill, two 1024-sample periods)) underran thousands of times within minutes in busy scenes there, and 60 ms
-// removed the underruns.
-#ifdef __linux__
+// removed the underruns. Windows uses 60 too: at 20 ms players heard crackling in busy scenes (every game frame over
+// 25 ms emptied the queue: 65-72 underruns a minute in one report) and on Bluetooth headphones.
 #define PREFILL_DEFAULT_MS 60
-#else
-#define PREFILL_DEFAULT_MS 20
-#endif
 static int prefill_blocks_for(const char *e) {
     if (!e || !*e) return PREFILL_DEFAULT_MS / 5;
     char *end;
