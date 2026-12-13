@@ -221,6 +221,55 @@ void ov_operation_mode_changed(void) {
     plat_xchg32(&mode_read_after_change, 1);
 }
 
+// Diagnosis, at every present (cheat finding, #47): ACR_MEMDUMP=<main offset>[><offset>...]:<bytes> follows a pointer
+// chain as an Atmosphere cheat does (58000000 <main offset>, then 58001000 <offset> for each ">"): p = [main + first],
+// then p = [p + offset], and writes the bytes at p to <log dir>/memdump-<present>.bin every ACR_MEMDUMP_EVERY presents
+// (default 300), the address in the log. Compare two dumps around a change seen in game (rupees spent, a level up).
+static void ov_memdump_tick(void) {
+    static int state = -1;
+    static uint64_t frames, every = 300, bytes;
+    static char chain[128];
+    if (state < 0) {
+        const char *e = cfg_get("ACR_MEMDUMP"), *n = cfg_get("ACR_MEMDUMP_EVERY");
+        const char *colon = e ? strrchr(e, ':') : NULL;
+        state = colon && (size_t)(colon - e) < sizeof chain && ldr_count();
+        if (state) {
+            memcpy(chain, e, (size_t)(colon - e));
+            bytes = strtoull(colon + 1, NULL, 16);
+            if (!bytes || bytes > (64u << 20)) state = 0;
+        }
+        if (n && atoi(n) > 0) every = (uint64_t)atoi(n);
+    }
+    if (!state || ++frames % every) return;
+    char tmp[128], *save = NULL;
+    snprintf(tmp, sizeof tmp, "%s", chain);
+    uint64_t p = ldr_module(0)->base;
+    for (char *t = strtok_r(tmp, ">", &save); t; t = strtok_r(NULL, ">", &save)) {
+        uint64_t at = p + strtoull(t, NULL, 16);
+        if (!plat_mem_readable(at, 8)) {
+            rt_log("memdump frame %llu: %s: %#llx is not readable", (unsigned long long)frames, chain,
+                   (unsigned long long)at);
+            return;
+        }
+        p = *(const volatile uint64_t *)(uintptr_t)at;
+    }
+    if (!plat_mem_readable(p, bytes)) {
+        rt_log("memdump frame %llu: %s -> %#llx: %#llx bytes not readable", (unsigned long long)frames, chain,
+               (unsigned long long)p, (unsigned long long)bytes);
+        return;
+    }
+    char path[PLAT_PATH_MAX * 3 + 64];
+    const char *lp = rt_log_path();
+    snprintf(path, PLAT_PATH_MAX * 3, "%s", lp ? lp : "logs/x");
+    char *s = plat_last_sep(path);
+    if (s) *s = 0;
+    size_t len = strlen(path);
+    snprintf(path + len, sizeof path - len, "/memdump-%llu.bin", (unsigned long long)frames);
+    int ok = plat_file_write(path, (const void *)(uintptr_t)p, bytes);
+    rt_log("memdump frame %llu: %s -> %#llx, %#llx bytes %s %s", (unsigned long long)frames, chain,
+           (unsigned long long)p, (unsigned long long)bytes, ok ? "in" : "NOT written to", path);
+}
+
 // Diagnosis, at every present: ACR_PEEK=<addr>:<words>[,<addr>:<words>...] logs that many 32-bit words of guest memory
 // at each address every 60 presents, or every ACR_PEEK_EVERY (GPU-written lists as the CPU sees them after write-back).
 void ov_peek_tick(void) {
@@ -235,6 +284,7 @@ void ov_peek_tick(void) {
         const char *n = cfg_get("ACR_PEEK_EVERY");
         if (n && atoi(n) > 0) every = (uint64_t)atoi(n);
     }
+    ov_memdump_tick();
     if (!state || ++frames % every) return;
     char tmp[256], *save = NULL;
     strcpy(tmp, spec);
@@ -630,27 +680,89 @@ static void make_dirs(const char *dir) {
     if (!plat_dir_exists(dir)) rt_fatal("account: cannot create %s", dir);
 }
 
+// The save folders of <profile>/save (fs_host.c names each after a Uid, high half first) that hold something.
+typedef struct { const char *dir; Uid found[8]; int n; } SaveScan;
+
+static int hex_uid(const char *s, Uid *out) {
+    uint64_t v[2] = {0, 0};
+    for (int i = 0; i < 32; i++) {
+        int c = s[i], d = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1;
+        if (d < 0) return 0;
+        v[i / 16] = v[i / 16] << 4 | (uint64_t)d;
+    }
+    if (s[32] || (!v[0] && !v[1])) return 0;
+    *out = (Uid){v[1], v[0]};
+    return 1;
+}
+
+static int count_entry(const char *name, int kind, uint64_t size, void *ctx) {
+    (void)name, (void)kind, (void)size;
+    ++*(int *)ctx;
+    return 0;   // one is enough
+}
+
+static int scan_save(const char *name, int kind, uint64_t size, void *ctx) {
+    SaveScan *s = ctx;
+    Uid u;
+    char sub[1200];
+    (void)size;
+    if (kind != PLAT_FS_DIR || !hex_uid(name, &u) || s->n == 8) return 1;
+    int entries = 0;
+    snprintf(sub, sizeof sub, "%s/%s", s->dir, name);
+    plat_fs_list(sub, count_entry, &entries);
+    if (entries) s->found[s->n++] = u;
+    return 1;
+}
+
+// Every install has the same Uid, so its save folder (fs_host.c names it after the Uid) has the same name on every PC:
+// a save copied from another install (RecompLauncher's cloud saves, or by hand) loads as it is (#51). Before, each
+// install drew a random one, kept in <profile>/account.uid; once, the save in that folder (or, when it has none, the
+// only other folder holding a save) is renamed to the shared one.
+static const Uid shared_uid = {1, 1};
+
+// Holding account_lock.
+static void move_old_save(const char *profile) {
+    SaveScan s = {0};
+    char dir[1100], path[1200], from[1200], to[1200];
+    snprintf(dir, sizeof dir, "%s/save", profile);
+    s.dir = dir;
+    if (!plat_dir_exists(dir)) return;
+    plat_fs_list(dir, scan_save, &s);
+    Uid old = {0, 0}, pick = {0, 0};
+    snprintf(path, sizeof path, "%s/account.uid", profile);
+    uint64_t got = 0;
+    uint8_t *b = plat_file_read(path, &got);
+    if (b && got == sizeof old) memcpy(&old, b, sizeof old);
+    free(b);
+    int others = 0;
+    for (int i = 0; i < s.n; i++) {
+        if (s.found[i].lo == shared_uid.lo && s.found[i].hi == shared_uid.hi) return;   // moved already
+        if (s.found[i].lo == old.lo && s.found[i].hi == old.hi) pick = old;
+        else others++;
+    }
+    if (!pick.lo && !pick.hi) {
+        if (others != 1) {
+            if (others) rt_log("account: %d saves of other installs in %s and none of this one: none is used", others, dir);
+            return;
+        }
+        for (int i = 0; i < s.n; i++) pick = s.found[i];
+    }
+    snprintf(from, sizeof from, "%s/%016llx%016llx", dir, (unsigned long long)pick.hi, (unsigned long long)pick.lo);
+    snprintf(to, sizeof to, "%s/%016llx%016llx", dir, (unsigned long long)shared_uid.hi,
+             (unsigned long long)shared_uid.lo);
+    plat_fs_rmdir(to);   // an empty one, made by a run before the save was copied here
+    if (plat_fs_rename(from, to, 1)) rt_fatal("account: cannot rename the save folder %s to %s", from, to);
+    rt_log("account: the save folder %s is now %s (the same name on every install)", from, to);
+    if (s.n > 1) rt_log("account: %d other save folders in %s are not used", s.n - 1, dir);
+}
+
 // Holding account_lock.
 static void load_uid(void) {
     if (local.lo || local.hi) return;
     const char *dir = rt_config()->profile;
-    char path[1100];
     make_dirs(dir);
-    need(snprintf(path, sizeof path, "%s/account.uid", dir) < (int)sizeof path, "account: path too long");
-    int64_t size = plat_file_size(path);
-    if (size <= 0) {
-        do need(plat_random(&local, sizeof local), "account: random uid");
-        while (!local.lo && !local.hi);
-        need(plat_file_write_atomic(path, &local, sizeof local), "account: persist the local account identity");
-        rt_log("account: new local account in %s", path);
-    } else {
-        uint64_t got = 0;
-        uint8_t *b = plat_file_read(path, &got);
-        if (b && got == sizeof local) memcpy(&local, b, sizeof local);
-        free(b);
-        if (got != sizeof local || (!local.lo && !local.hi))
-            rt_fatal("account: %s is not a local account identity (16 bytes)", path);
-    }
+    move_old_save(dir);
+    local = shared_uid;
 }
 
 // host.h: the save directory of fs_host.c is named after this Uid.

@@ -28,7 +28,7 @@
   ],
   "saves": [
     "{install}/dist/AgeOfCalamityRecomp/profile/save",
-    "{install}/dist/AgeOfCalamityRecomp/settings.ini"
+    "{install}/dist/AgeOfCalamityRecomp-SteamDeck/profile/save"
   ],
   "folders": {
     "saves": [{ "path": "{install}/dist/AgeOfCalamityRecomp/profile/save" }, { "path": "{install}/dist/AgeOfCalamityRecomp-SteamDeck/profile/save" }],
@@ -47,14 +47,23 @@
     },
     {
       "id": "output_res", "label": "Game resolution",
-      "help": "Size of the game's picture and interface. 1920 x 1080 is the default. Higher: sharper interface, more GPU load. 1280 x 720 suits the Steam Deck.",
+      "help": "Size of the game's picture and interface. 1920 x 1080 is the default. Higher: sharper interface, more GPU load. 1280 x 720 suits the Steam Deck. Wider sizes (21:9, 32:9, 32:10) widen the 3D view for ultrawide screens.",
       "choices": [
         { "label": "960 x 540", "set": { "display/output_res": "960x540" } },
         { "label": "1280 x 720", "set": { "display/output_res": "1280x720" } },
         { "label": "1600 x 900", "set": { "display/output_res": "1600x900" } },
         { "label": "1920 x 1080", "set": { "display/output_res": "1920x1080" } },
+        { "label": "1920 x 1200 (16:10)", "set": { "display/output_res": "1920x1200" } },
+        { "label": "2560 x 1080 (21:9)", "set": { "display/output_res": "2560x1080" } },
         { "label": "2560 x 1440", "set": { "display/output_res": "2560x1440" } },
-        { "label": "3840 x 2160", "set": { "display/output_res": "3840x2160" } }
+        { "label": "2560 x 1600 (16:10)", "set": { "display/output_res": "2560x1600" } },
+        { "label": "3440 x 1440 (21:9)", "set": { "display/output_res": "3440x1440" } },
+        { "label": "3840 x 1080 (32:9)", "set": { "display/output_res": "3840x1080" } },
+        { "label": "3840 x 1200 (32:10)", "set": { "display/output_res": "3840x1200" } },
+        { "label": "3840 x 1600 (21:9)", "set": { "display/output_res": "3840x1600" } },
+        { "label": "3840 x 2160", "set": { "display/output_res": "3840x2160" } },
+        { "label": "5120 x 1440 (32:9)", "set": { "display/output_res": "5120x1440" } },
+        { "label": "5120 x 1600 (32:10)", "set": { "display/output_res": "5120x1600" } }
       ],
       "defaults": { "display/output_res": "1920x1080" }
     },
@@ -247,6 +256,17 @@
         { "label": "On", "set": { "audio/audio_surround": "1" } }
       ],
       "defaults": { "audio/audio_surround": "0" }
+    },
+    {
+      "id": "pad_layout", "label": "Button layout",
+      "help": "Which physical button acts as A. Nintendo: the right one. Xbox and PlayStation: the bottom one. Automatic picks from your controller.",
+      "choices": [
+        { "label": "Automatic", "set": { "input/pad_layout": "auto" } },
+        { "label": "Nintendo (A right)", "set": { "input/pad_layout": "nintendo" } },
+        { "label": "Xbox (A bottom)", "set": { "input/pad_layout": "xbox" } },
+        { "label": "PlayStation (cross A)", "set": { "input/pad_layout": "playstation" } }
+      ],
+      "defaults": { "input/pad_layout": "nintendo" }
     },
     {
       "id": "prompts", "label": "Button prompts",

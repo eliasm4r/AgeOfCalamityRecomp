@@ -1075,7 +1075,7 @@ static void probe_children(void) {
     int parsed = p && sscanf(p + 10, "%16llx%16llx", &hi, &lo) == 2;
     int same = parsed && code == 0 && hi == probe_uid[1] && lo == probe_uid[0];
     CHECK(same, "the second run's account UID differs (exit %u): %s", code, out);
-    printf("account: UID %016llx%016llx in %s/account.uid, the same in a second run: %s\n",
+    printf("account: UID %016llx%016llx (save folder in %s/save), the same in a second run: %s\n",
            (unsigned long long)probe_uid[1], (unsigned long long)probe_uid[0], rt_config()->profile, same ? "yes" : "NO");
 
     // nvnBootstrapLoader returns the synthetic address of a proc (nvn_procs.c), 0 for an unknown name
