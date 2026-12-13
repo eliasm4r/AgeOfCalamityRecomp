@@ -460,6 +460,10 @@ int probe_cfg(void) {
     CHECK(plat_file_write(path, old_layout_own, sizeof old_layout_own - 1) && cfg_load(path) == 1 &&
               EQ(cfg_get("ACR_PAD_LAYOUT"), "nintendo") && EQ(cfg_get("ACR_PROMPTS"), "nintendo"),
           "a prompts line of the file's own wins over 0.1.9's pad_layout = xbox_prompts");
+    static const char xbox_layout[] = "[input]\r\npad_layout = xbox\r\n";
+    CHECK(plat_file_write(path, xbox_layout, sizeof xbox_layout - 1) && cfg_load(path) == 1 &&
+              EQ(cfg_get("ACR_PAD_LAYOUT"), "xbox"),
+          "settings.ini pad_layout = xbox stays xbox (the menu's Button layout row)");
     plat_file_delete(path);
     cfg_load("cfg-probe-missing.ini");
     int listed = 0;

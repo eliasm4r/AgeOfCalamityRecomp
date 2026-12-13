@@ -232,17 +232,10 @@ static void migrate(void) {
         if (!strcmp(entries[i].key, "PAD_LAYOUT")) layout = &entries[i];
         if (!strcmp(entries[i].key, "PROMPTS")) prompts = &entries[i];
     }
-    if (!layout || !strcasecmp(layout->value, "nintendo")) return;
-    // The menu has no layout row any more (the gamepad plays as on the Switch; the remapping rows change it): any
-    // other layout of an older settings.ini reads as nintendo. The environment still picks one (tests).
-    int old_prompts = !strcasecmp(layout->value, "xbox_prompts");
+    if (!layout || strcasecmp(layout->value, "xbox_prompts")) return;   // auto, nintendo, xbox, playstation: as written
     free(layout->value);
     layout->value = strdup("nintendo");
     layout->dirty = 1;
-    if (!old_prompts) {
-        rt_log("cfg: settings.ini pad_layout is read as nintendo (the A button on the right, as on the Switch)");
-        return;
-    }
     if (!prompts && n_entries < CFG_MAX_KEYS) entries[n_entries++] = (CfgEntry){strdup("PROMPTS"), strdup("xbox"), 1, 0};
     rt_log("cfg: settings.ini pad_layout = xbox_prompts is read as pad_layout = nintendo and prompts = %s",
            prompts ? prompts->value : "xbox");

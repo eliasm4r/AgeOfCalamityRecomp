@@ -564,13 +564,13 @@ static void row_window_size(void) {
     opt_choice_list("ACR_WINDOW_SIZE", UI_MENU_WINDOW_SIZE, pv, pn, n, UI_MENU_WINDOW_SIZE_DESC);
 }
 
-// The game resolution (resolution.c): 16:9 sizes from 960x540 to 3840x2160 (the game's own is 1920x1080), the 21:9 and
-// 32:9 ones up to 5120x1440 (no more pixels than 3840x2160; the 3D view widens to them), 16:10 at 1920x1200 and 2560x1600
+// The game resolution (resolution.c): 16:9 sizes from 960x540 to 3840x2160 (the game's own is 1920x1080), the 21:9,
+// 32:9 and 32:10 ones up to 5120x1600 (no more pixels than 3840x2160; the 3D view widens to them), 16:10 at 1920x1200 and 2560x1600
 // (the view grows in height), and the current value when it is another size.
 static void row_output_res(void) {
     static const char *const vals[] = {"960x540",   "1280x720",  "1600x900",  "1920x1080", "1920x1200", "2560x1080",
-                                       "2560x1440", "2560x1600", "3440x1440", "3840x1080", "3840x1600", "3840x2160",
-                                       "5120x1440"};
+                                       "2560x1440", "2560x1600", "3440x1440", "3840x1080", "3840x1200", "3840x1600",
+                                       "3840x2160", "5120x1440", "5120x1600"};
     enum { N = sizeof vals / sizeof *vals };
     char shown[N][32];
     const char *names[N];
@@ -939,9 +939,22 @@ static void restart_confirm(void) {
     ImGui::EndPopup();
 }
 
+// The note under the layout: Automatic with a gamepad connected, the layout it picked ("in use: Xbox"). NULL otherwise.
+static const char *pad_layout_note(void) {
+    int got = input_pad_layout();
+    if (got < 0 || strcmp(cfg_value("ACR_PAD_LAYOUT"), "auto")) return nullptr;
+    static char note[96];
+    snprintf(note, sizeof note, menu_text(UI_MENU_PAD_LAYOUT_IN_USE),
+             menu_text(got == PAD_LAYOUT_XBOX ? UI_MENU_PAD_LAYOUT_XBOX : UI_MENU_PAD_LAYOUT_NINTENDO));
+    return note;
+}
+
 static void tab_controls(float scale) {
     opt_begin("##controls", scale);
-    // No layout row: the gamepad always plays as on the Switch (A on the right button); the remapping rows change it.
+    // The layout: which face button acts as A (Nintendo: the right one; Xbox and PlayStation: the bottom one), live.
+    static const UiTextId layout[] = {UI_MENU_PAD_LAYOUT_AUTO, UI_MENU_PAD_LAYOUT_NINTENDO, UI_MENU_PAD_LAYOUT_XBOX,
+                                      UI_MENU_PAD_LAYOUT_PLAYSTATION};
+    opt_choice("ACR_PAD_LAYOUT", UI_MENU_PAD_LAYOUT, layout, 4, UI_MENU_PAD_LAYOUT_DESC, pad_layout_note());
     // The prompts row only when the setup wrote the prompts (tools/make_prompts.py; without them the row would only
     // say "files missing"), or they are in use.
     bool ask = false;
