@@ -115,6 +115,7 @@ TEXT = {
              "exFAT drive",
     "msys_own_bad": "the build's own MSYS2 in {0} does not work: delete that folder and build again",
     "msys_unlocked": "removed the lock an interrupted install left: {0}",
+    "msys_locked": "the package manager of this MSYS2 is still running, its lock stays: {0}",
     "tools_ok": "tools ready",
     "exit": "the command ended with code {0}",
     "no_win_linux": "the Windows version can only be built on Windows",
@@ -760,28 +761,22 @@ def tools_msys2(args) -> None:
 
 def msys_unlock(root: Path) -> None:
     """Removes the lock an interrupted pacman left, which stops every later install. With any pacman running, or when
-    that cannot be told, the lock stays and pacman says so itself."""
+    that cannot be told, the lock stays and pacman says so itself. Only a pacman of this MSYS2 counts: a stuck one of
+    another copy (C:\\msys64 next to ours, #50) kept the lock of ours forever."""
     lock = root / "var/lib/pacman/db.lck"
     if not lock.exists():
         return
+    # MSYS2's own ps lists only the processes of this copy. (Windows' process list through PowerShell failed on some
+    # PCs and the lock stayed for good, #53.)
+    running = "ps | grep -q '/usr/bin/pacman$'"
+    script = f"{running} || rm -f /var/lib/pacman/db.lck"
     if root == MSYS2_OWN:   # our own copy: a pacman of it still running was left by a closed setup (hung download)
-        try:
-            capture(["powershell", "-NoProfile", "-NonInteractive", "-Command",
-                     "Get-CimInstance Win32_Process -Filter \"Name='pacman.exe'\" | Where-Object { $_.ExecutablePath "
-                     f"-like '{root}\\*' }} | ForEach-Object {{ Stop-Process -Id $_.ProcessId -Force }}"])
-        except OSError:
-            pass
+        script = f"{running} && kill -9 $(ps | awk '/\\/usr\\/bin\\/pacman$/ {{print $1}}') && sleep 2; {script}"
     try:
-        p = capture(["tasklist", "/FI", "IMAGENAME eq pacman.exe", "/FO", "CSV", "/NH"])
-    except OSError:
-        return
-    if p.returncode or b"pacman.exe" in p.stdout.lower():
-        return
-    try:
-        lock.unlink()
-        out(tr("msys_unlocked", lock))
+        capture([root / "usr/bin/bash.exe", "-lc", script], env=msys_env())
     except OSError:
         pass
+    out(tr("msys_locked" if lock.exists() else "msys_unlocked", lock))
 
 
 def msys_works(args) -> bool:
