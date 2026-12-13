@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.16
 
 ### Added
 - **Button layout** (#52): F1 > Controls > Button layout picks which button confirms. Xbox and PlayStation put A on
