@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.17
 
 ### Changed
 - **Cheats apart from mods**: your own cheat files now go in a `cheats` folder next to the game, any name and as many
