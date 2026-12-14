@@ -195,15 +195,20 @@ for an emulator: `romfs/`, `exefs/` and `cheats/`, or the Atmosphere layout
 file or a piece of code two mods replace.
 
 - **Game files** (`romfs/`): used at the next start.
-- **Cheats**: `cheats/C3CF52BF2B05D731.txt` (game version 1.3.0), switched in **F1 > Cheats**. Cheats that change the
+- **Your own cheats**: any `.txt` cheat file (Atmosphere format, any name) in the `cheats/` folder next to the game
+  (`dist/AgeOfCalamityRecomp/cheats/`), not in `mods/`. **F1 > Cheats > Add a cheat file** makes one and opens the
+  folder. Each file is a group of the Cheats tab and does not show in the Mods tab; a file named after another game
+  version's build id is skipped.
+- **Cheats of a mod**: `cheats/C3CF52BF2B05D731.txt` (game version 1.3.0), switched in **F1 > Cheats**. Cheats that change the
   game's code are built into the game: after you add or change a cheat file, the game rebuilds itself once at its next
   start (the setup opens, builds, then starts the game again).
 - **ExeFS patches** (`exefs/*.ips`, `*.pchtxt`): built in the same way. Mods with code plugins (`subsdk*`), and the rare
   patch that changes constants the recompiled code has built in, are not supported; the Mods tab says why.
 
-On the Steam Deck there are no build tools: the PC builds the cheats and patches of its own game folder's `mods/`
-(`dist/AgeOfCalamityRecomp` when it builds the Windows version too, else `dist/AgeOfCalamityRecomp-SteamDeck`), so put
-the mods there, build, then copy the Steam Deck folder with the same `mods/` to the Deck.
+On the Steam Deck there are no build tools: the PC builds the cheats and patches of its own game folder's `cheats/`
+and `mods/` (`dist/AgeOfCalamityRecomp` when it builds the Windows version too, else
+`dist/AgeOfCalamityRecomp-SteamDeck`), so put them there, build, then copy the Steam Deck folder with the same
+`cheats/` and `mods/` to the Deck.
 
 ### Fan translations
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- **Cheats apart from mods**: your own cheat files now go in a `cheats` folder next to the game, any name and as many
+  as you like; they show in F1 > Cheats only, no longer in the Mods tab. **F1 > Cheats > Add a cheat file** asks a
+  name, makes the file and opens the folder. The Cheats tab tells the game's built-in cheats from the ones you added.
+  On update, a mod that held only a cheat file moves there by itself (`cheats/<mod name>.txt`), its cheats' switches
+  kept. Mods with cheats among other files work as before.
+
+### Fixed
+- **Typing in the F1 menu**: text boxes (the new cheat file's name, the amiibo folder) did not take typed letters.
+
 ## 0.5.16
 
 ### Added
