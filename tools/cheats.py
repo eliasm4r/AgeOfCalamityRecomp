@@ -8,7 +8,8 @@ patch: runtime/cheats.c runs it in its cheat VM.
 
   python tools/cheats.py --exefs <dir> --mods <mods folder> --patches <patch file> --out <patch file> --status <file>
 
-The cheat files are <mod>/cheats/<build id>.txt in each folder of --mods (or the Atmosphere places of that folder,
+The cheat files are any <name>.txt in the cheats folder beside --mods (group "cheats/<name>"), and
+<mod>/cheats/<build id>.txt in each folder of --mods (or the Atmosphere places of that folder,
 as runtime/mods.c finds them; the name's case does not matter), the build id the first 8 bytes of main's. Every mod's
 file is built, switched on or off: the runtime decides which run. --out gets the --patches file followed by one set
 per convertible cheat (`cheat_<hash>`, switch ACR_CHEAT_<HASH>, default off) and its sites. --status gets one line
@@ -107,6 +108,54 @@ def cheat_files(mods, bid):
                     out.append((mod.name, f))
                 break
     return out
+
+
+def loose_files(mods, bid):
+    """[("cheats/<name>", file)] of the player's own cheat files: any <name>.txt in the cheats folder beside mods, by
+    name; one named after another build id is that version's and skipped (runtime/cheats.c loose_cb)."""
+    folder = mods.parent / 'cheats'
+    if not folder.is_dir():
+        return []
+    def other(p):
+        s = p.stem
+        return len(s) == 16 and all(ch in '0123456789abcdefABCDEF' for ch in s) and s.lower() != bid.lower()
+    return [(f'cheats/{p.stem}', p) for p in sorted(folder.iterdir(), key=lambda p: p.name.encode())
+            if p.is_file() and p.suffix.lower() == '.txt' and not other(p)][:64]
+
+
+def migrate(mods, bid):
+    """Before 0.5.17 a player's own cheats were a mod holding only cheats/<bid>.txt: each such mod becomes
+    cheats/<mod>.txt beside mods, its folder goes, and the switches of its cheats in settings.ini follow (only when the
+    mod was on: a switched-off mod's cheats did not run). A mod with any other file is left as it is."""
+    if not mods.is_dir():
+        return
+    ini = mods.parent / 'settings.ini'
+    lines = ini.read_text(encoding='utf-8-sig').splitlines() if ini.is_file() else []
+    off = next((ln.split('=', 1)[1].strip().split('|') for ln in lines if ln.strip().startswith('mods_disabled')), [])
+    renames = {}
+    for mod, f in cheat_files(mods, bid):
+        folder = mods / mod
+        if [p for p in folder.rglob('*') if p.is_file()] != [f]:
+            continue
+        dest, i = mods.parent / 'cheats' / f'{mod}.txt', 1
+        while dest.exists():
+            i += 1
+            dest = mods.parent / 'cheats' / f'{mod} {i}.txt'
+        text = f.read_text(encoding='utf-8-sig', errors='replace')
+        dest.parent.mkdir(exist_ok=True)
+        f.replace(dest)
+        for d in sorted((p for p in folder.rglob('*') if p.is_dir()), key=lambda p: -len(p.parts)) + [folder]:
+            d.rmdir()   # empty now: only the file was there
+        if mod not in off:
+            for old, new in zip(parse(text, mod), parse(text, f'cheats/{dest.stem}')):
+                renames[f'cheat_{old.key.lower()}'] = f'cheat_{new.key.lower()}'
+        print(f'cheats: the cheat-only mod {mod} is now cheats/{dest.name}')
+    if renames:
+        out = []
+        for ln in lines:
+            k, eq, v = ln.partition('=')
+            out.append(renames[k.strip()] + ' =' + v if eq and k.strip() in renames else ln)
+        ini.write_text('\n'.join(out) + '\n', encoding='utf-8', newline='\n')
 
 
 def ops(words):
@@ -361,7 +410,9 @@ def main():
     sys.stdout.reconfigure(errors='replace')   # cheat names in a console without their characters
     m = Main(args.exefs / 'main')
     text = args.patches.read_text(encoding='utf-8')
-    files = cheat_files(args.mods, build_id(args.exefs / 'main'))
+    bid = build_id(args.exefs / 'main')
+    migrate(args.mods, bid)
+    files = loose_files(args.mods, bid) + cheat_files(args.mods, bid)
     cheats = [c for mod, f in files for c in parse(f.read_text(encoding='utf-8-sig', errors='replace'), mod)]
     sets, sites, status = [], [], []
     for c in cheats:

@@ -497,6 +497,32 @@ static void parse(char *s, const char *mod) {
     }
 }
 
+// ---- the player's own cheat files: any <name>.txt in the cheats folder next to the game, apart from the mods (no switch
+// in the Mods tab), each a group "cheats/<name>" (no mod folder name has a slash, so the switches never meet a mod's).
+// A file named after another build id is that game version's: skipped. tools/cheats.py loose_files reads the same.
+enum { LOOSE_MAX = 64 };
+static char g_loose[PLAT_PATH_MAX + 16];   // that folder, for the Cheats tab's "Add a cheat file"
+typedef struct {
+    char names[LOOSE_MAX][256];
+    int n;
+} Loose;
+static int other_build(const char *name, size_t n) {
+    if (n != 20) return 0;
+    for (size_t i = 0; i < 16; i++)
+        if (!strchr("0123456789abcdefABCDEF", name[i])) return 0;
+    return strcasecmp(name, g_file) != 0;
+}
+static int loose_cb(const char *name, int kind, uint64_t size, void *ctx) {
+    (void)size;
+    Loose *l = (Loose *)ctx;
+    size_t n = strlen(name);
+    if (kind == PLAT_FS_FILE && n > 4 && n < sizeof l->names[0] && !strcasecmp(name + n - 4, ".txt") &&
+        !other_build(name, n) && l->n < LOOSE_MAX)
+        memcpy(l->names[l->n++], name, n + 1);
+    return 1;
+}
+static int by_name(const void *a, const void *b) { return strcmp((const char *)a, (const char *)b); }
+
 // The file g_file in folder, its name in any case, into out; 0 when there is none.
 typedef struct {
     const char *dir;
@@ -640,6 +666,23 @@ void cheats_init(void) {
         free(text);
         g_files++;
     }
+    static Loose loose;
+    char *folder = g_loose;
+    snprintf(g_loose, sizeof g_loose, "%scheats", dir);
+    plat_fs_list(folder, loose_cb, &loose);
+    qsort(loose.names, (size_t)loose.n, sizeof loose.names[0], by_name);
+    for (int k = 0; k < loose.n; k++) {
+        snprintf(path, sizeof path, "%s" SEP "%s", folder, loose.names[k]);
+        char *text = read_text(path), group[300];
+        if (!text) {
+            rt_log("cheats: cannot read %s", path);
+            continue;
+        }
+        snprintf(group, sizeof group, "cheats/%.*s", (int)strlen(loose.names[k]) - 4, loose.names[k]);
+        parse(text, strdup(group));
+        free(text);
+        g_files++;
+    }
     for (int k = 0; k < mods_count(); k++) {   // the Mods tab's order, top first
         const ModInfo *mod = mods_at(k);
         if (!mod->enabled || mod->problem != MOD_OK || !mod->cheats[0] || !find_file(mod->cheats, path, sizeof path))
@@ -654,7 +697,7 @@ void cheats_init(void) {
         g_files++;
     }
     if (!g_files) {
-        rt_log("cheats: no enabled mod holds cheats/%s", g_file);
+        rt_log("cheats: no cheat file in cheats/ and no enabled mod holds cheats/%s", g_file);
         rebuild_if_needed(dir);   // an enabled mod's ExeFS patches may still wait for it
         return;
     }
@@ -711,9 +754,9 @@ void cheats_init(void) {
     for (int i = 0; i < g_n; i++) plain_name((char *)g_cheats[i].info.name);   // the hashes above read the file's bytes
     int on = 0;
     for (int i = 0; i < g_n; i++) on += g_cheats[i].on && g_cheats[i].info.kind != CHEAT_HEADING;
-    rt_log("cheats: %s in %d mods: %d cheats, %d on; %d code, %d while buttons are held, %d data, %d master, "
+    rt_log("cheats: %d files (mods: %s): %d cheats, %d on; %d code, %d while buttons are held, %d data, %d master, "
            "%d restore, %d headings, %d wait for a rebuild, %d not supported%s",
-           g_file, g_files, g_n, on, counts[CHEAT_CODE], counts[CHEAT_KEY], counts[CHEAT_DATA], counts[CHEAT_MASTER],
+           g_files, g_file, g_n, on, counts[CHEAT_CODE], counts[CHEAT_KEY], counts[CHEAT_DATA], counts[CHEAT_MASTER],
            counts[CHEAT_RESTORE], counts[CHEAT_HEADING], counts[CHEAT_REBUILD], counts[CHEAT_UNSUPPORTED],
            seen_dups ? " (repeated names numbered)" : "");
 }
@@ -740,6 +783,7 @@ const CheatInfo *cheats_info(int i) { return i >= 0 && i < g_n ? &g_cheats[i].in
 int cheats_on(int i) { return i >= 0 && i < g_n && g_cheats[i].on; }
 
 const char *cheats_file(void) { return g_file; }
+const char *cheats_folder(void) { return g_loose; }
 
 void cheats_set(int i, int on) {
     if (i < 0 || i >= g_n) return;

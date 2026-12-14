@@ -38,6 +38,7 @@ const CheatInfo *cheats_info(int i);
 int cheats_on(int i);                      // the player's switch (1 for a master cheat)
 void cheats_set(int i, int on);            // switches at once and sets the cheat's setting (the menu saves settings.ini)
 const char *cheats_file(void);             // "<build id>.txt", the name the files have for this game version
+const char *cheats_folder(void);   // the player's own cheat files: <dir of the game>/cheats ("" before cheats_init)
 // Every presented frame (the present path): the data cheats' VM and the button state of CHEAT_KEY cheats.
 void cheats_frame(uint64_t frame);
 // The button names of a mask ("ZL + Right stick left"), into buf.

@@ -47,6 +47,8 @@ class CheatsTest(unittest.TestCase):
             bid = cheats.build_id(EXEFS / 'main')
             (tmp / 'mods' / 'Mine' / 'cheats').mkdir(parents=True)
             (tmp / 'mods' / 'Mine' / 'cheats' / f'{bid.lower()}.txt').write_text(text, encoding='utf-8')
+            (tmp / 'mods' / 'Mine' / 'romfs').mkdir()   # not a cheat-only mod: cheats.py migrate leaves it in mods
+            (tmp / 'mods' / 'Mine' / 'romfs' / 'x').write_text('')
             out, status = tmp / 'patches.txt', tmp / 'cheats.status'
             subprocess.run([sys.executable, str(ROOT / 'tools' / 'cheats.py'), '--exefs', str(EXEFS), '--mods',
                             str(tmp / 'mods'), '--patches', str(ROOT / 'recomp' / 'patches-v130.txt'), '--out',
@@ -59,6 +61,43 @@ class CheatsTest(unittest.TestCase):
             self.assertIn(f'site cheat_{key.lower()} main {a:x} {orig:08x} d503201f', body)
             table = patches.load(out, layout.layout(EXEFS))
             self.assertTrue(any(s[0] == f'cheat_{key.lower()}' for s in table.sets))
+
+
+
+class CheatsFolderTest(unittest.TestCase):
+    """The player's cheats folder beside mods, and the move of the cheat-only mods of older versions into it."""
+    BID = 'C3CF52BF2B05D731'
+    TEXT = '[Inf]\n04000000 00000000 00000000\n[Inf]\n04000000 00000000 00000001\n'
+
+    def test_loose_and_migrate(self):
+        with tempfile.TemporaryDirectory() as d:
+            game = Path(d)
+            atm = f'atmosphere/contents/{cheats.TITLE}/cheats'
+            for mod, where in (('A', 'cheats'), ('B', atm), ('C', 'cheats')):
+                (game / 'mods' / mod / where).mkdir(parents=True)
+                (game / 'mods' / mod / where / f'{self.BID}.txt').write_text(self.TEXT)
+            (game / 'mods' / 'C' / 'romfs').mkdir()
+            (game / 'mods' / 'C' / 'romfs' / 'x').write_text('')
+            (game / 'cheats').mkdir()
+            (game / 'cheats' / 'A.txt').write_text('')
+            (game / 'cheats' / '0123456789ABCDEF.txt').write_text(self.TEXT)   # another game version's: skipped
+            old = [c.key.lower() for c in cheats.parse(self.TEXT, 'A')]
+            off = [c.key.lower() for c in cheats.parse(self.TEXT, 'B')]
+            (game / 'settings.ini').write_text(f'[cheats]\ncheat_{old[0]} = 1\ncheat_{old[1]} = 1\n'
+                                               f'cheat_{off[0]} = 1\n[mods]\nmods_disabled = B\n')
+            cheats.migrate(game / 'mods', self.BID)
+            self.assertFalse((game / 'mods' / 'A').exists())
+            self.assertFalse((game / 'mods' / 'B').exists())
+            self.assertTrue((game / 'mods' / 'C' / 'cheats' / f'{self.BID}.txt').exists())   # not cheats only: kept
+            self.assertEqual((game / 'cheats' / 'A 2.txt').read_text(), self.TEXT)   # A.txt was taken
+            self.assertEqual((game / 'cheats' / 'B.txt').read_text(), self.TEXT)
+            new = [c.key.lower() for c in cheats.parse(self.TEXT, 'cheats/A 2')]
+            ini = (game / 'settings.ini').read_text()
+            self.assertIn(f'cheat_{new[0]} = 1', ini)   # a switched-on mod's switches follow, a repeated name too
+            self.assertIn(f'cheat_{new[1]} = 1', ini)
+            self.assertIn(f'cheat_{off[0]} = 1', ini)   # a switched-off mod's do not
+            names = [m for m, _ in cheats.loose_files(game / 'mods', self.BID)]
+            self.assertEqual(names, ['cheats/A 2', 'cheats/A', 'cheats/B'])   # by file name, as runtime/cheats.c
 
 
 if __name__ == '__main__':

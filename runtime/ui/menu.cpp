@@ -61,6 +61,7 @@ extern const int rt_game_version;
 extern const char rt_port_version[];
 void cheats_frame(uint64_t frame);   // cheats.c
 bool tab_cheats(float scale);        // ui/cheats_tab.cpp; true: restart into the rebuild
+bool cheats_tab_modal(void);         // its name box is open: Q/E and Esc belong to it
 // audren.h pulls in cpu.h through host.h: the one call the Sound tab needs from it, as declared there.
 enum { AUDIO_DEVICE_NAME_MAX = 256 };
 int audio_output_devices(char (*names)[AUDIO_DEVICE_NAME_MAX], int max);
@@ -121,7 +122,7 @@ extern "C" void menu_quick_toggle(void) {
 }
 
 // ---- events from the window adapter, queued while the menu is open; the present path hands them to ImGui
-enum { EV_KEY, EV_POS, EV_BUTTON, EV_WHEEL, EV_FOCUS, EV_MAX = 256 };
+enum { EV_KEY, EV_POS, EV_BUTTON, EV_WHEEL, EV_FOCUS, EV_CHAR, EV_MAX = 256 };
 struct Ev { int type, a, b; float x, y; };
 static PlatMutex ev_lock = PLAT_MUTEX_INIT;
 static Ev ev_q[EV_MAX];
@@ -140,6 +141,9 @@ extern "C" void menu_event_mouse_pos(float x, float y) { push({EV_POS, 0, 0, x, 
 extern "C" void menu_event_mouse_button(int button, int down) { push({EV_BUTTON, button, down, 0, 0}); }
 extern "C" void menu_event_wheel(float dx, float dy) { push({EV_WHEEL, 0, 0, dx, dy}); }
 extern "C" void menu_event_focus(int focused) { push({EV_FOCUS, focused, 0, 0, 0}); }
+extern "C" void menu_event_char(unsigned c) { push({EV_CHAR, (int)c, 0, 0, 0}); }
+static std::atomic<int> g_wants_text;
+extern "C" int menu_wants_text(void) { return g_wants_text.load(std::memory_order_relaxed); }
 
 static void drain_events(ImGuiIO &io) {
     Ev q[EV_MAX];
@@ -156,6 +160,10 @@ static void drain_events(ImGuiIO &io) {
         case EV_BUTTON: io.AddMouseButtonEvent(e.a, e.b != 0); break;
         case EV_WHEEL: io.AddMouseWheelEvent(e.x, e.y); break;
         case EV_FOCUS: io.AddFocusEvent(e.a != 0); break;
+        case EV_CHAR:
+            if (e.a >= 0x10000) io.AddInputCharacter((unsigned)e.a);
+            else io.AddInputCharacterUTF16((ImWchar16)e.a);
+            break;
         }
     }
 }
@@ -1322,7 +1330,7 @@ static void layout_menu(uint32_t w, uint32_t h, float scale) {
     snprintf(version, sizeof version, menu_text(UI_MENU_VERSION), rt_port_version, game);
     title_line(menu_text(UI_MENU_TITLE), version);
 
-    int step = g_modal || binds_modal()                                                                  ? 0
+    int step = g_modal || binds_modal() || cheats_tab_modal()                                           ? 0
              : ImGui::IsKeyPressed(ImGuiKey_GamepadR1, false) || ImGui::IsKeyPressed(ImGuiKey_E, false) ? 1
              : ImGui::IsKeyPressed(ImGuiKey_GamepadL1, false) || ImGui::IsKeyPressed(ImGuiKey_Q, false) ? -1
                                                                                                          : 0;
@@ -1382,7 +1390,7 @@ static void layout_menu(uint32_t w, uint32_t h, float scale) {
     if (ImGui::Button(cont, ImVec2(bw, 0))) set_open(0);
     ImGui::SameLine();
     if (ImGui::Button(quit, ImVec2(bw, 0))) gfx_window_request_close();
-    bool was_modal = g_modal || binds_modal();
+    bool was_modal = g_modal || binds_modal() || cheats_tab_modal();
     if (g_tab != TAB_ADVANCED && g_tab != TAB_CONTROLS) g_modal = false;
     if (!was_modal && (ImGui::IsKeyPressed(ImGuiKey_Escape, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false)))
         set_open(0);
@@ -1727,6 +1735,7 @@ extern "C" int menu_overlay_frame(uint64_t frame, const MenuTarget *t, const cha
         if (g_quick.load()) layout_quick(t->width, t->height, scale);
         else layout_menu(t->width, t->height, scale);
     }
+    g_wants_text.store(open && io.WantTextInput, std::memory_order_relaxed);
     perf_draw(t, scale);
     pad_notice_draw(t, scale);
     ImGui::Render();

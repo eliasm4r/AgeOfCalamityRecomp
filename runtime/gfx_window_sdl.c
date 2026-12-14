@@ -217,6 +217,8 @@ static void window_main(void *arg) {
         SDL_Event e;
         if (SDL_WaitEventTimeout(&e, 100)) handle(&e);
         else input_sdl_idle();   // a cursor change requested from another thread meanwhile
+        int text = menu_wants_text();   // the menu's text box (the Deck shows its on-screen keyboard)
+        if (text != SDL_TextInputActive(g_win)) text ? SDL_StartTextInput(g_win) : SDL_StopTextInput(g_win);
     }
 }
 

@@ -74,6 +74,16 @@ extern "C" void menu_sdl_event(const SDL_Event *e) {
     case SDL_EVENT_MOUSE_WHEEL:
         if (menu_is_open()) menu_event_wheel(e->wheel.x, e->wheel.y);
         return;
+    case SDL_EVENT_TEXT_INPUT: {
+        if (!menu_is_open()) return;
+        const char *s = e->text.text;
+        size_t n = SDL_strlen(s);
+        while (n) {
+            Uint32 c = SDL_StepUTF8(&s, &n);
+            if (c >= 0x20) menu_event_char(c);
+        }
+        return;
+    }
     case SDL_EVENT_WINDOW_FOCUS_GAINED:
     case SDL_EVENT_WINDOW_FOCUS_LOST:
         menu_event_focus(e->type == SDL_EVENT_WINDOW_FOCUS_GAINED);

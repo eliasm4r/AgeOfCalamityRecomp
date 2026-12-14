@@ -71,6 +71,8 @@ typedef enum {
     UI_MENU_MODS_INSTALLED,
     UI_MENU_MODS_NONE,           // no mod folder yet: where to unpack one
     UI_MENU_MODS_OPEN, UI_MENU_MODS_OPEN_DESC,
+    UI_MENU_CHEATS_OPEN, UI_MENU_CHEATS_OPEN_DESC, UI_MENU_CHEATS_NEW_NAME, UI_MENU_CHEATS_NEW_OK,
+    UI_MENU_CHEATS_NEW_BAD, UI_MENU_CHEATS_BUILTIN, UI_MENU_CHEATS_ADDED,
     UI_MENU_MODS_ROW_DESC,       // printf: files it replaces, files it adds (as of this start)
     UI_MENU_MODS_OVERRIDDEN,     // printf: files a higher mod serves instead, that mod's name
     UI_MENU_MODS_MOVE_HINT,

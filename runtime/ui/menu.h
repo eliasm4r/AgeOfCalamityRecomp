@@ -36,6 +36,8 @@ void menu_event_mouse_pos(float x, float y);
 void menu_event_mouse_button(int button, int down);   // 0 left, 1 right, 2 middle
 void menu_event_wheel(float dx, float dy);
 void menu_event_focus(int focused);
+void menu_event_char(unsigned c);   // a typed character: a UTF-16 unit (Win32) or a code point (SDL)
+int menu_wants_text(void);          // a text box has the keyboard: SDL turns text input on for it
 
 // ---- the overlay, drawn into the swapchain image after the game image (gfx_present.c, present lock held)
 typedef struct {
