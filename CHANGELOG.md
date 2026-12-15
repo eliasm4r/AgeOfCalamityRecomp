@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.18
+
+### Added
+- **Older CPUs** (Intel Sandy Bridge / Ivy Bridge, AMD FX, CPUs without AVX2): the build now checks the CPU of the PC
+  it runs on and makes an x86-64-v2 build when it lacks AVX2, instead of a game that refuses to start. It runs slower
+  than the AVX2 build. `tools/build.py --cpu v2|v3` forces one.
+
 ## 0.5.17
 
 ### Changed

@@ -153,7 +153,7 @@ Target: Steam Deck (LCD or OLED), SteamOS 3.8 or newer. The Deck compiles nothin
 
 | Requirement | Why | Deck |
 |---|---|---|
-| x86-64-v3 (AVX2/FMA) | default build of the generated C | Zen 2: yes |
+| x86-64-v3 (AVX2/FMA) | build of the generated C on a PC with AVX2 (`--cpu auto`); a v2 build also runs | Zen 2: yes |
 | Linux 6.7 or newer | write watching with `userfaultfd` WP + `PAGEMAP_SCAN` | SteamOS 3.8 ships kernel 6.16 |
 | Vulkan 1.3 + `VK_EXT_external_memory_host` | importing the game's memory pools | RADV: yes |
 | `VK_EXT_graphics_pipeline_library` | building pipelines without stutter | RADV: yes |

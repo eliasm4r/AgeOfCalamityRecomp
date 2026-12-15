@@ -320,6 +320,28 @@ def cpu_check_flags(src: Path) -> str:
     return "\n  rtflags = $rtflags -march=x86-64" if src.name == "cpu_check.c" else ""
 
 
+def host_cpu_level() -> str:
+    """v3 if the CPU running the build has AVX2, FMA and BMI2, else v2. The player builds on the PC they play on.
+    Windows (UCRT64 Python is a native one, no /proc) asks the kernel; WSL and Linux read /proc/cpuinfo; unreadable, v3."""
+    # shortcut: Windows reports AVX2 only (AVX2 CPUs from Intel and AMD have FMA3 and BMI2); check those too if one lacks them
+    if WIN:
+        import ctypes
+        return "v3" if ctypes.windll.kernel32.IsProcessorFeaturePresent(40) else "v2"   # PF_AVX2_INSTRUCTIONS_AVAILABLE
+    try:
+        flags = next(l for l in Path("/proc/cpuinfo").read_text().splitlines() if l.startswith("flags")).split()
+    except (OSError, StopIteration):
+        return "v3"
+    return "v3" if {"avx2", "fma", "bmi2"} <= set(flags) else "v2"
+
+
+def set_cpu_level(level: str) -> None:
+    """--cpu: x86-64-v3 (AVX2/FMA/BMI2) or x86-64-v2 (SSE4.2/POPCNT; runtime/fma.c then gives the FMA)."""
+    for flags in (GEN_FLAGS, RT_FLAGS):
+        flags[flags.index("-march=x86-64-v3")] = f"-march=x86-64-{level}"
+    if level == "v2":
+        RT_FLAGS.append("-DRT_CPU_LEVEL=2")   # runtime/main.c and cpu_check.c check v2 instead
+
+
 def runtime_object(out: Path, src: Path) -> Path:
     """Object of a runtime source in <out>/obj; a .rc one gets .res.o (no clash with a .c of the same name)."""
     rel = src.relative_to(RUNTIME) if src.is_relative_to(RUNTIME) else Path(src.name)
@@ -822,12 +844,18 @@ def main(argv=None) -> int:
     ap.add_argument("--dist", default=str(ROOT / "dist" / "AgeOfCalamityRecomp-SteamDeck"), help="dist: output folder for the Deck")
     ap.add_argument("--xlate", action="store_true", help="dist: rebuilds the shader translator")
     ap.add_argument("--with-romfs", action="store_true", help="dist: also puts romfs.bin in (hard link on the same disk, else a copy)")
+    ap.add_argument("--cpu", choices=("auto", "v2", "v3"), default="auto",
+                    help="guest, host, dist: x86-64-v3 (AVX2) or v2 (older CPUs); auto = the CPU building it")
     ap.add_argument("steps", nargs="*", help="gen, guest, host, dist (default: gen, guest, host)")
     args = ap.parse_args(argv)
     args.steps = args.steps or ["gen", "guest", "host"]
     if set(args.steps) - {"gen", "guest", "host", "dist"}:
         ap.error("valid steps: gen, guest, host, dist")
     args.work = args.work.expanduser().resolve()
+    level = host_cpu_level() if args.cpu == "auto" else args.cpu
+    if set(args.steps) - {"gen"}:
+        print(f"cpu: x86-64-{level}")
+    set_cpu_level(level)
     args.work.mkdir(parents=True, exist_ok=True)
     if not (args.exefs / "main").exists():
         step_extract(args)

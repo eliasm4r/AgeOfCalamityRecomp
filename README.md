@@ -129,6 +129,8 @@ To remove everything, delete the install folder; on Windows also run `wsl --unre
 
 - **System**: Windows 10 (2004 or newer) or 11, or 64-bit Linux with `python3`
 - **Memory**: 8 GB of RAM, 16 GB recommended
+- **Processor**: any 64-bit CPU with SSE4.2 (Intel 2008 or newer, AMD 2011 or newer). With AVX2 (Intel Haswell
+  2013, AMD Ryzen or newer) the game gets faster code; older CPUs get a slower build by themselves
 - **Graphics**: a Vulkan 1.3 graphics card (any recent NVIDIA, AMD or Intel)
 - **Disk space**: about 46 GB during the first build, about 26 GB afterwards
 - **Internet**: for the first build, to download the tools. While you play, the game sends an anonymous player count
