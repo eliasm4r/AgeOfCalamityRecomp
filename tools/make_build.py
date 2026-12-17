@@ -811,7 +811,10 @@ def system_readonly() -> bool:
 
 
 def host_tools() -> bool:
-    return bool(shutil.which("clang") and shutil.which("ninja"))
+    # the whole of setup_wsl.sh's have_minimal: Bazzite ships clang and ninja but not the rest, and dnf refuses there
+    return (all(shutil.which(t) for t in ("clang", "ld.lld", "llvm-ar", "ninja", "make", "curl"))
+            and Path("/usr/include/vulkan/vulkan.h").is_file()
+            and subprocess.run(["python3", "-c", "import venv, ensurepip"], capture_output=True).returncode == 0)
 
 
 _use_box = None

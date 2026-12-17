@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **Bazzite and other read-only Linux systems**: the setup stopped at "Install the build tools" (dnf refused) when the
+  system already had clang and ninja but not the rest; the build tools now go into the distrobox container there too.
+
 ## 0.5.18
 
 ### Added
