@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.20
 
 ### Fixed
 - **RecompLauncher on Linux**: Easy Setup said the setup program was missing (its prepare step only named the
