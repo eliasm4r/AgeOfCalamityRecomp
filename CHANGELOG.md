@@ -5,6 +5,12 @@
 ### Fixed
 - **Bazzite and other read-only Linux systems**: the setup stopped at "Install the build tools" (dnf refused) when the
   system already had clang and ninja but not the rest; the build tools now go into the distrobox container there too.
+- **Shaders step on a hard disk**: the setup's "Prepare the shaders" step forced every one of its tens of thousands
+  of small cache files onto the disk one by one; on a hard disk (or a slow SSD) it took several hours. It now lets
+  the system write them as usual (a file a crash leaves broken is still found and translated again): on a test hard
+  disk the step went from over 3 hours to about 25 minutes; no change on a fast SSD.
+- **Setup time left**: on a PC where the shaders step is slow, the setup showed far too little time left (34 minutes
+  for about 2 hours); the step's time left now follows its own pace.
 
 ## 0.5.18
 

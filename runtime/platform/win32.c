@@ -482,7 +482,13 @@ int plat_file_replace(const char *from, const char *to) {
     return MoveFileExW(a, b, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
 }
 
-int plat_file_write_atomic(const char *path, const void *data, size_t n) {
+int plat_file_move_quick(const char *from, const char *to) {
+    wchar_t a[WPATH], b[WPATH];
+    if (!widen(from, a, WPATH) || !widen(to, b, WPATH)) return 0;
+    return MoveFileExW(a, b, MOVEFILE_REPLACE_EXISTING) != 0;
+}
+
+static int write_replace(const char *path, const void *data, size_t n, int durable) {
     char tmp[WPATH + 48];
     wchar_t a[WPATH], b[WPATH];
     int len = snprintf(tmp, sizeof tmp, "%s.%u.%u.tmp", path, (unsigned)GetCurrentProcessId(), (unsigned)GetCurrentThreadId());
@@ -490,12 +496,15 @@ int plat_file_write_atomic(const char *path, const void *data, size_t n) {
     HANDLE h = CreateFileW(a, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     if (h == INVALID_HANDLE_VALUE) return 0;
     DWORD put = 0;
-    int ok = WriteFile(h, data, (DWORD)n, &put, NULL) && put == n && FlushFileBuffers(h);
+    int ok = WriteFile(h, data, (DWORD)n, &put, NULL) && put == n && (!durable || FlushFileBuffers(h));
     CloseHandle(h);
-    if (ok && MoveFileExW(a, b, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) return 1;
+    if (ok && MoveFileExW(a, b, MOVEFILE_REPLACE_EXISTING | (durable ? MOVEFILE_WRITE_THROUGH : 0))) return 1;
     DeleteFileW(a);
     return 0;
 }
+
+int plat_file_write_atomic(const char *path, const void *data, size_t n) { return write_replace(path, data, n, 1); }
+int plat_file_write_quick(const char *path, const void *data, size_t n) { return write_replace(path, data, n, 0); }
 
 int plat_file_flush(const char *path) {
     wchar_t w[WPATH];

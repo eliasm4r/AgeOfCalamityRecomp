@@ -281,9 +281,13 @@ void plat_file_mkdir_p(const char *path);                 // creates every missi
 uint8_t *plat_file_read(const char *path, uint64_t *size);
 int plat_file_write(const char *path, const void *data, size_t n);   // create or truncate; 1 when all n bytes landed
 int plat_file_replace(const char *from, const char *to);  // rename, replacing to (write-through); 1 on success
+int plat_file_move_quick(const char *from, const char *to);   // the same, not written through (cache files); 1 on success
 // Writes path.<pid>.<tid>.tmp, flushes it to the disk and renames it over path: a crash leaves the old file or the new
 // one, never a torn or zero-filled one. 1 on success.
 int plat_file_write_atomic(const char *path, const void *data, size_t n);
+// The same without the flushes: the file appears whole, but a crash or power cut can leave it empty or zero-filled.
+// For cache files whose reader checks them (thousands of flushes made a slow disk take hours). 1 on success.
+int plat_file_write_quick(const char *path, const void *data, size_t n);
 int plat_file_flush(const char *path);                   // flushes a written file's data to the disk; 1 on success
 int plat_file_sync(FILE *f);                              // fflush, then the file's data to the disk; 1 on success
 // fseek and ftell with 64-bit offsets (a long is 32 bits on Windows).

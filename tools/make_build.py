@@ -209,6 +209,7 @@ SHADERS_XLATE = re.compile(r"prepare: (\d+) of (\d+) pairs")
 SHADERS_BUILD = re.compile(r"preparation progress: (\d+) of (\d+) variants")
 ROMFS_BYTES = re.compile(r"romfs progress: (\d+) of (\d+) MiB")   # tools/merge_romfs.py
 TICK = 2.0   # seconds between the ticker's looks
+OWN_PACE_AFTER = (60.0, 0.05)   # seconds and share of a measured step after which its time left is its own pace
 QUICK = 0.1  # a step done in under this share of its weight in seconds had nothing to do (Progress.finish)
 
 
@@ -323,7 +324,15 @@ class Progress:
         weights = [self.weight(i) for i in range(len(self.plan))]
         done = sum(weights[:self.index]) + weights[self.index] * self.inside
         total = max(1.0, sum(weights))
-        return min(1.0, done / total), int((total - done) * self.pace())
+        pace = self.pace()
+        later = sum(weights[self.index + 1:]) * pace
+        current = weights[self.index] * (1.0 - self.inside) * pace
+        took = time.monotonic() - self.step_started
+        if self.plan[self.index] in MEASURED and OWN_PACE_AFTER[0] <= took and OWN_PACE_AFTER[1] <= self.inside < 1.0:
+            # its own lines measure it: its own pace (a slow shaders step on a PC whose compile was quick showed
+            # "34 min left" for 2 hours)
+            current = took / self.inside * (1.0 - self.inside)
+        return min(1.0, done / total), int(current + later)
 
     def report(self):
         if not self.plan:
