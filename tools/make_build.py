@@ -432,10 +432,15 @@ def pacman(args, options: str) -> None:
     msys(args, "pacman " + options)
 
 
+_box_ready = False   # s_tools set up the box and its venv in this run
+
+
 def tool_python() -> str:
     """The Python with cryptography, lz4 and numpy: this one on Windows (the launcher's embedded Python or MSYS2's),
-    the venv on Linux."""
-    if not WIN and VENV_PY.is_file():
+    the venv on Linux. With the box, only once the tools step has made the venv in there: a venv an older version
+    made on the system itself points at the system's Python, which the box lacks (Bazzite: "executable file
+    .venvs/AgeOfCalamityRecomp/bin/python not found" at the check step)."""
+    if not WIN and VENV_PY.is_file() and (_box_ready or not use_box()):
         return str(VENV_PY)
     return sys.executable
 
@@ -626,7 +631,7 @@ def check_dump(args) -> None:
     # files can only be identified once unpacked (plain_dump, after the tools step).
     if any(p.suffix.lower() in COMPRESSED for p in nsps):
         return
-    if WIN or VENV_PY.is_file():
+    if WIN or tool_python() == str(VENV_PY):
         inventory(args)
     elif not args.nsp:   # files chosen one by one may have any name: the inventory checks them once it can
         miss = [tr("base")] * (not any(BASE_ID in p.name.upper() for p in nsps)) + \
@@ -877,6 +882,8 @@ def s_tools(args) -> str:
         out(tr("box", BOX))
         box_create()
         run(["distrobox", "enter", BOX, "--", "bash", ROOT / "tools/setup_wsl.sh", "--minimal"], cwd=str(ROOT))
+        global _box_ready
+        _box_ready = True
     else:
         if system_readonly() and not host_tools():
             raise StepFailed(tr("readonly"))

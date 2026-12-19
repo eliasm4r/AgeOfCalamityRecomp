@@ -655,6 +655,17 @@ class ReadOnlySystemTest(unittest.TestCase):
             make_build.box_create()
         self.assertEqual(made, [])   # already there: nothing to make
 
+    def test_box_venv_only_after_the_tools_step(self):
+        """A venv the system made before (Bazzite on 0.5.17) points at a Python the box lacks: the check step uses the
+        setup's own Python until the tools step has made the venv in the box."""
+        make_build._use_box = True
+        with mock.patch.object(make_build, "WIN", False), mock.patch.object(make_build, "_box_ready", False), \
+                mock.patch.object(Path, "is_file", lambda self: True):
+            self.assertEqual(make_build.tool_python(), sys.executable)
+            make_build._box_ready = True
+            self.assertEqual(make_build.tool_python(), str(make_build.VENV_PY))
+        make_build._use_box = False
+
     def test_wraps_the_venv_python_only(self):
         make_build._use_box = True
         venv = [make_build.VENV_PY, "-u", "tools/build.py"]

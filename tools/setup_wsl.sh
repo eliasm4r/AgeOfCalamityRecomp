@@ -69,8 +69,10 @@ fi
 # Some Ubuntu versions install lld as ld.lld-NN; the dist step calls ld.lld through clang (-fuse-ld=lld).
 command -v ld.lld >/dev/null || { echo "ERROR: ld.lld not found after the install" >&2; exit 1; }
 
-if [ ! -x "$HOME/.venvs/AgeOfCalamityRecomp/bin/python" ]; then
-    python3 -m venv "$HOME/.venvs/AgeOfCalamityRecomp"
+# a venv another system made (Bazzite's own Python before the distrobox, for one) has a python that does not run
+# here: made again
+if ! "$HOME/.venvs/AgeOfCalamityRecomp/bin/python" -c "" >/dev/null 2>&1; then
+    python3 -m venv --clear "$HOME/.venvs/AgeOfCalamityRecomp"
     "$HOME/.venvs/AgeOfCalamityRecomp/bin/python" -m pip install -q --upgrade pip
 fi
 if [ $MINIMAL = 1 ]; then

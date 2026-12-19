@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.21
+
+### Fixed
+- **Bazzite after an older version**: the setup stopped at "Check your game files" with "executable file
+  .venvs/AgeOfCalamityRecomp/bin/python not found": an earlier version had made its Python environment with the
+  system's own Python, which the build tools' container does not have. The container now makes its own, and the
+  check step no longer needs it.
+
 ## 0.5.20
 
 ### Fixed
