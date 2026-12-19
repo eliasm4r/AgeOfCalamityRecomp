@@ -638,6 +638,23 @@ class ReadOnlySystemTest(unittest.TestCase):
         with mock.patch.object(make_build.shutil, "which", lambda n: have.get(n)):
             self.assertFalse(make_build.host_tools())
 
+    def test_box_create_stops_when_distrobox_made_nothing(self):
+        """distrobox create returned but no container: stop with a message, not "no such container" at the next enter."""
+        listing = mock.Mock(returncode=0, stdout=b"ID | NAME | STATUS | IMAGE\n")
+        made = []
+        with mock.patch.object(make_build, "capture", lambda cmd: listing), \
+                mock.patch.object(make_build, "run", lambda cmd, **k: made.append(cmd)):
+            with self.assertRaises(make_build.StepFailed) as e:
+                make_build.box_create()
+        self.assertEqual(made[0][:3], ["distrobox", "create", "--yes"])
+        self.assertIn("distrobox create --name " + make_build.BOX, str(e.exception))
+        listing.stdout = b"ID | NAME | STATUS | IMAGE\nab12 | " + make_build.BOX.encode() + b" | Up | archlinux\n"
+        made.clear()
+        with mock.patch.object(make_build, "capture", lambda cmd: listing), \
+                mock.patch.object(make_build, "run", lambda cmd, **k: made.append(cmd)):
+            make_build.box_create()
+        self.assertEqual(made, [])   # already there: nothing to make
+
     def test_wraps_the_venv_python_only(self):
         make_build._use_box = True
         venv = [make_build.VENV_PY, "-u", "tools/build.py"]
@@ -654,7 +671,8 @@ class ReadOnlySystemTest(unittest.TestCase):
         args = mock.Mock(deck=True, windows=False)
         for listed, creates in ((b"", True), (table, False)):
             calls.clear()
-            with mock.patch.object(make_build, "WIN", False),                     mock.patch.object(make_build, "run", lambda cmd, **kw: calls.append([str(c) for c in cmd])),                     mock.patch.object(make_build, "capture", lambda cmd, **kw: mock.Mock(stdout=listed)),                     redirect_stdout(io.StringIO()):
+            with mock.patch.object(make_build, "WIN", False),                     mock.patch.object(make_build, "run", lambda cmd, **kw: calls.append([str(c) for c in cmd])),                     mock.patch.object(make_build, "capture", lambda cmd, **kw: mock.Mock(
+                        returncode=0, stdout=table if any(c[:2] == ["distrobox", "create"] for c in calls) else listed)),                     redirect_stdout(io.StringIO()):
                 self.assertEqual(make_build.s_tools(args), "ok")
             self.assertEqual(any(c[:2] == ["distrobox", "create"] for c in calls), creates)
             self.assertEqual(calls[-1][:4], ["distrobox", "enter", make_build.BOX, "--"])

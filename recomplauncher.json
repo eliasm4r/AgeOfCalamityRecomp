@@ -9,7 +9,7 @@
     "check": { "ids": ["01002B00111A2000"] }
   },
   "prepare": {
-    "program": ["python/python.exe"],
+    "program": ["python/python.exe", "setup.sh"],
     "args": ["-u", "{install}/installer/setup.py", "--prepare", "--game-dir", "{game}"],
     "label": "Builds the game from your copy: unpacks it, translates and compiles the game code, then prepares the shaders. 20 to 30 minutes the first time; an update only redoes what changed.",
     "timeout": 14400

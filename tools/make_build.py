@@ -162,6 +162,8 @@ TEXT = {
                  "or Linux PC and copy the dist/AgeOfCalamityRecomp-SteamDeck folder here (README, Steam Deck section)",
     "box": "read-only system: the build tools go into a distrobox container, {0} (Arch Linux; the first time it "
             "downloads the image and the tools, a few minutes)",
+    "box_missing": "distrobox did not make the build tools' container {0} (its messages are above). Make it in a "
+                    "terminal with: distrobox create --name {0} --image {1} , then run the setup again",
 }
 
 
@@ -846,11 +848,23 @@ def box_wrap(cmd: list) -> list:
     return list(cmd)
 
 
-def box_create() -> None:
+def box_names() -> set:
+    """The containers distrobox lists (its NAME column; every column, so a version that orders them otherwise still
+    finds the box)."""
     have = capture(["distrobox", "list", "--no-color"])
-    names = {c.strip() for line in have.stdout.decode("utf-8", "replace").splitlines() for c in line.split("|")}
-    if BOX not in names:
-        run(["distrobox", "create", "--yes", "--name", BOX, "--image", BOX_IMAGE])
+    if have.returncode:
+        have = capture(["distrobox", "list"])
+    return {c.strip() for line in have.stdout.decode("utf-8", "replace").splitlines() for c in line.split("|")}
+
+
+def box_create() -> None:
+    """Makes the box unless it is there, then checks it is: otherwise the next distrobox enter asks "Create it now?"
+    with no one to answer and stops with "no such container" (a Bazzite report)."""
+    if BOX in box_names():
+        return
+    run(["distrobox", "create", "--yes", "--name", BOX, "--image", BOX_IMAGE])
+    if BOX not in box_names():
+        raise StepFailed(tr("box_missing", BOX, BOX_IMAGE))
 
 
 def s_tools(args) -> str:

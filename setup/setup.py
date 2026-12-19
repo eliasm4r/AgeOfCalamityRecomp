@@ -1137,6 +1137,7 @@ def prepare(args):
     place, then make_build.py runs with the same arguments, its output on this console."""
     if PACKAGED:
         install_files(BUNDLE, lambda: False)
+    args = args[args.index("--prepare"):]   # through setup.sh (Linux) the launcher's "-u <script>" come first
     return subprocess.call([python_exe(), "-u", str(ROOT / "tools" / "make_build.py"), *args], cwd=str(ROOT))
 
 

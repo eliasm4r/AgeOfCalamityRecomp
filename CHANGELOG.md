@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **RecompLauncher on Linux**: Easy Setup said the setup program was missing (its prepare step only named the
+  Windows Python); it now runs the build through `setup.sh`, without needing tkinter.
+- **Bazzite**: when distrobox did not make the build tools' container, the setup went on and stopped at "no such
+  container 'acr-build'"; it now checks the container is there and says how to make it.
+
 ## 0.5.19
 
 ### Fixed
