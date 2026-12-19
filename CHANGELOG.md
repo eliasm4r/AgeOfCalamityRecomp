@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.19
 
 ### Fixed
 - **Bazzite and other read-only Linux systems**: the setup stopped at "Install the build tools" (dnf refused) when the
