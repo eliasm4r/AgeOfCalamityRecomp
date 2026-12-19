@@ -410,7 +410,23 @@ class ProgressTest(unittest.TestCase):
         p.line("[50/100] cc main.c")
         value, left = self.last()
         self.assertAlmostEqual(value, (5 + 480 * 0.475) / 885, places=3)
-        self.assertAlmostEqual(left / ((885 - 5 - 480 * 0.475) * 250 / (5 + 480 * 0.475)), 1, places=2)
+        # this step at its own pace (240 s for 47.5 %), the shaders at this PC's pace so far
+        own = 240 / 0.475 * (1 - 0.475)
+        self.assertAlmostEqual(left / (own + 400 * 250 / (5 + 480 * 0.475)), 1, places=2)
+
+    def test_slow_step_at_its_own_pace(self):
+        """A quick compile then a slow shaders step (a hard disk): the time left follows the shaders step's own pace,
+        not the average that showed 34 minutes left for about 2 hours."""
+        p = self.p
+        p.start([("winbuild", None), ("shaders", None)], False)
+        p.step(0)
+        self.now += 240   # twice the guessed speed
+        p.finish("ok")
+        p.step(1)
+        self.now += 5701
+        p.line("gfx_shader: prepare: 15830 of 40727 pairs, 22727 translated, 5701264 ms")
+        inside = 0.9 * 15830 / 40727
+        self.assertAlmostEqual(self.last()[1] / (5701 / inside * (1 - inside)), 1, places=2)
 
     def test_quick_step_weighs_nothing(self):
         p = self.p
@@ -602,19 +618,25 @@ class ReadOnlySystemTest(unittest.TestCase):
         make_build._use_box = None
         self.addCleanup(setattr, make_build, "_use_box", None)
 
-    def box(self, readonly=True, distrobox=True, clang=False):
-        which = {"distrobox": "/usr/bin/distrobox" if distrobox else None,
-                 "clang": "/usr/bin/clang" if clang else None, "ninja": "/usr/bin/ninja" if clang else None}
+    def box(self, readonly=True, distrobox=True, tools=False):
+        which = {"distrobox": "/usr/bin/distrobox" if distrobox else None}
         return (mock.patch.object(make_build, "system_readonly", lambda: readonly),
-                mock.patch.object(make_build.shutil, "which", lambda n: which.get(n)))
+                mock.patch.object(make_build.shutil, "which", lambda n: which.get(n)),
+                mock.patch.object(make_build, "host_tools", lambda: tools))
 
     def test_box_only_on_a_read_only_system_without_tools(self):
-        for readonly, distrobox, clang, want in ((True, True, False, True), (False, True, False, False),
+        for readonly, distrobox, tools, want in ((True, True, False, True), (False, True, False, False),
                                                  (True, False, False, False), (True, True, True, False)):
             make_build._use_box = None
-            a, b = self.box(readonly, distrobox, clang)
-            with a, b:
-                self.assertEqual(make_build.use_box(), want, (readonly, distrobox, clang))
+            a, b, c = self.box(readonly, distrobox, tools)
+            with a, b, c:
+                self.assertEqual(make_build.use_box(), want, (readonly, distrobox, tools))
+
+    def test_clang_and_ninja_alone_are_not_the_tools(self):
+        """Bazzite ships clang and ninja but not lld, make, the Vulkan headers...: still the box (report 207214)."""
+        have = {"clang": "/usr/bin/clang", "ninja": "/usr/bin/ninja"}
+        with mock.patch.object(make_build.shutil, "which", lambda n: have.get(n)):
+            self.assertFalse(make_build.host_tools())
 
     def test_wraps_the_venv_python_only(self):
         make_build._use_box = True
@@ -639,8 +661,8 @@ class ReadOnlySystemTest(unittest.TestCase):
             self.assertTrue(calls[-1][-2].endswith("setup_wsl.sh") and calls[-1][-1] == "--minimal")
 
     def test_read_only_without_distrobox_stops_with_a_message(self):
-        a, b = self.box(readonly=True, distrobox=False)
-        with a, b, mock.patch.object(make_build, "WIN", False), redirect_stdout(io.StringIO()),                 self.assertRaises(make_build.StepFailed) as e:
+        a, b, c = self.box(readonly=True, distrobox=False)
+        with a, b, c, mock.patch.object(make_build, "WIN", False), redirect_stdout(io.StringIO()),                 self.assertRaises(make_build.StepFailed) as e:
             make_build.s_tools(mock.Mock(deck=True, windows=False))
         self.assertIn("distrobox", str(e.exception))
 
