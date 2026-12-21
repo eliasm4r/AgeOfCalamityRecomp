@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.23
 
 ### Fixed
 - **Setup stuck at "Install the build tools"**: MSYS2's first start could wait forever (last line "gpg: starting
