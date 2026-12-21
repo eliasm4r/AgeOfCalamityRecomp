@@ -377,6 +377,26 @@ class DumpSourcesTest(unittest.TestCase):
             args = SimpleNamespace(game_dir=None, nsp=[d / "elsewhere.nsp"])
             self.assertEqual(make_build.dump_args(args), ["--nsp", d / "elsewhere.nsp"])
 
+    def test_compressed_copy_of_a_plain_package_is_skipped(self):
+        """#56: the base game chosen as .nsp and as .nsz; the .nsz is not unpacked, the other .nsz are."""
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            names = ("Game [01002B00111A2000][v0] (10.65 GB).nsp", "Game [01002B00111A2000][v0] (10.65 GB).nsz",
+                     "Game [01002B00111A2800][v327680] (0.43 GB).nsz")
+            for n in names:
+                (d / n).write_bytes(b"x")
+            args = SimpleNamespace(game_dir=None, nsp=[d / n for n in names])
+            ran, lines = [], []
+            with mock.patch.object(make_build, "run", lambda cmd, **k: ran.append(cmd)), \
+                    mock.patch.object(make_build, "inventory", lambda a: None), \
+                    mock.patch.object(make_build, "out", lines.append):
+                make_build.plain_dump(args)
+            self.assertEqual([Path(c).name for c in ran[0][4:]], [names[2]])
+            self.assertEqual(len(args.nsp), 2)
+            self.assertIn(d / names[0], args.nsp)
+            self.assertTrue(lines and names[1] in lines[0])
+
 
 class ProgressTest(unittest.TestCase):
     """make_build's progress and time left, on a fake clock, without its ticker thread."""

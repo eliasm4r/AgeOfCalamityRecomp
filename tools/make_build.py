@@ -118,6 +118,10 @@ TEXT = {
     "msys_locked": "the package manager of this MSYS2 is still running, its lock stays: {0}",
     "tools_ok": "tools ready",
     "exit": "the command ended with code {0}",
+    "msys_fork": "MSYS2 could not start its programs (fork error): an antivirus or Windows' Exploit protection "
+                 "is blocking it. Add {0} to your antivirus exclusions, check that \"Force randomization for images "
+                 "(Mandatory ASLR)\" is off in Windows Security > App & browser control > Exploit protection, then "
+                 "build again",
     "no_win_linux": "the Windows version can only be built on Windows",
     "missing_file": "missing {0}",
     "folder_ok": "folder ready: {0}",
@@ -149,6 +153,7 @@ TEXT = {
     "p_updates": "there is more than one update 1.3.0 among your NSPs; keep one",
     "p_wrong_update": "your update is another version (v{0}; 1.4.1 is v458752). AgeOfCalamityRecomp only works "
                        "with update 1.3.0 (v327680): replace the update NSP with the 1.3.0 one and build again",
+    "nsz_dup": "{0}: skipped, the same title and version is also chosen as a plain NSP or XCI",
     "no_nsp": "there are no .nsp, .xci, .nsz or .xcz files in the chosen folder or files",
     "archive": "{} is a compressed archive: unpack it first, then choose the .nsp, .xci, .nsz or .xcz inside",
     "wrong_build": "the extracted game code is not version 1.3.0. AgeOfCalamityRecomp only works with update 1.3.0 (v327680); "
@@ -360,9 +365,13 @@ def run(cmd, cwd=None, env=None, problems=None) -> None:
     env = dict(env or os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", WSL_UTF8="1")
     p = subprocess.Popen([str(c) for c in box_wrap(cmd)], cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                          stdin=subprocess.DEVNULL)
+    forked = []   # MSYS2's "dofork: child ... died unexpectedly": something blocks its processes (#59)
+
     def read():
         for raw in iter(p.stdout.readline, b""):
             line = raw.decode("utf-8", "replace").rstrip("\r\n").replace("\x00", "")
+            if "dofork: child" in line:
+                forked.append(line)
             if line.startswith("@@PROBLEM ") and problems is not None:
                 problems.append(tuple((line.split(" ", 2) + [""])[1:3]))
             elif line.strip():
@@ -374,6 +383,8 @@ def run(cmd, cwd=None, env=None, problems=None) -> None:
     reader.start()
     p.wait()
     reader.join(5)
+    if p.returncode and forked:
+        raise StepFailed(tr("msys_fork", Path(str(cmd[0])).parents[2] if str(cmd[0]).endswith("bash.exe") else "the MSYS2 folder"))
     if p.returncode:
         raise StepFailed(tr("exit", p.returncode))
 
@@ -650,14 +661,28 @@ def inventory(args) -> None:
         raise
 
 
+def name_tag(p: Path):
+    """The "[title id][vN]" most dump names carry, or None."""
+    m = re.search(r"\[(0100[0-9A-F]{12})\].*?\[v(\d+)\]", p.name, re.I)
+    return (m[1].upper(), m[2]) if m else None
+
+
 def plain_dump(args) -> None:
-    """NSZ and XCZ into plain NSPs (tools/unpack_nsz.py); the steps after this one read those. Removed after the DLC step."""
+    """NSZ and XCZ into plain NSPs (tools/unpack_nsz.py); the steps after this one read those. Removed after the DLC step.
+    A compressed copy of a title also chosen plain is left out: unpacking it adds nothing and a damaged one stopped
+    the build (#56)."""
     import unpack_nsz
     packages = dump_nsps(args)
+    plain = {name_tag(p) for p in packages if p.suffix.lower() not in COMPRESSED} - {None}
+    dups = [p for p in packages if p.suffix.lower() in COMPRESSED and name_tag(p) in plain]
+    for p in dups:
+        out(tr("nsz_dup", p.name))
+    packages = [p for p in packages if p not in dups]
     compressed = [p for p in packages if p.suffix.lower() in COMPRESSED]
-    if not compressed:
+    if not compressed and not dups:
         return
-    run([tool_python(), ROOT / "tools/unpack_nsz.py", "--out", UNPACKED, *compressed])
+    if compressed:
+        run([tool_python(), ROOT / "tools/unpack_nsz.py", "--out", UNPACKED, *compressed])
     args.nsp = [unpack_nsz.plain_path(UNPACKED, p) if p in compressed else p for p in packages]
     args.game_dir = None
     inventory(args)

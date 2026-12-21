@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **No Vulkan driver**: Windows refused to start the game with only "a DLL is missing", which led to installing
+  Visual C++ for nothing. The game now says that Vulkan (the graphics card driver) is missing.
+- **Base game chosen as both .nsp and .nsz**: the setup unpacked the .nsz anyway and stopped when it was damaged
+  ("its hash does not match"); a compressed copy of a title also chosen as a plain NSP or XCI is now left out.
+- **"Install the build tools" ended with code 254**: when an antivirus or Windows' Exploit protection stops MSYS2
+  from starting its programs, the setup now says so and what to change.
+
 ## 0.5.21
 
 ### Fixed
