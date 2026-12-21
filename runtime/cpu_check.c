@@ -26,3 +26,14 @@ __attribute__((constructor(101))) static void cpu_check(void) {
 #endif
     exit(1);
 }
+
+#ifdef _WIN32   // vulkan-1.dll is delay-loaded (tools/build.py vulkan_delay_lib): without it, say so before any call (#57)
+#define VK_MSG "Vulkan was not found on this PC (vulkan-1.dll), and AgeOfCalamityRecomp needs it.\n" \
+               "Install the latest driver for your graphics card from NVIDIA, AMD or Intel, then start the game again."
+__attribute__((constructor(102))) static void vulkan_check(void) {
+    if (LoadLibraryA("vulkan-1.dll")) return;
+    fprintf(stderr, "FATAL: %s\n", VK_MSG);
+    MessageBoxA(NULL, VK_MSG, "AgeOfCalamityRecomp", MB_OK | MB_ICONERROR);
+    exit(1);
+}
+#endif

@@ -408,11 +408,32 @@ def write_if_changed(path: Path, text: str) -> None:
     path.write_bytes(data)
 
 
+def vulkan_delay_lib(out: Path) -> Path:
+    """An import library of vulkan-1.dll that lld delay-loads (llvm-dlltool's short format: lld keeps MSYS2's own as a
+    plain import): without a Vulkan driver Windows refuses to start an executable that imports it, with no word of
+    Vulkan (#57), and runtime/cpu_check.c could not say why."""
+    dst = out / "libvulkan-1-delay.a"
+    if dst.is_file():
+        return dst
+    imp = Path(need("clang")).parent.parent / "lib" / "libvulkan-1.dll.a"
+    nm = subprocess.run([need("llvm-nm"), str(imp)], check=True, capture_output=True, text=True).stdout
+    names = sorted({f[2] for f in (line.split() for line in nm.splitlines()) if len(f) == 3 and f[1] == "T" and f[2].startswith("vk")})
+    if not names:
+        sys.exit(f"ERROR: no Vulkan function in {imp}")
+    deffile = out / "vulkan-1.def"
+    deffile.write_text("LIBRARY vulkan-1.dll\nEXPORTS\n" + "\n".join(names) + "\n")
+    subprocess.run([need("llvm-dlltool"), "-m", "i386:x86-64", "-d", str(deffile), "-l", str(dst)], check=True)
+    return dst
+
+
 def step_host(args, gen: Path, lib: Path) -> Path:
     """Compiles the runtime and links <work>/host/AgeOfCalamityRecomp with libacr_guest.a."""
     cc, ninja = need("clang"), need("ninja")
     out = args.work / "host"
     out.mkdir(parents=True, exist_ok=True)
+    libs = LINK_LIBS
+    if WIN:
+        libs = [shell_arg(vulkan_delay_lib(out)) if x == "-lvulkan-1" else x for x in LINK_LIBS] + ["-Wl,-Xlink=-delayload:vulkan-1.dll"]
     write_if_changed(out / "modules.c", module_glue(gen, args.exefs))
     sys.path.insert(0, str(ROOT / "tools"))
     import romfs_index
@@ -430,7 +451,7 @@ def step_host(args, gen: Path, lib: Path) -> Path:
         f"cc = {cc}",
         f"rtflags = {' '.join(RT_FLAGS + inc)}",
         f"ldflags = {' '.join(LINK_FLAGS)}",
-        f"libs = {' '.join(LINK_LIBS)}",
+        f"libs = {' '.join(libs)}",
         "rule cc_rt",
         "  command = $cc $rtflags -MD -MF $out.d -c $in -o $out",
         "  deps = gcc",
