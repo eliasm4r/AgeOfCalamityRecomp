@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.22
 
 ### Fixed
 - **No Vulkan driver**: Windows refused to start the game with only "a DLL is missing", which led to installing
