@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **Setup stuck at "Install the build tools"**: MSYS2's first start could wait forever (last line "gpg: starting
+  migration from earlier GnuPG versions"); the setup now closes it and tries again. Building again after an install
+  stopped there also works now, instead of failing on every package signature.
+
 ## 0.5.22
 
 ### Fixed

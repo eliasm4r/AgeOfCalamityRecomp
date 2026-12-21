@@ -631,6 +631,37 @@ class MakeBuildTest(unittest.TestCase):
             self.assertTrue(lock.exists())
 
 
+class MsysFirstStartTest(unittest.TestCase):
+    def start(self, results):
+        """msys_first_start over a keyring a stopped install left; run() ends as in results."""
+        import subprocess
+        with tempfile.TemporaryDirectory() as t:
+            ring = Path(t) / "etc/pacman.d/gnupg"
+
+            def run(*_, **__):
+                self.assertFalse(ring.exists())
+                ring.mkdir(parents=True)
+                if results.pop(0) == "stuck":
+                    raise subprocess.TimeoutExpired("bash", 1)
+            ring.mkdir(parents=True)
+            with mock.patch.object(make_build, "run", run), mock.patch.object(make_build, "msys_kill") as kill, \
+                    mock.patch.object(make_build, "out"):
+                make_build.msys_first_start(mock.Mock(msys2=t))
+            return kill.call_count
+
+    def test_stuck_once_starts_again(self):
+        self.assertEqual(self.start(["stuck", "ok"]), 2)
+
+    def test_stuck_twice_fails(self):
+        with self.assertRaises(make_build.StepFailed):
+            self.start(["stuck", "stuck"])
+
+    def test_run_limit(self):
+        import subprocess
+        with self.assertRaises(subprocess.TimeoutExpired):
+            make_build.run([sys.executable, "-c", "import time; time.sleep(30)"], limit=1)
+
+
 class ReadOnlySystemTest(unittest.TestCase):
     """SteamOS / Bazzite: the build tools go into a distrobox (make_build.use_box)."""
 

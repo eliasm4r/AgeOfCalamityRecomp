@@ -72,6 +72,7 @@ MSYS2_PKGS = ["clang", "lld", "llvm", "ninja", "sdl3", "opus", "libvpx", "zstd",
 MSYS2_CHECK = "import base64, hashlib, ssl, urllib.request, zlib, lzma, cryptography.hazmat.primitives.ciphers, lz4.block"
 MSYS2_OWN = Path("C:/AgeOfCalamityRecomp-tools/msys64")
 PACMAN_WAITS = (30, 90)
+FIRST_START_LIMIT = 300   # seconds; MSYS2's first start takes well under a minute
 MSYS2_GB = 5   # the base and the compiler packages
 GIB = 2**30
 
@@ -116,6 +117,9 @@ TEXT = {
     "msys_own_bad": "the build's own MSYS2 in {0} does not work: delete that folder and build again",
     "msys_unlocked": "removed the lock an interrupted install left: {0}",
     "msys_locked": "the package manager of this MSYS2 is still running, its lock stays: {0}",
+    "msys_stuck": "MSYS2's first start is stuck: closing it and starting again",
+    "msys_stuck_twice": "MSYS2's first start (gpg) got stuck twice: an antivirus may be blocking it. Add {0} to your "
+                        "antivirus exclusions, restart the PC, then build again",
     "tools_ok": "tools ready",
     "exit": "the command ended with code {0}",
     "msys_fork": "MSYS2 could not start its programs (fork error): an antivirus or Windows' Exploit protection "
@@ -359,9 +363,10 @@ class Progress:
 PROGRESS = Progress()
 
 
-def run(cmd, cwd=None, env=None, problems=None) -> None:
+def run(cmd, cwd=None, env=None, problems=None, limit=None) -> None:
     """Runs a command, its output going to the log line by line; a non-zero exit fails the step. problems: a list that
-    receives the (code, detail) of each "@@PROBLEM <code> <detail>" line the command prints."""
+    receives the (code, detail) of each "@@PROBLEM <code> <detail>" line the command prints. limit: seconds before the
+    command is ended with subprocess.TimeoutExpired."""
     env = dict(env or os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", WSL_UTF8="1")
     p = subprocess.Popen([str(c) for c in box_wrap(cmd)], cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                          stdin=subprocess.DEVNULL)
@@ -381,7 +386,11 @@ def run(cmd, cwd=None, env=None, problems=None) -> None:
     # pipe inherited, so it never reaches EOF.
     reader = threading.Thread(target=read, daemon=True)
     reader.start()
-    p.wait()
+    try:
+        p.wait(limit)
+    except subprocess.TimeoutExpired:
+        p.kill()
+        raise
     reader.join(5)
     if p.returncode and forked:
         raise StepFailed(tr("msys_fork", Path(str(cmd[0])).parents[2] if str(cmd[0]).endswith("bash.exe") else "the MSYS2 folder"))
@@ -748,6 +757,38 @@ def download(url: str, sha: str, dst: Path) -> None:
     part.replace(dst)
 
 
+def msys_kill(root: Path) -> None:
+    """Ends every process of this MSYS2 (kill -1 reaches no other copy). No login shell: that would run the first start."""
+    try:
+        subprocess.run([str(root / "usr/bin/bash.exe"), "-c", "kill -9 -1"], capture_output=True, env=msys_env(),
+                       stdin=subprocess.DEVNULL, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
+def msys_first_start(args) -> None:
+    """Makes the home folder and the pacman keyring. gpg can wait forever for its agent there (#58): closed and tried
+    once more. MSYS2 makes the keyring only when its folder is missing, so the part a stopped start left goes first:
+    pacman would refuse every signature."""
+    root = msys_root(args)
+    # The key refresh asks a key server and can take minutes; the update that follows brings the current keys.
+    script = root / "etc/post-install/07-pacman-key.post"
+    if script.is_file():
+        script.write_bytes(script.read_bytes().replace(b"/usr/bin/pacman-key --refresh-keys || true", b":"))
+    for last in (False, True):
+        msys_kill(root)
+        shutil.rmtree(root / "etc/pacman.d/gnupg", ignore_errors=True)
+        try:
+            # its gpg agents would keep running
+            return run([root / "usr/bin/bash.exe", "-lc", "gpgconf --homedir /etc/pacman.d/gnupg --kill all || true"],
+                       cwd=str(ROOT), env=msys_env(), limit=FIRST_START_LIMIT)
+        except subprocess.TimeoutExpired:
+            if last:
+                msys_kill(root)
+                raise StepFailed(tr("msys_stuck_twice", root))
+            out(tr("msys_stuck"))
+
+
 def tools_msys2(args) -> None:
     root = msys_root(args)
     bash = root / "usr/bin/bash.exe"
@@ -766,14 +807,14 @@ def tools_msys2(args) -> None:
             download(url, sha, sfx)
         except (OSError, http.client.HTTPException) as e:
             raise StepFailed(tr("no_net", url.rsplit("/", 1)[1], e))
+        msys_kill(root)   # what an interrupted install left running locks its files
         # the self-extracting archive makes <parent>/msys64
         run([sfx, "-y", f"-o{root.parent}"])
         if root.name != "msys64":
             shutil.rmtree(root, ignore_errors=True)   # the part an interrupted install left
             (root.parent / "msys64").rename(root)
         sfx.unlink(missing_ok=True)
-        # first start: makes the home folder and the pacman keyring; its gpg agents would keep running
-        msys(args, "gpgconf --homedir /etc/pacman.d/gnupg --kill all || true")
+        msys_first_start(args)
         # A fresh base updates its core first and MSYS2 closes every one of its processes, this shell included (exit
         # code 1): that first round may "fail"; the second updates the rest and must succeed.
         try:
