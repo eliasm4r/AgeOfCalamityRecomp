@@ -139,6 +139,17 @@ static int follow_rate(int fps, unsigned count, double sum, uint32_t ups, unsign
     return (int)(pace + 0.5);
 }
 
+// The battle is won (1.3.0): the battle's state, [[main + 0x277ca80]], holds its outcome at +0x58, which the mission
+// script sets: 6 none yet, 2 won, 0 and 1 lost. Its results screen lists the loot with the pause menu's Loot tab pieces.
+static int battle_won(void) {
+    uint64_t p = ldr_module(0)->base + 0x277ca80;
+    for (int i = 0; i < 2; i++) {
+        if (!plat_mem_readable(p, 8)) return 0;
+        p = *(const volatile uint64_t *)(uintptr_t)p;
+    }
+    return plat_mem_readable(p + 0x58, 4) && *(const volatile uint32_t *)(uintptr_t)(p + 0x58) == 2;
+}
+
 // The block to the setting's rate, at every present. 30 and 60: the game's own whole steps, {30, 2} or {60, 1}. Above
 // 60, as TotK's real-time step: the game steps by the frame's real time, in 60 Hz vsyncs (the last frame's, clamped).
 // The float readers of the vsyncs read it as 16.16 fixed point from +0x158 (recomp/patches-v130.txt, set vsync); the
@@ -219,11 +230,13 @@ static void fps_block(double dt) {
         // +2204: presents left in which the Loot tab was seen (its content or the main layout after it, #49): no
         // signal then (the one its first present may have set ends), and the margin rebuild keeps going
         memcpy(&loot_left, page + 2204, sizeof loot_left);
+        // The results screen lists the loot with that same content: there the signal stays (the leader's pill, #7)
+        if (loot_left && battle_won()) results_left = 4, loot_left = 0;
         if (loot_left) {
             loot_left--, results_left = 0;
-            memcpy(page + 2204, &loot_left, sizeof loot_left);
-            memcpy(page + 2192, &results_left, sizeof results_left);
         }
+        memcpy(page + 2204, &loot_left, sizeof loot_left);
+        memcpy(page + 2192, &results_left, sizeof results_left);
         // +2200: the results screen's pane that set it (set aspect main+0x18ce740): logged when that starts, as the
         // HUD pieces at the far left lose the ultrawide margin then (#49: after a menu, outside the results screen)
         static uint32_t was_left, logged;   // the count left after the last present, the pane last logged

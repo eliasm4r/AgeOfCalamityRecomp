@@ -3032,7 +3032,7 @@ static void edge_scissor(VkExec *ex, float lw, int left, int right) {
 
 // 1: d is not drawn (a marker of a cut map, wholly out of the 16:9 screen).
 static int map_clip(VkExec *ex, const p_draw_idx *d) {
-    const uint8_t *page = rt_patch_page();
+    uint8_t *page = rt_patch_page();
     float lw, lo, hi;
     memcpy(&lw, page + 228, sizeof lw);
     if (lw <= 1920.0f) return 0;
@@ -3042,6 +3042,9 @@ static int map_clip(VkExec *ex, const p_draw_idx *d) {
         view_t v;
         int hv = 0;
         if (h) t = vk_texture_by_id(NVN_HANDLE_TEX(h), &v, &hv);
+        // A hero's 3D model on a menu, drawn from its own picture: no side fill (vk_blit.c), whose blur would show the
+        // hero again beside the 16:9 screen (issue #7)
+        if (t && t->width == 1800 && t->height == 900) __atomic_fetch_or((int32_t *)(page + 384), 8, __ATOMIC_RELAXED);
         if (t && (t->width != 2048 || t->height < 1024 || t->format != 133)) t = NULL;
     }
     if (!t && map_vs == 0x76a45140ed621358ull && d->count == 6 && quad_span(ex, d, lw, &lo, &hi) &&
@@ -3066,6 +3069,10 @@ static int map_clip(VkExec *ex, const p_draw_idx *d) {
         if (map_cut_pass != ex->pass_serial + 1 || !quad_span(ex, d, lw, &lo, &hi) ||
             (d->count <= 6 && lo < -960.0f && hi > 960.0f))
             return 0;
+        // The camp map's frame, drawn after the map while a message shows on it: a batch of pieces whose first one hangs
+        // from the top or bottom bar. Judged by that piece alone (quad_span) the frame's ornaments were not drawn
+        float my[4];
+        if (d->count > 6 && map_vs != ICON_VS && c3_row(ex, 7, my) && fabsf(my[3]) >= 440.0f) return 0;
         if (hi <= -960.0f || lo >= 960.0f) return 1;
         if (lo < -960.0f || hi > 960.0f) edge_scissor(ex, lw, lo < -960.0f, hi > 960.0f);
         return 0;

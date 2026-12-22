@@ -13,6 +13,11 @@
   built it again. It now starts; the missing shaders are prepared while you play.
 - **Long wait with no window at start**: with many shaders left to prepare, the game translated them all before it opened
   its window. It now spends at most about 10 seconds on them.
+- **Ultrawide menus** (#7), on a screen wider than 16:9:
+  - after a won battle, the hero's portrait by "Weapons Obtained" was far to the left; it is back above the weapons;
+  - the hearts on a hero's combo and Sheikah rune pages were far to the left, outside their panel;
+  - while a message showed on the camp map, the brown ornaments of its frame disappeared;
+  - on the character screen, a blurred copy of the hero showed in the black side areas.
 
 ### Added
 - **Smooth cutscenes above 30 fps** (#55): with the frame rate at 60 or more, the characters and the camera of the game's

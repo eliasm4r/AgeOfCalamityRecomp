@@ -249,6 +249,12 @@ void res_init(void) {
                                      0x477bd969, 0x70f4ad9a, 0xf9b987e2, 0x19189176, 0x5749c55a, 0xaef06207,
                                      0xaef06207, 0xaef06207, 0xaef06207, 0xaef06207};
         memcpy(page + 2048, moving, sizeof moving);
+        // +2208, +2212: the hearts' row again and how far from the centre its own margin starts: x -890 in the battle,
+        // -598 and -654 in the hero panels of the menus (the camp's combo page), whose hearts stay in their panel (#7)
+        const uint32_t hearts = 0x5749c55a;
+        const float hearts_side = 800.0f;
+        memcpy(page + 2208, &hearts, sizeof hearts);
+        memcpy(page + 2212, &hearts_side, sizeof hearts_side);
         // +2176: the results screen's panes (its EX challenge lists' roots and its main layout); while one of them
         // updates, page +2192 stays above 0: a HUD piece it keeps far left (+2128: x under -(margin + 400), the
         // leader's pill) is built again without the margin, and with it once that ends (frame_rate.c then sets -400

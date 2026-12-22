@@ -135,13 +135,15 @@ static void barrier(VkCommandBuffer cb, VkImage img, VkImageLayout from, VkImage
 }
 
 static int side_fill(void) {
-    static int hold;
+    static int hold, hero;
     uint8_t *pg = rt_patch_page();
     int32_t v = pg ? plat_xchg32((volatile int32_t *)(pg + 384), 0) : 0;
-    if (v & 4) hold = 0;   // the camp map, over a facility's picture
-    else if (v) hold = 4;
+    if (v & 4) hold = hero = 0;   // the camp map, over a facility's picture
+    else if (v & 1) hold += hold < 4;   // from the second present on: a menu opens a present before its hero
     else if (hold) hold--;
-    return hold > 0;
+    if (v & 8) hero = 1;   // a hero's 3D model (vk_exec_draw.c map_clip): no fill until the picture behind it goes, so
+    if (!hold) hero = 0;   // that the hero's other pages, without the model, keep the same sides
+    return hold > 1 && !hero;
 }
 
 int vk_blit_record(VkCommandBuffer cb, unsigned slot, VkImage src, VkFormat fmt, int sw, int sh, const int crop[4],
