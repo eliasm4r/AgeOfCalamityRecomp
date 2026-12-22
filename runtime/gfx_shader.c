@@ -1560,8 +1560,13 @@ typedef struct {
     uint8_t (*other)[32];                                  // other stored inputs: translated when not cached, not loaded
     size_t n_other;
     volatile int64_t next, done;
-    volatile int32_t missing, other_cached;
+    volatile int32_t missing, other_cached, other_left;
+    uint64_t other_until;                                  // plat_now_ms after which no other input is translated
 } Warm;
+
+// The guest, and with it the window, waits for the prewarm. A setup stopped while it prepared the shaders, or a new
+// translator, can leave tens of thousands of other inputs, an hour of work: the rest is translated when a draw needs it.
+#define WARM_OTHER_MS 10000
 
 static void warm_worker(void *arg) {
     Warm *w = arg;
@@ -1578,7 +1583,8 @@ static void warm_worker(void *arg) {
             key_hex(key, hex);
             snprintf(p, PATH_CAP + 80, "%s/%s.spv", cache_dir, hex);
             if (pack_find(PACK_SPV, key) || file_exists(p)) plat_inc32(&w->other_cached);
-            else gfx_shader_load_input(iid, 1);
+            else if (plat_now_ms() < w->other_until) gfx_shader_load_input(iid, 1);
+            else plat_inc32(&w->other_left);
         }
         plat_inc64(&w->done);
     }
@@ -1634,7 +1640,7 @@ void gfx_shader_prewarm(const uint8_t (*iids)[32], size_t n, const GfxShader **o
     uint64_t xl0 = (uint64_t)n_xlated, fail0 = (uint64_t)n_failures;
     uint8_t (*sorted)[32] = n ? malloc(n * 32) : NULL;
     if (sorted) memcpy(sorted, iids, n * 32), qsort(sorted, n, 32, iid_cmp);
-    Warm w = {.named = iids, .n_named = n, .out = out};
+    Warm w = {.named = iids, .n_named = n, .out = out, .other_until = plat_now_ms() + WARM_OTHER_MS};
     w.n_other = other_inputs(sorted, sorted ? n : 0, &w.other);
     free(sorted);
     size_t total = w.n_named + w.n_other;
@@ -1652,8 +1658,8 @@ void gfx_shader_prewarm(const uint8_t (*iids)[32], size_t n, const GfxShader **o
                    (unsigned long long)((uint64_t)n_xlated - xl0), (double)plat_now_ms() - t0);
     svc_set_limit(svc_runtime_limit());
     rt_log("gfx_shader: prewarm: %zu shaders named by pipeline keys (%ld not available), %zu other stored inputs (%ld "
-           "cached); %llu translated, %llu failed, with up to %d translators and %d threads, in %.0f ms", w.n_named,
-           (long)w.missing, w.n_other, (long)w.other_cached, (unsigned long long)((uint64_t)n_xlated - xl0),
+           "cached, %ld left for play); %llu translated, %llu failed, with up to %d translators and %d threads, in %.0f ms", w.n_named,
+           (long)w.missing, w.n_other, (long)w.other_cached, (long)w.other_left, (unsigned long long)((uint64_t)n_xlated - xl0),
            (unsigned long long)((uint64_t)n_failures - fail0), procs, k, (double)plat_now_ms() - t0);
     free(w.other);
 }

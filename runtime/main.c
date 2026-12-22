@@ -90,6 +90,16 @@ void rt_log(const char *fmt, ...) {
     rt_log_raw(buf, n);
 }
 
+void rt_stop_notice(const char *why) {
+    static volatile int32_t shown;
+    // Probes have no log file; test runs have no one to read the window.
+    if (!rt_log_path() || getenv("ACR_HIDDEN_WINDOW") || getenv("ACR_INPUT_SCRIPT") || plat_xchg32(&shown, 1)) return;
+    char text[3072];
+    snprintf(text, sizeof text, "The game stopped because of an error:\n\n%.1500s\n\nTo get help, press \"Report a "
+             "problem...\" in the setup, or send this file:\n%.1000s", why, g_log_path);
+    plat_show_error(text);
+}
+
 const char *rt_log_path(void) {
     return __atomic_load_n(&g_log_state, __ATOMIC_ACQUIRE) == LOG_FILE ? g_log_path : NULL;
 }
@@ -248,6 +258,8 @@ static void crash_handler(const PlatCrash *x) {
     }
     kern_free_cores_note();
     fflush(stderr);
+    snprintf(d, sizeof d, "%s (%#x) at AgeOfCalamityRecomp+%#llx", x->what, x->code, (unsigned long long)x->offset);
+    rt_stop_notice(d);
     plat_exit(71);
 }
 

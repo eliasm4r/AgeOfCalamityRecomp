@@ -40,12 +40,12 @@ static struct { uint64_t addr; GuestFn fn; } g_host[HOST_CAP];
 static uint64_t g_nhost;
 
 void rt_fatal(const char *fmt, ...) {
+    char why[2048];
     va_list ap;
     va_start(ap, fmt);
-    rt_log_raw("FATAL: ", 7);
-    rt_vlogf(fmt, ap);
-    rt_log_raw("\n", 1);
+    vsnprintf(why, sizeof why, fmt, ap);
     va_end(ap);
+    rt_logf("FATAL: %s\n", why);
     // A failed allocation (malloc, realloc, VirtualAlloc) means the commit limit was reached: this line tells a leak of
     // ours (process private bytes near the limit) from a machine short of page file.
     double proc, used, limit;
@@ -54,6 +54,7 @@ void rt_fatal(const char *fmt, ...) {
     kern_free_cores_note();
     fflush(stdout);
     fflush(stderr);
+    rt_stop_notice(why);
     _Exit(70);
 }
 

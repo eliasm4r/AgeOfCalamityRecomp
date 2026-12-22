@@ -1703,6 +1703,8 @@ static void spawn_close_from(posix_spawn_file_actions_t *fa, int from) {
     if (posix_spawn_file_actions_addclosefrom_np) posix_spawn_file_actions_addclosefrom_np(fa, from);
 }
 
+void plat_show_error(const char *text) { (void)text; }
+
 int plat_restart(void) {
     // the arguments, NUL-separated, from /proc/self/cmdline
     static char args[16384];

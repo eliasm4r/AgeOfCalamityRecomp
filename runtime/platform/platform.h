@@ -432,6 +432,9 @@ long plat_child_read(PlatChild *c, void *buf, size_t cap);        // bytes read 
 // Starts this executable again with the same command line, environment and working folder, and no handle of this
 // process. 1 when it started; the caller then exits.
 int plat_restart(void);
+// Tells the player why the game stops, in a window of a process of its own: this one may be too broken to show one, and
+// it exits at once. Windows only; nothing elsewhere.
+void plat_show_error(const char *text);
 // Starts argv[0] with the arguments argv[1..] (NULL-terminated, UTF-8) in folder cwd, detached from this process: no
 // console, no handle of this one. 1 when it started (the setup window that rebuilds the game, runtime/cheats.c).
 int plat_spawn(const char *const *argv, const char *cwd);

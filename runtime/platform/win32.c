@@ -1711,6 +1711,19 @@ static uint64_t process_created(HANDLE h) {
     return GetProcessTimes(h, &c, &e, &k, &u) ? ft64(c) : 0;
 }
 
+// The new process shows ACR_SHOW_ERROR and exits before anything else of the game starts (cpu_check.c).
+void plat_show_error(const char *text) {
+    wchar_t exe[PLAT_PATH_MAX];
+    DWORD n = GetModuleFileNameW(NULL, exe, PLAT_PATH_MAX);
+    STARTUPINFOW si = {.cb = sizeof si};
+    PROCESS_INFORMATION pi;
+    if (!n || n >= PLAT_PATH_MAX || !SetEnvironmentVariableA("ACR_SHOW_ERROR", text)) return;
+    if (CreateProcessW(exe, NULL, NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, NULL, &si, &pi)) {
+        CloseHandle(pi.hThread);
+        CloseHandle(pi.hProcess);
+    }
+}
+
 int plat_restart(void) {
     char wait[48];
     snprintf(wait, sizeof wait, "%lu.%llu", GetCurrentProcessId(), (unsigned long long)process_created(GetCurrentProcess()));
