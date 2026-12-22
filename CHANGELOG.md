@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 
 ### Fixed
 - **Setup still stuck at "gpg: starting migration"**: on some PCs gpg's helper program never answers, so starting MSYS2
