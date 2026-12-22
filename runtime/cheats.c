@@ -438,7 +438,8 @@ static const char kBuiltin[] =
     COPY("00001C3C", "00001C40") COPY("0000230C", "00002310")
     "[Instant Sheikah Runes]\n"   // the runes' shared recharge: frames left (float) at +0x68, its length at +0x64
     CHAIN(0) "78000000 00000068\n" "64000000 00000000 00000000\n"
-    "[Triple Damage]\n" "20000000\n";   // recomp/patches-v130.txt holds its code
+    // recomp/patches-v130.txt holds the code of these
+    "[Triple Damage]\n" "20000000\n" "[Faster Movement]\n" "20000000\n" "[Unlimited Mission Time]\n" "20000000\n";
 
 // ---- the file
 

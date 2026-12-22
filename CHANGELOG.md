@@ -17,8 +17,10 @@
 ### Added
 - **Smooth cutscenes above 30 fps** (#55): with the frame rate at 60 or more, the characters and the camera of the game's
   own cutscenes kept moving 30 times a second. They now follow the chosen frame rate.
-- **Triple Damage** cheat (#47): in F1 > Cheats > Built-in, your heroes' hits do three times the damage. It can be switched
-  during a battle.
+- **Three more built-in cheats** (#47), in F1 > Cheats > Built-in, each switched at any time during a battle:
+  **Triple Damage** (your heroes' hits do three times the damage), **Faster Movement** (your heroes run 1.5 times as fast)
+  and **Unlimited Mission Time** (the time left stops going down). Turn the last one off in a mission where you must hold
+  out until a countdown ends.
 - **Play before the shaders are ready**: the setup has a box, "Prepare all the shaders now" (Windows, also in
   RecompLauncher's Easy Setup). Untick it to skip
   the longest step; the game then stutters the first time each effect appears. Tick it and press Update to do it later.

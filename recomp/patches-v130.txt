@@ -1727,3 +1727,18 @@ site hitstop main 140410 bd400c00 bd400c00 @page:x17 bd401c1e bd40023f 1e3f2bde 
 # at [x19+0x34]: x3 there. Not through s9, the sum of the bonuses, which some hits start over. s0 and s1 are free.
 set  cheat_0b39f44b ACR_CHEAT_0B39F44B 0
 site cheat_0b39f44b main 12a58 1e2e1009 bd403661 1e211000 1e200821 bd003661 1e2e1009   # ldr s1 ; fmov s0,#3 ; fmul ; str ; fmov s9,#1
+# Built-in cheat "Unlimited Mission Time" (#47). The mission scripts' 16 timers (+0x12c390 count, +0x12c3d0 running,
+# +0x12c410 limit, +0x12c490 kind) advance in the loop at main+0x718840: one of kind 2, a countdown on screen, stands
+# still. Timer 0 is then set to the mission's time (main+0x71887c): its limit moves on by as much instead. The mission's
+# own limit is [x21+0x50] (-1: none) against its elapsed time [x21+0x48], which the scripts need to
+# go on (main+0x718854): the limit moves on with it instead, so the time left does not change. Both flag-free.
+set  cheat_c28726e4 ACR_CHEAT_C28726E4 0
+site cheat_c28726e4 main 718860 0b08016b b941012c 53017d8c 5100058c 0a08018c 0b0c016b   # count += kind == 2 ? 0 : vsyncs
+site cheat_c28726e4 main 71887c b90002eb b94002ec b90002eb 4b0c016c b94102eb 53017d6b 4b0b03eb 0a0b018c b94082eb 0b0c016b b90082eb   # timer 0 ; limit += kind == 2 ? its step : 0
+site cheat_c28726e4 main 72171c b9004aaa b9004aaa b94052ac 131f7d8d 0a2d016d 0b0d018c b90052ac   # elapsed ; limit += limit < 0 ? 0 : vsyncs
+# Built-in cheat "Faster Movement" (#47): x1.5 where the game applies its own movement bonus (the players' bonus 3, meals)
+# to the distance a hero moves in this update.
+set  cheat_0fa261cc ACR_CHEAT_0FA261CC 0
+site cheat_0fa261cc main 157f40 1e200908 1e200908 1e2f1000 1e200908   # fmul s8,s8,s0 ; x1.5: running, the hero's own speed
+site cheat_0fa261cc main 153cec 1e210800 1e210800 1e2f1001 1e210800   # fmul s0,s0,s1 ; x1.5: the distance in the animation
+site cheat_0fa261cc main 1576f4 1e210800 1e210800 1e2f1001 1e210800   # the same, turned to the direction moved in
