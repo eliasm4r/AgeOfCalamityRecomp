@@ -11,9 +11,18 @@
   },
   "prepare": {
     "program": ["python/python.exe", "setup.sh"],
-    "args": ["-u", "{install}/installer/setup.py", "--prepare", "--game-dir", "{game}"],
-    "label": "Builds the game from your copy: unpacks it, translates and compiles the game code, then prepares the shaders. 20 to 30 minutes the first time; an update only redoes what changed.",
-    "timeout": 14400
+    "args": ["-u", "{install}/installer/setup.py", "--prepare", "--no-shaders", "--game-dir", "{game}"],
+    "label": "Builds the game from your copy: unpacks it, translates and compiles the game code, then prepares the shaders. 20 to 30 minutes the first time, hours on a slow PC; an update only redoes what changed.",
+    "options": [
+      {
+        "id": "shaders",
+        "label": "Prepare all the shaders now",
+        "note": "The longest step, hours on a slow PC. Without it you play sooner, but the game stutters the first time each effect appears.",
+        "os": ["windows"],
+        "default": true,
+        "args": ["--shaders"]
+      }
+    ]
   },
   "start": {
     "program": ["python/pythonw.exe", "setup.sh"],

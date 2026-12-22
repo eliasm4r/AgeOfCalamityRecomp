@@ -660,6 +660,12 @@ class ShadersStepTest(unittest.TestCase):
         self.assertNotIn("shaders", steps)
         self.assertTrue(built)
 
+    def test_launcher_tick(self):
+        """recomplauncher.json: --no-shaders always, its tick adds --shaders after it."""
+        prepare = json.loads((ROOT / "recomplauncher.json").read_text(encoding="utf-8"))["prepare"]
+        self.assertIn("--no-shaders", prepare["args"])
+        self.assertIn("shaders", self.steps("--no-shaders", *prepare["options"][0]["args"])[0])
+
 
 class MsysFirstStartTest(unittest.TestCase):
     def start(self, results):

@@ -19,7 +19,8 @@
   own cutscenes kept moving 30 times a second. They now follow the chosen frame rate.
 - **Triple Damage** cheat (#47): in F1 > Cheats > Built-in, your heroes' hits do three times the damage. It can be switched
   during a battle.
-- **Play before the shaders are ready**: the setup has a box, "Prepare all the shaders now" (Windows). Untick it to skip
+- **Play before the shaders are ready**: the setup has a box, "Prepare all the shaders now" (Windows, also in
+  RecompLauncher's Easy Setup). Untick it to skip
   the longest step; the game then stutters the first time each effect appears. Tick it and press Update to do it later.
 - The setup warns when Windows 11's **Smart App Control** is on: it can block the game, which is built on your PC and so
   is never signed.

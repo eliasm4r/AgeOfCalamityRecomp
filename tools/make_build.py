@@ -1372,7 +1372,8 @@ def main() -> int:
                     help=f"WSL distro (default: {DISTRO}, made by the tools step)")
     ap.add_argument("--msys2", default="", help="MSYS2 folder (default: C:/msys64, installed there if missing)")
     ap.add_argument("--lang", default="en", help=argparse.SUPPRESS)   # kept so older launchers still work; English only
-    ap.add_argument("--no-shaders", action="store_true", help="leave out the shaders step: the game prepares them in play")
+    ap.add_argument("--shaders", action=argparse.BooleanOptionalAction, default=True,
+                    help="the shaders step (Windows); without it the game prepares them in play. The last one given counts")
     ap.add_argument("--check-only", action="store_true", help="only the check step")
     ap.add_argument("--prepare", action="store_true",
                     help="setup for a launcher: build for this PC (Windows or Linux), print 'progress <0-1> <text>' lines")
@@ -1399,7 +1400,7 @@ def main() -> int:
         plan.append(("prompts", s_prompts))
     if args.windows:
         if WIN:
-            plan += [("dlss", s_dlss)] + ([] if args.no_shaders else [("shaders", s_shaders)])
+            plan += [("dlss", s_dlss)] + ([("shaders", s_shaders)] if args.shaders else [])
     if args.send:
         plan.append(("send", s_send))
     if args.check_only:

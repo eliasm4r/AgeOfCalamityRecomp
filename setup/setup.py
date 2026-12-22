@@ -1146,6 +1146,9 @@ def prepare(args):
     if PACKAGED:
         install_files(BUNDLE, lambda: False)
     args = args[args.index("--prepare"):]   # through setup.sh (Linux) the launcher's "-u <script>" come first
+    settings = Settings()   # the launcher's tick, kept for the builds the game asks for later (--rebuild)
+    settings.values["shaders"] = "0" if "--no-shaders" in args and "--shaders" not in args else "1"
+    settings.save()
     return subprocess.call([python_exe(), "-u", str(ROOT / "tools" / "make_build.py"), *args], cwd=str(ROOT))
 
 
