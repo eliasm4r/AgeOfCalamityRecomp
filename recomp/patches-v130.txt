@@ -1722,3 +1722,8 @@ site aimstick main 12cf94 540001a5 d503201f
 set  hitstop ACR_PATCH_HITSTOP 1
 site hitstop main 1403c0 39006008 f9000c08   # strb w8,[x0,#0x18] -> str x8,[x0,#0x18]: the flag, and +0x1c = 0
 site hitstop main 140410 bd400c00 bd400c00 @page:x17 bd401c1e bd40023f 1e3f2bde bd001c1e 1e2e101f 7ebee7fd 2e601ffd 1e2043a0   # speed; count += ratio; 1.0 while count < 1
+# Built-in cheat "Triple Damage" (#47; runtime/cheats.c kBuiltin, the set's name is the hash of "Built-in/Triple Damage").
+# The hit's setup (f_70000123d0's player branch, taken when the attacker is a player's hero) keeps the hit's multiplier
+# at [x19+0x34]: x3 there. Not through s9, the sum of the bonuses, which some hits start over. s0 and s1 are free.
+set  cheat_0b39f44b ACR_CHEAT_0B39F44B 0
+site cheat_0b39f44b main 12a58 1e2e1009 bd403661 1e211000 1e200821 bd003661 1e2e1009   # ldr s1 ; fmov s0,#3 ; fmul ; str ; fmov s9,#1

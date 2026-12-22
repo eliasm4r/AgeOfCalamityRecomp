@@ -437,7 +437,8 @@ static const char kBuiltin[] =
     COPY("000007CC", "000007D0") COPY("00000E9C", "00000EA0") COPY("0000156C", "00001570")
     COPY("00001C3C", "00001C40") COPY("0000230C", "00002310")
     "[Instant Sheikah Runes]\n"   // the runes' shared recharge: frames left (float) at +0x68, its length at +0x64
-    CHAIN(0) "78000000 00000068\n" "64000000 00000000 00000000\n";
+    CHAIN(0) "78000000 00000068\n" "64000000 00000000 00000000\n"
+    "[Triple Damage]\n" "20000000\n";   // recomp/patches-v130.txt holds its code
 
 // ---- the file
 
@@ -723,7 +724,13 @@ void cheats_init(void) {
         int master = c->info.kind == CHEAT_MASTER;
         char *f[5];
         CheatKind kind;
-        if (status && status_of(status, key, f) && !strcmp(f[1], content)) {
+        char set[32];
+        snprintf(set, sizeof set, "cheat_%08x", fnv(named, strlen(named)));
+        int own = !strcmp(c->info.mod, "Built-in") ? rt_patch_set(set) : -1;
+        if (own >= 0) {
+            kind = CHEAT_CODE;
+            c->set = own;
+        } else if (status && status_of(status, key, f) && !strcmp(f[1], content)) {
             const char *k = f[2];
             kind = !strcmp(k, "code") ? CHEAT_CODE : !strcmp(k, "key") ? CHEAT_KEY : !strcmp(k, "master") ? CHEAT_MASTER
                  : !strcmp(k, "restore") ? CHEAT_RESTORE : !strcmp(k, "heading") ? CHEAT_HEADING
@@ -731,8 +738,6 @@ void cheats_init(void) {
             c->info.buttons = (uint32_t)strtoul(f[3], NULL, 16);
             snprintf(c->note, sizeof c->note, "%s", f[4]);
             if (kind == CHEAT_CODE || kind == CHEAT_KEY || kind == CHEAT_MASTER) {
-                char set[32];
-                snprintf(set, sizeof set, "cheat_%08x", fnv(named, strlen(named)));
                 c->set = rt_patch_set(set);
                 if (c->set < 0 && kind != CHEAT_MASTER) kind = CHEAT_REBUILD;
             }
