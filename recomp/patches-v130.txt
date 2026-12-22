@@ -555,6 +555,19 @@ site cursor main b54984 1e220862 @page:x9 bd400124 1e240863 1e220862   # fmul s2
 set  event ACR_PATCH_EVENT 1
 site event main 857d7c 1100054a @page:x12 b940058c 0b0c014a   # add w10,w10,#1 -> ldr w12,[page+4] ; add w10,w10,w12
 site event main 857da0 5100054a 4b0c014a                      # sub w10,w10,#1 -> sub w10,w10,w12
+# Above 30 fps the clock holds every other update, and the actors and the camera of a cutscene held each pose for two
+# presents (#55). The script's posing natives turn the frame into a fraction of a length (main+0x16418d0: s0 =
+# [sp+0x48] / [sp+0x38], to the object's vtable +0x440; main+0x1648850: s0 = w9 / w8): both now add the part of a
+# 30 Hz frame already shown. Found by logging the natives the event script calls from its UpdateTimelineList (the
+# call at main+0x857d20; stepscan's memory scans found no pose word that holds with the clock). The manager puts that
+# part at page +28 (page +24 from runtime/frame_rate.c, 0 while the event waits: fcmle masks it) before the call at
+# main+0x857c64 and 0 again after it at main+0x857d24, so the menus that use the same natives are unchanged (the
+# divisor is not always a clip's length: kept unclamped, a cap to it held the poses again). x9, s1 and s2 are free at
+# the first site, x9 at the second; x11 and x8, d2 at the natives (written before their next read).
+site event main 857c64 1e2202a0 @page:x9 bd401921 bd402be2 7ea0d842 0e221c21 bd001d21 1e2202a0   # page+28 = [page+24] (0 while waiting) ; scvtf s0,w21
+site event main 857d24 b85cc3a8 @page:x9 b9001d3f b85cc3a8                                       # page+28 = 0 ; ldur w8,[x29,#-0x34]
+site event main 16419b8 5e61d800 5e61d800 @page:x11 bd401d62 1e22c042 1e622800   # scvtf d0,d0 ; + [page+28]
+site event main 1648a0c 5e61d800 5e61d800 @page:x8 bd401d02 1e22c042 1e622800    # scvtf d0,d0 ; + [page+28]
 # Updrafts (issue #25): at the top of a mission's updraft, f_70001538c0 launches the unit on an arc to its landing.
 # It solves the arc's gravity for N = T / step updates (T its length in vsyncs, the step [x20+0x2c]) with terms written
 # for 30 fps (2N for T, N squared): at 60 the arc fell short, above 60 the gravity came out negative and the unit rose

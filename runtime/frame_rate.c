@@ -257,6 +257,11 @@ static void fps_block(double dt) {
         memcpy(page + 2196, &rebuild_left, sizeof rebuild_left);
         float ratio = (float)(vs / 2.0);
         memcpy(page, &ratio, sizeof ratio);
+        // patch page +24: the part of a 30 Hz frame already shown before this update (set event: a cutscene is posed
+        // between two of its frames, #55): 0 at 30 fps, 0 and 0.5 in turn at 60. The event manager copies it to +28
+        // for its script's call, 0 while its event waits.
+        float part30 = (float)acc30;
+        memcpy(page + 24, &part30, sizeof part30);
         acc30 += vs / 2.0;
         int32_t step30 = (int32_t)acc30;
         acc30 -= step30;
