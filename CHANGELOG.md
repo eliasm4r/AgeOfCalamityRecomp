@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **Setup still stuck at "gpg: starting migration"**: on some PCs gpg's helper program never answers, so starting MSYS2
+  again got stuck again. The setup now makes MSYS2's keys without it; packages are still checked.
+- **The game closed without a word**: on Windows, an error that ends the game now opens a window that says why and
+  which log to send.
+- **"SDL3.dll was not found"**: on some PCs the setup could not list the DLLs the game needs, left them out and finished
+  anyway. It now reads the list from the game itself, and stops with a clear message if one is really missing.
+- **Setup stopped while preparing the shaders**: the game was already installed but counted as not built, and Play
+  built it again. It now starts; the missing shaders are prepared while you play.
+- **Long wait with no window at start**: with many shaders left to prepare, the game translated them all before it opened
+  its window. It now spends at most about 10 seconds on them.
+
+### Added
+- **Smooth cutscenes above 30 fps** (#55): with the frame rate at 60 or more, the characters and the camera of the game's
+  own cutscenes kept moving 30 times a second. They now follow the chosen frame rate.
+- **Triple Damage** cheat (#47): in F1 > Cheats > Built-in, your heroes' hits do three times the damage. It can be switched
+  during a battle.
+- **Play before the shaders are ready**: the setup has a box, "Prepare all the shaders now" (Windows). Untick it to skip
+  the longest step; the game then stutters the first time each effect appears. Tick it and press Update to do it later.
+- The setup warns when Windows 11's **Smart App Control** is on: it can block the game, which is built on your PC and so
+  is never signed.
+- **One Discord status with RecompLauncher**: from its next release, the launcher leaves the game's own status alone
+  instead of adding a second one.
+
 ## 0.5.23
 
 ### Fixed
