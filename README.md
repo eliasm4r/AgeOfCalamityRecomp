@@ -78,7 +78,9 @@ yet (above 60 the game steps by the real time of each frame, as in the TotK reco
      identifies them by their contents. If your files are in different places, choose **I choose each file on its
      own** and pick the base game, the update, `prod.keys` and each DLC (**Add...**) where they are;
    - tick **Windows (this PC)**, **Steam Deck / Linux**, or both;
-   - press **Build** and let the PC work. The first time takes **20 to 30 minutes**; **Show details** shows the full log.
+   - press **Build** and let the PC work. The first time takes **20 to 30 minutes** on a fast PC, and
+     up to several hours on an old laptop with 2 cores (untick **Prepare all the shaders now** to play sooner, with some
+     stutters at first); **Show details** shows the full log.
 4. When it is done, press **Play**. Later, start the game from the **AgeOfCalamityRecomp** shortcut (Start Menu, the
    install folder, and the desktop if you left the box ticked; the game itself is in `dist\AgeOfCalamityRecomp`). Its
    settings are in the game itself: press **F1**, or Minus + Plus on a controller. The extracted zip can be deleted
@@ -131,7 +133,8 @@ To remove everything, delete the install folder; on Windows also run `wsl --unre
 - **Memory**: 8 GB of RAM, 16 GB recommended
 - **Processor**: any 64-bit CPU with SSE4.2 (Intel 2008 or newer, AMD 2011 or newer). With AVX2 (Intel Haswell
   2013, AMD Ryzen or newer) the game gets faster code; older CPUs get a slower build by themselves
-- **Graphics**: a Vulkan 1.3 graphics card (any recent NVIDIA, AMD or Intel)
+- **Graphics**: a Vulkan 1.3 graphics card (any recent NVIDIA, AMD or Intel). Laptop graphics such as
+  Intel UHD 620 may start the game but are likely too slow to play it
 - **Disk space**: about 46 GB during the first build, about 26 GB afterwards
 - **Internet**: for the first build, to download the tools. While you play, the game sends an anonymous player count
   every 5 minutes (a number drawn at each start, system, version, average fps, resolution and country; no name, no
@@ -283,6 +286,15 @@ In the setup window, press **Report a problem...**: it makes `AgeOfCalamityRecom
 game, your user name replaced by `user`) and opens the [issue form](https://github.com/eliasm4r/AgeOfCalamityRecomp/issues).
 Press <kbd>F8</kbd> when you see a glitch so the logs mark the moment. On a Steam Deck without the setup,
 `./logs.sh bundle` makes the archive. Never attach game files, `prod.keys` or saves.
+</details>
+
+<details>
+<summary><b>Windows says Smart App Control blocked the setup or the game.</b></summary>
+<br>
+
+Smart App Control (Windows 11) only runs programs that are signed or already known to Microsoft. The game is built on your
+own PC, so it cannot be signed. Turn it off in **Windows Security**, **App & browser control**, **Smart App Control
+settings**, then build again. Some Windows 11 versions cannot turn it back on without a reset: read Windows' message first.
 </details>
 
 <details>

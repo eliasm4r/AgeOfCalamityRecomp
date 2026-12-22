@@ -47,6 +47,8 @@ def system_txt() -> str:
         lines.append("memory: " + cmd(ps + ["[math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory/1GB,1)"]) + " GB")
         lines.append("cpu: " + cmd(ps + ["(Get-CimInstance Win32_Processor).Name"]))
         lines.append("gpu:\n" + cmd(ps + ["Get-CimInstance Win32_VideoController | ForEach-Object { '  ' + $_.Name + ', driver ' + $_.DriverVersion }"]))
+        lines.append("smart app control (0 off, 1 on, 2 evaluating): " + (cmd(ps + [
+            "(Get-ItemProperty HKLM:\\SYSTEM\\CurrentControlSet\\Control\\CI\\Policy).VerifiedAndReputablePolicyState"]) or "?"))
         lines.append("wsl:\n" + cmd(["wsl", "--version"]))
     else:
         try:

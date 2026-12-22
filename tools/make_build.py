@@ -45,6 +45,7 @@ import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import threading
@@ -72,7 +73,21 @@ MSYS2_PKGS = ["clang", "lld", "llvm", "ninja", "sdl3", "opus", "libvpx", "zstd",
 MSYS2_CHECK = "import base64, hashlib, ssl, urllib.request, zlib, lzma, cryptography.hazmat.primitives.ciphers, lz4.block"
 MSYS2_OWN = Path("C:/AgeOfCalamityRecomp-tools/msys64")
 PACMAN_WAITS = (30, 90)
-FIRST_START_LIMIT = 300   # seconds; MSYS2's first start takes well under a minute
+FIRST_START_LIMIT = 180   # seconds; MSYS2's first start takes well under a minute
+# The pacman keyring without gpg-agent, which never answers on some PCs (#58). pacman-key signs MSYS2's master keys with
+# a key it makes, and that needs the agent; here they are trusted directly. Signatures are still checked.
+MSYS2_KEYS = """set -e
+export PATH=/usr/bin GNUPGHOME=/etc/pacman.d/gnupg
+keys=/usr/share/pacman/keyrings/msys2
+mkdir -p "$GNUPGHOME"
+printf 'no-autostart\\nno-permission-warning\\n' > "$GNUPGHOME/gpg.conf"
+gpg --batch --import "$keys.gpg"
+sed 's/:[0-9]*:$/:6:/' "$keys-trusted" | gpg --batch --import-ownertrust
+while read -r key; do
+  printf 'disable\\nquit\\n' | gpg --batch --command-fd 0 --no-auto-check-trustdb --edit-key "$key"
+done < "$keys-revoked"
+gpg --batch --check-trustdb
+"""
 MSYS2_GB = 5   # the base and the compiler packages
 GIB = 2**30
 
@@ -117,7 +132,12 @@ TEXT = {
     "msys_own_bad": "the build's own MSYS2 in {0} does not work: delete that folder and build again",
     "msys_unlocked": "removed the lock an interrupted install left: {0}",
     "msys_locked": "the package manager of this MSYS2 is still running, its lock stays: {0}",
-    "msys_stuck": "MSYS2's first start is stuck: closing it and starting again",
+    "smart_app": "WARNING: Windows' Smart App Control is on. It blocks programs that are not signed, and the game is built on "
+                 "this PC, so it never is. If the build or the game is blocked, turn it off: Windows Security, App & "
+                 "browser control, Smart App Control settings",
+    "no_dlls": "SDL3.dll, which the game needs, is missing from {0}: an antivirus may have removed it. Add that folder to "
+               "its exclusions, then build again",
+    "msys_stuck": "MSYS2's first start is stuck (gpg): closing it and making its keys another way",
     "msys_stuck_twice": "MSYS2's first start (gpg) got stuck twice: an antivirus may be blocking it. Add {0} to your "
                         "antivirus exclusions, restart the PC, then build again",
     "tools_ok": "tools ready",
@@ -511,6 +531,8 @@ def s_check(args) -> None:
             raise StepFailed(tr("fat32"))
         if args.windows and fs == "EXFAT" and not any((d / "romfs/romfs.bin").exists() for d in (WIN_DIST, ROOT / "dist/windows")):
             need += 11   # no hard links there: the game folder gets its own copy of romfs.bin
+        if args.windows and smart_app_control():
+            out(tr("smart_app"))
         if args.windows and not args.check_only and game_open():
             raise StepFailed(tr("game_open"))
     if not args.check_only:
@@ -522,6 +544,16 @@ def s_check(args) -> None:
     ram = mem_gib()
     if ram and ram < 7.5:
         out(tr("ram", ram))
+
+
+def smart_app_control() -> bool:
+    """Windows 11's Smart App Control blocks unsigned programs (1: on; 2, evaluating, blocks nothing)."""
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\CI\Policy") as key:
+            return winreg.QueryValueEx(key, "VerifiedAndReputablePolicyState")[0] == 1
+    except OSError:   # Windows 10
+        return False
 
 
 def volume_fs(path: Path) -> str:
@@ -767,26 +799,34 @@ def msys_kill(root: Path) -> None:
 
 
 def msys_first_start(args) -> None:
-    """Makes the home folder and the pacman keyring. gpg can wait forever for its agent there (#58): closed and tried
-    once more. MSYS2 makes the keyring only when its folder is missing, so the part a stopped start left goes first:
-    pacman would refuse every signature."""
+    """Makes the home folder and the pacman keyring. gpg can wait forever for its agent there (#58): it is closed and the
+    keyring made without the agent. MSYS2 makes the keyring only when its folder is missing, so the part a stopped
+    start left goes first: pacman would refuse every signature."""
     root = msys_root(args)
+    bash = root / "usr/bin/bash.exe"
     # The key refresh asks a key server and can take minutes; the update that follows brings the current keys.
     script = root / "etc/post-install/07-pacman-key.post"
     if script.is_file():
         script.write_bytes(script.read_bytes().replace(b"/usr/bin/pacman-key --refresh-keys || true", b":"))
-    for last in (False, True):
+
+    def clear():
         msys_kill(root)
         shutil.rmtree(root / "etc/pacman.d/gnupg", ignore_errors=True)
-        try:
-            # its gpg agents would keep running
-            return run([root / "usr/bin/bash.exe", "-lc", "gpgconf --homedir /etc/pacman.d/gnupg --kill all || true"],
-                       cwd=str(ROOT), env=msys_env(), limit=FIRST_START_LIMIT)
-        except subprocess.TimeoutExpired:
-            if last:
-                msys_kill(root)
-                raise StepFailed(tr("msys_stuck_twice", root))
-            out(tr("msys_stuck"))
+
+    clear()
+    try:
+        # its gpg agents would keep running
+        return run([bash, "-lc", "gpgconf --homedir /etc/pacman.d/gnupg --kill all || true"],
+                   cwd=str(ROOT), env=msys_env(), limit=FIRST_START_LIMIT)
+    except subprocess.TimeoutExpired:
+        out(tr("msys_stuck"))
+    clear()
+    try:
+        run([bash, "-c", MSYS2_KEYS], cwd=str(ROOT), env=msys_env(), limit=FIRST_START_LIMIT)
+        run([bash, "-lc", "true"], cwd=str(ROOT), env=msys_env(), limit=FIRST_START_LIMIT)   # the rest of the first start
+    except subprocess.TimeoutExpired:
+        msys_kill(root)
+        raise StepFailed(tr("msys_stuck_twice", root))
 
 
 def tools_msys2(args) -> None:
@@ -1109,6 +1149,36 @@ def s_winbuild(args) -> str:
     return "ok"
 
 
+def pe_imports(path: Path) -> list:
+    """The names of the DLLs a 64-bit Windows executable or DLL loads at start (its import table)."""
+    b = path.read_bytes()
+    pe = struct.unpack_from("<I", b, 0x3C)[0]
+    nsec, opt = struct.unpack_from("<H", b, pe + 6)[0], struct.unpack_from("<H", b, pe + 20)[0]
+    sections = [struct.unpack_from("<IIII", b, pe + 24 + opt + 40 * i + 8) for i in range(nsec)]
+
+    def at(rva: int) -> int:
+        return next(rva - va + raw for size, va, rawsize, raw in sections if va <= rva < va + max(size, rawsize))
+    names, table = [], struct.unpack_from("<I", b, pe + 24 + 112 + 8)[0]
+    pos = at(table) if table else 0
+    while table and (name := struct.unpack_from("<I", b, pos + 12)[0]):
+        start = at(name)
+        names.append(b[start:b.index(0, start)].decode("ascii"))
+        pos += 20
+    return names
+
+
+def msys_dlls(exe: Path, folder: Path) -> list:
+    """The DLLs of folder (MSYS2's) that exe needs, through other DLLs too. Read from the files: MSYS2's ldd, used
+    before, listed none on some PCs and the game was left without SDL3.dll (#57)."""
+    found, todo = {}, [exe]
+    while todo:
+        for name in pe_imports(todo.pop()):
+            if name.lower() not in found and (folder / name).is_file():
+                found[name.lower()] = folder / name
+                todo.append(folder / name)
+    return list(found.values())
+
+
 def s_windist(args) -> str:
     src, dist = args.win_work / "host", WIN_DIST
     (dist / "exefs").mkdir(parents=True, exist_ok=True)
@@ -1128,17 +1198,12 @@ def s_windist(args) -> str:
             (dist / "build-cache").mkdir(exist_ok=True)
             shutil.copyfile(args.win_work / "generated" / name, dist / "build-cache" / name)
     write_rebuild(dist)
-    # the DLLs AgeOfCalamityRecomp.exe imports from MSYS2 (SDL3, libopus and what they pull in)
-    # from "/": ldd resolves like the loader, current folder included, and a shell that keeps the caller's folder
-    # (CHERE_INVOKING) would find the launcher's own SDL3.dll there instead of MSYS2's and leave the game without one
-    p = capture([msys_root(args) / "usr/bin/bash.exe", "-lc", f"cd / && ldd {sh_quote(msys_path(dist / 'AgeOfCalamityRecomp.exe'))}"],
-                env=msys_env())
-    lines = p.stdout.decode("utf-8", "replace").splitlines()
-    dlls = [l.split("=>")[1].split("(")[0].strip() for l in lines if "/ucrt64/" in l]
+    dlls = msys_dlls(dist / "AgeOfCalamityRecomp.exe", msys_root(args) / "ucrt64/bin")   # SDL3, libopus and what they need
+    if not any(d.name.lower() == "sdl3.dll" for d in dlls):   # the game would not start
+        raise StepFailed(tr("no_dlls", msys_root(args) / "ucrt64/bin"))
     for d in dlls:
-        win = msys_root(args) / d.lstrip("/")
-        copy(win, dist / win.name)
-        out(f"  {win.name}")
+        copy(d, dist / d.name)
+        out(f"  {d.name}")
     for f in ("main", "subsdk0", "sdk", "main.npdm"):
         copy(ROOT / "build/v130/exefs" / f, dist / "exefs" / f)
     rom, dst = ROOT / "build/v130/romfs.bin", dist / "romfs/romfs.bin"
@@ -1272,6 +1337,20 @@ def lower_priority() -> None:
         pass
 
 
+def write_state(args) -> None:
+    """What was forged and from which version: the launcher shows the build screen again when VERSION changes (an
+    update unpacked over the folder) and the play screen once the folder for this PC is there."""
+    state = ROOT / "build" / "forge-state.json"
+    try:
+        old = json.loads(state.read_text(encoding="utf-8"))
+    except (OSError, ValueError):   # missing, or cut short by a crash: the build itself is done
+        old = {}
+    old.update({"version": VERSION, "time": time.strftime("%Y-%m-%d %H:%M:%S")})
+    old["deck"] = old.get("deck", False) or args.deck
+    old["windows"] = old.get("windows", False) or args.windows
+    state.write_text(json.dumps(old, indent=1) + "\n", encoding="utf-8")
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # the launcher reads UTF-8
     lower_priority()
@@ -1293,6 +1372,7 @@ def main() -> int:
                     help=f"WSL distro (default: {DISTRO}, made by the tools step)")
     ap.add_argument("--msys2", default="", help="MSYS2 folder (default: C:/msys64, installed there if missing)")
     ap.add_argument("--lang", default="en", help=argparse.SUPPRESS)   # kept so older launchers still work; English only
+    ap.add_argument("--no-shaders", action="store_true", help="leave out the shaders step: the game prepares them in play")
     ap.add_argument("--check-only", action="store_true", help="only the check step")
     ap.add_argument("--prepare", action="store_true",
                     help="setup for a launcher: build for this PC (Windows or Linux), print 'progress <0-1> <text>' lines")
@@ -1319,7 +1399,7 @@ def main() -> int:
         plan.append(("prompts", s_prompts))
     if args.windows:
         if WIN:
-            plan += [("dlss", s_dlss), ("shaders", s_shaders)]
+            plan += [("dlss", s_dlss)] + ([] if args.no_shaders else [("shaders", s_shaders)])
     if args.send:
         plan.append(("send", s_send))
     if args.check_only:
@@ -1338,6 +1418,8 @@ def main() -> int:
         title = tr("t_" + sid)
         step(sid, "run", title)
         PROGRESS.step(n)
+        if sid == "shaders":   # hours on a slow PC, and optional: stopped there, the game is installed all the same
+            write_state(args)
         try:
             r = fn(args)
             PROGRESS.finish(r or "ok")
@@ -1355,17 +1437,7 @@ def main() -> int:
             out("@@DONE fail")
             return 1
     if not args.check_only:
-        # What was forged and from which version: the launcher shows the build screen again when VERSION changes
-        # (an update unpacked over the folder) and the play screen once the folder for this PC is there.
-        state = ROOT / "build" / "forge-state.json"
-        try:
-            old = json.loads(state.read_text(encoding="utf-8"))
-        except (OSError, ValueError):   # missing, or cut short by a crash: the build itself is done
-            old = {}
-        old.update({"version": VERSION, "time": time.strftime("%Y-%m-%d %H:%M:%S")})
-        old["deck"] = old.get("deck", False) or args.deck
-        old["windows"] = old.get("windows", False) or args.windows
-        state.write_text(json.dumps(old, indent=1) + "\n", encoding="utf-8")
+        write_state(args)
     if args.prepare:
         out("progress 1.00 " + tr("folder_ok", ROOT / "dist"))
     else:

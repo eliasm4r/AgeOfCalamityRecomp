@@ -3,7 +3,7 @@ TEXTS = {
     "title": "Hyrule Warriors: Age of Calamity",
     "intro": "This setup builds the PC version of the game on this computer from your own copy: the NSPs dumped from your "
              "Switch (base game, update 1.3.0, DLC if you have them) and your console's prod.keys. Nothing of the game "
-             "is downloaded. The first build takes 20 to 30 minutes and about 26 GB; later builds only redo what changed.",
+             "is downloaded. The first build takes 20 to 30 minutes (hours on an old 2-core laptop) and about 26 GB; later builds only redo what changed.",
     "install_folder": "Install the game in",
     "install_title": "Choose where to install the game",
     "installed_here": "The game is already installed here. Update installs this version over it without your NSPs: "
@@ -41,6 +41,9 @@ TEXTS = {
     "windows": "On this PC (Windows)",
     "windows_note": "Builds the game for this computer. It goes into the Start Menu as AgeOfCalamityRecomp.",
     "shortcut": "Also create a desktop shortcut",
+    "shaders": "Prepare all the shaders now",
+    "shaders_note": "The longest step, hours on a slow PC. Without it you play sooner, but the game stutters the first "
+                    "time each effect appears. To do it later, tick this and press Update.",
     "deck": "On a Steam Deck",
     "deck_linux": "On this PC (Linux or Steam Deck)",
     "deck_note": "This PC builds a folder for the Deck: the Deck itself compiles nothing. It uses WSL (the Linux inside "

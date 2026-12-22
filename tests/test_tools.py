@@ -631,6 +631,36 @@ class MakeBuildTest(unittest.TestCase):
             self.assertTrue(lock.exists())
 
 
+class MsysDllsTest(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == "win32", "reads the DLLs of this Python")
+    def test_imports_of_a_real_exe(self):
+        base = Path(sys.base_prefix)
+        self.assertIn("kernel32.dll", [n.lower() for n in make_build.pe_imports(base / "python.exe")])
+        found = [d.name.lower() for d in make_build.msys_dlls(base / "python.exe", base)]
+        self.assertIn(f"python3{sys.version_info[1]}.dll", found)
+
+
+class ShadersStepTest(unittest.TestCase):
+    def steps(self, *extra):
+        """The steps the setup would run, none of them really run."""
+        lines, done = [], lambda args: "ok"
+        fakes = {n: done for n in dir(make_build) if n.startswith("s_")}
+        with tempfile.TemporaryDirectory() as t, mock.patch.multiple(make_build, **fakes, ROOT=Path(t), WIN=True), \
+                mock.patch.object(make_build, "out", lines.append), mock.patch.object(make_build, "lower_priority"), \
+                mock.patch.object(sys, "argv", ["make_build.py", "--update", "--windows", *extra]), \
+                mock.patch.object(sys, "stdout", mock.Mock()):
+            self.assertEqual(make_build.main(), 0)
+            built = (Path(t) / "build/forge-state.json").is_file()
+            make_build.LOG.close()
+        return [x.split()[1] for x in lines if x.startswith("@@PLAN")], built
+
+    def test_shaders_can_be_left_out(self):
+        self.assertIn("shaders", self.steps()[0])
+        steps, built = self.steps("--no-shaders")
+        self.assertNotIn("shaders", steps)
+        self.assertTrue(built)
+
+
 class MsysFirstStartTest(unittest.TestCase):
     def start(self, results):
         """msys_first_start over a keyring a stopped install left; run() ends as in results."""
@@ -638,9 +668,10 @@ class MsysFirstStartTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             ring = Path(t) / "etc/pacman.d/gnupg"
 
-            def run(*_, **__):
-                self.assertFalse(ring.exists())
-                ring.mkdir(parents=True)
+            def run(cmd, **__):
+                if cmd[1:] != ["-lc", "true"]:   # what makes the keyring starts from none
+                    self.assertFalse(ring.exists())
+                    ring.mkdir(parents=True)
                 if results.pop(0) == "stuck":
                     raise subprocess.TimeoutExpired("bash", 1)
             ring.mkdir(parents=True)
@@ -649,8 +680,9 @@ class MsysFirstStartTest(unittest.TestCase):
                 make_build.msys_first_start(mock.Mock(msys2=t))
             return kill.call_count
 
-    def test_stuck_once_starts_again(self):
-        self.assertEqual(self.start(["stuck", "ok"]), 2)
+    def test_stuck_once_makes_the_keys_without_the_agent(self):
+        self.assertEqual(self.start(["ok"]), 1)
+        self.assertEqual(self.start(["stuck", "ok", "ok"]), 2)
 
     def test_stuck_twice_fails(self):
         with self.assertRaises(make_build.StepFailed):

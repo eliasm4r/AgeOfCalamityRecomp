@@ -273,7 +273,7 @@ def shell_folder(identifier):
 # ---- the setup's own settings (setup.ini)
 class Settings:
     KEYS = ("game_dir", "source", "base_nsp", "update_nsp", "dlc_nsps", "keys_file", "deck_host", "win_work", "wsl_distro",
-            "deck", "windows", "send", "with_romfs", "shortcut")
+            "deck", "windows", "send", "with_romfs", "shortcut", "shaders")
 
     def __init__(self):
         self.path = ROOT / "setup.ini"
@@ -281,7 +281,7 @@ class Settings:
         self.values = {"game_dir": "", "source": "folder", "base_nsp": "", "update_nsp": "", "dlc_nsps": "",
                        "keys_file": "", "deck_host": "deck@steamdeck", "win_work": "", "wsl_distro": "",
                        "deck": "0" if WIN else "1", "windows": "1" if WIN else "0", "send": "0", "with_romfs": "1",
-                       "shortcut": "1"}
+                       "shortcut": "1", "shaders": "1"}
         for line in read_text(self.path).splitlines():
             key, sep, value = line.partition("=")
             if sep and key.strip() in self.KEYS:
@@ -655,9 +655,14 @@ class App:
             ttk.Label(box, text=T["windows_note"], **note).grid(row=row + 1, column=0, sticky="w", padx=(22, 0))
             self.shortcut = tkinter.BooleanVar(value=s["shortcut"] == "1")
             self.shortcut_box = ttk.Checkbutton(box, text=T["shortcut"], variable=self.shortcut)
-            self.shortcut_box.grid(row=row + 2, column=0, sticky="w", padx=(22, 0), pady=(2, 8))
-            self.inputs += [w, self.shortcut_box]
-            row += 3
+            self.shortcut_box.grid(row=row + 2, column=0, sticky="w", padx=(22, 0), pady=(2, 0))
+            self.shaders = tkinter.BooleanVar(value=s["shaders"] == "1")
+            self.shaders_box = ttk.Checkbutton(box, text=T["shaders"], variable=self.shaders)
+            self.shaders_box.grid(row=row + 3, column=0, sticky="w", padx=(22, 0), pady=(2, 0))
+            ttk.Label(box, text=T["shaders_note"], **{**note, "wraplength": WIDTH - 62}).grid(
+                row=row + 4, column=0, sticky="w", padx=(44, 0), pady=(0, 8))
+            self.inputs += [w, self.shortcut_box, self.shaders_box]
+            row += 5
         d = ttk.Checkbutton(box, text=T["deck"] if WIN else T["deck_linux"], variable=self.deck, command=self.refresh)
         d.grid(row=row, column=0, sticky="w")
         ttk.Label(box, text=T["deck_note"] if WIN else T["deck_note_linux"], **note).grid(
@@ -877,6 +882,7 @@ class App:
         s["deck_host"] = self.host.get().strip()
         if WIN:
             s["shortcut"] = "1" if self.shortcut.get() else "0"
+            s["shaders"] = "1" if self.shaders.get() else "0"
         self.settings.save()
 
     def start(self, check_only):
@@ -919,6 +925,8 @@ class App:
                 args += ["--send", "--deck-host", s["deck_host"]]
         if windows:
             args.append("--windows")
+            if WIN and not self.shaders.get():
+                args.append("--no-shaders")
         if WIN and s["win_work"]:
             args += ["--win-work", s["win_work"]]
         if WIN and s["wsl_distro"]:
