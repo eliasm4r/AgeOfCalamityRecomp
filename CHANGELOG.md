@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.1
 
 ### Fixed
 - **Objective markers blinked too fast** (#37): the yellow ring on the minimap blinked twice as fast at 60 fps as at 30,
