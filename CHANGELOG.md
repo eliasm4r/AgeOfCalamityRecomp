@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.1
 
 ### Added
 - **Two more built-in cheats** (#47), in F1 > Cheats > Built-in: **Infinite Materials** (every material you have at least
