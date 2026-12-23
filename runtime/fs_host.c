@@ -105,6 +105,15 @@ int fs_save_busy(void) {
            plat_now_ns() - (uint64_t)plat_cas64(&save_changed_ns, 0, 0) < 3000000000ull;
 }
 
+// When the last Commit failed (disk full, folder not writable), 0 after one that worked: the menu tells the player for
+// NOTICE_NS (ui/menu.cpp). The game itself is told nothing: its Commit returned before the background one ran.
+#define NOTICE_NS 15000000000ull
+static volatile int64_t save_failed_ns;
+int fs_save_failed(void) {
+    uint64_t at = (uint64_t)plat_cas64(&save_failed_ns, 0, 0);
+    return at && plat_now_ns() - at < NOTICE_NS;
+}
+
 // ---- host directories
 static int make_dir(const char *p) {
     int e = plat_fs_mkdir(p);
@@ -527,6 +536,7 @@ void fs_save_flush(void) { save_wait_commit(); }
 static uint32_t commit_run(void) {
     plat_mutex_lock(&tx_lock);
     uint32_t r = save_commit_locked();
+    plat_xchg64(&save_failed_ns, r ? (int64_t)plat_now_ns() : 0);
     plat_dec32(&save_writers);
     plat_mutex_unlock(&tx_lock);
     plat_mutex_lock(&pend_lock);

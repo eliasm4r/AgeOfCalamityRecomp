@@ -439,7 +439,14 @@ static const char kBuiltin[] =
     "[Instant Sheikah Runes]\n"   // the runes' shared recharge: frames left (float) at +0x68, its length at +0x64
     CHAIN(0) "78000000 00000068\n" "64000000 00000000 00000000\n"
     // recomp/patches-v130.txt holds the code of these
-    "[Triple Damage]\n" "20000000\n" "[Faster Movement]\n" "20000000\n" "[Unlimited Mission Time]\n" "20000000\n";
+    // the player's record [[[[0x277ca50]+0x10]+0x158]+8]+8]: 200 material counts (u16) from +0x2c2, 9999 at most; those
+    // the player has none of are left alone
+    "[Infinite Materials]\n"
+    "58000000 0277CA50\n" "58001000 00000010\n" "58001000 00000158\n" "58001000 00000008\n" "58001000 00000008\n"
+    "58001000 00000000\n" "78000000 000002C2\n" "300A0000 000000C8\n"
+    "C0262200 00000000\n" "62000000 00000000 0000270F\n" "20000000\n" "78000000 00000002\n" "310A0000\n"
+    "[Triple Damage]\n" "20000000\n" "[Faster Movement]\n" "20000000\n" "[Unlimited Mission Time]\n" "20000000\n"
+    "[Fast Leveling]\n" "20000000\n";
 
 // ---- the file
 

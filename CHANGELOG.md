@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Two more built-in cheats** (#47), in F1 > Cheats > Built-in: **Infinite Materials** (every material you have at least
+  one of goes to 9999) and **Fast Leveling** (ten times the experience in battle). Your save keeps what they give.
+- **A notice when the game could not be saved** (a full disk, for example). Before, only the log said so. Your previous save
+  is kept, as before.
+
 ## 0.7.0
 
 ### Added

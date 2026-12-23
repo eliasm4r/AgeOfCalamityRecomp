@@ -1418,13 +1418,16 @@ static int perf_mode_of(const char *s) { return !strcmp(s, "full") ? 2 : !strcmp
 static std::atomic<int> g_pad_notice{0};
 extern "C" void menu_pad_notice(int on) { g_pad_notice.store(on); }
 
-static void pad_notice_draw(const MenuTarget *t, float scale) {
-    if (!g_pad_notice.load()) return;
-    const char *title = menu_text(UI_MENU_PAD_LOST), *hint = menu_text(UI_MENU_PAD_LOST_HINT);
+// The same box at the top while a save that failed is recent (fs_host.c).
+static void notice_draw(const MenuTarget *t, float scale) {
+    bool pad_lost = g_pad_notice.load();
+    if (!pad_lost && !fs_save_failed()) return;
+    const char *title = menu_text(pad_lost ? UI_MENU_PAD_LOST : UI_MENU_GAME_SAVE_FAILED),
+               *hint = menu_text(pad_lost ? UI_MENU_PAD_LOST_HINT : UI_MENU_GAME_SAVE_FAILED_HINT);
     ImDrawList *dl = ImGui::GetForegroundDrawList();
     ImVec2 a = ImGui::CalcTextSize(title), b = ImGui::CalcTextSize(hint);
     float pad = 18 * scale, gap = 8 * scale, w = (a.x > b.x ? a.x : b.x) + pad * 2, h = a.y + gap + b.y + pad * 2;
-    ImVec2 p((t->width - w) / 2, (t->height - h) / 2);
+    ImVec2 p((t->width - w) / 2, pad_lost ? (t->height - h) / 2 : 12 * scale);
     dl->AddRectFilled(p, ImVec2(p.x + w, p.y + h), IM_COL32(0, 0, 0, 200), 6 * scale);
     dl->AddText(ImVec2(p.x + (w - a.x) / 2, p.y + pad), IM_COL32(255, 255, 255, 255), title);
     dl->AddText(ImVec2(p.x + (w - b.x) / 2, p.y + pad + a.y + gap), IM_COL32(220, 220, 220, 235), hint);
@@ -1685,7 +1688,7 @@ extern "C" int menu_overlay_frame(uint64_t frame, const MenuTarget *t, const cha
             if (fk && *fk) opt_focus_key(fk);   // its tab's shot shows it, scrolled into view
             set_open(1);
             open = true;
-        } else if (!g_perf_mode && !g_pad_notice.load()) {
+        } else if (!g_perf_mode && !g_pad_notice.load() && !fs_save_failed()) {
             return 0;
         }
     }
@@ -1739,7 +1742,7 @@ extern "C" int menu_overlay_frame(uint64_t frame, const MenuTarget *t, const cha
     }
     g_wants_text.store(open && io.WantTextInput, std::memory_order_relaxed);
     perf_draw(t, scale);
-    pad_notice_draw(t, scale);
+    notice_draw(t, scale);
     ImGui::Render();
     if (open) g_save_pending = opt_save_tick(0);
     g_cost_ns += plat_now_ns() - t0;

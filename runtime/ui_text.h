@@ -237,7 +237,8 @@ typedef enum {
     UI_MENU_QUICK_FULL, UI_MENU_QUICK_MARK,
     // the notice while the game waits for a controller (player 1's gamepad disconnected)
     UI_MENU_PAD_LOST, UI_MENU_PAD_LOST_HINT,
-    UI_MENU_LAST_ID = UI_MENU_PAD_LOST_HINT,
+    UI_MENU_GAME_SAVE_FAILED, UI_MENU_GAME_SAVE_FAILED_HINT,
+    UI_MENU_LAST_ID = UI_MENU_GAME_SAVE_FAILED_HINT,
     UI_TEXT_COUNT
 } UiTextId;
 

@@ -1753,6 +1753,9 @@ set  cheat_c28726e4 ACR_CHEAT_C28726E4 0
 site cheat_c28726e4 main 718860 0b08016b b941012c 53017d8c 5100058c 0a08018c 0b0c016b   # count += kind == 2 ? 0 : vsyncs
 site cheat_c28726e4 main 71887c b90002eb b94002ec b90002eb 4b0c016c b94102eb 53017d6b 4b0b03eb 0a0b018c b94082eb 0b0c016b b90082eb   # timer 0 ; limit += kind == 2 ? its step : 0
 site cheat_c28726e4 main 72171c b9004aaa b9004aaa b94052ac 131f7d8d 0a2d016d 0b0d018c b90052ac   # elapsed ; limit += limit < 0 ? 0 : vsyncs
+# Built-in cheat "Fast Leveling" (#47): the experience a hero gets in battle x10; the game's own limit (9999999) follows.
+set  cheat_d20d351e ACR_CHEAT_D20D351E 0
+site cheat_d20d351e main 6b5abc 0b000129 0b000800 0b000529   # add w0,w0,w0,lsl #2 ; add w9,w9,w0,lsl #1
 # Built-in cheat "Faster Movement" (#47): x1.5 where the game applies its own movement bonus (the players' bonus 3, meals)
 # to the distance a hero moves in this update.
 set  cheat_0fa261cc ACR_CHEAT_0FA261CC 0

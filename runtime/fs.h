@@ -78,5 +78,6 @@ int fs_logo_open(void);                                    // a boot logo movie 
                                                            // the one with a sound track
 int fs_save_busy(void);                                    // a save is being written: a save file open for writing,
                                                            // or save data changed in the last 3 s and not committed
+int fs_save_failed(void);                                  // the last save Commit failed less than 15 s ago (menu notice)
 void fs_save_flush(void);                                  // wait for a save Commit still running in the background;
                                                            // every exit path calls it before the process ends
