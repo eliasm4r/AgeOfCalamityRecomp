@@ -268,6 +268,9 @@ int main(void) {
     run(&g_cheats[g_n - 1], 0);
     assert(u64(heap + 0x128) == 0);
 
+    // an address so high that adding the width wraps round to 0 is not in main
+    assert(!in_main(~3ull, 8) && !in_main(g_main + g_main_size - 4, 8) && in_main(g_main + g_main_size - 8, 8));
+
     puts("cheats_vm_check: runtime/cheats.c ok");
     return 0;
 }

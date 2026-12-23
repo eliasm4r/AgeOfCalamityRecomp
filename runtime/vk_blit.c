@@ -10,7 +10,10 @@
 // A picture or movie the UI keeps at 16:9 on a wider or a 16:10 output (recomp/patches-v130.txt, set aspect
 // main+0x18f1fa8: the facilities' backgrounds, the movies) sets bits in the patch page's +384 when it draws; the draw
 // then fills the dark sides (the top and bottom bands at 16:10) with a blurred copy of the middle, enlarged
-// (shaders/present_blit.frag), for a few presents after the last one.
+// (shaders/present_blit.frag), for a few presents after the last one. ACR_CUTSCENE_16_9 does the same over the 3D picture
+// at the sides of an in-engine cutscene (page +456, patch set event): its actors wait and leave just out of the 16:9
+// frame, in sight on a wider one (issue #7). Both are counted per present of the game (vk_blit_frame), not per picture
+// shown: frame generation shows up to four for each.
 //
 // The source view of slot s is destroyed when slot s records again (present_image has waited for that slot's fence).
 // The pipeline is made for the swapchain's format, again when that changes.
@@ -18,6 +21,7 @@
 
 #include <string.h>
 
+#include "cfg.h"
 #include "hdr_fullscreen_spv.h"
 #include "host.h"
 #include "platform/platform.h"
@@ -134,16 +138,23 @@ static void barrier(VkCommandBuffer cb, VkImage img, VkImageLayout from, VkImage
     vkCmdPipelineBarrier2(cb, &d);
 }
 
-static int side_fill(void) {
-    static int hold, hero;
+static int fill;   // the shader's: 0 none, 1 the dark sides, 2 the sides whole
+
+void vk_blit_frame(void) {
+    static int hold, hero, cut;
     uint8_t *pg = rt_patch_page();
-    int32_t v = pg ? plat_xchg32((volatile int32_t *)(pg + 384), 0) : 0;
+    if (!pg) return;
+    int32_t v = plat_xchg32((volatile int32_t *)(pg + 384), 0);
     if (v & 4) hold = hero = 0;   // the camp map, over a facility's picture
     else if (v & 1) hold += hold < 4;   // from the second present on: a menu opens a present before its hero
     else if (hold) hold--;
     if (v & 8) hero = 1;   // a hero's 3D model (vk_exec_draw.c map_clip): no fill until the picture behind it goes, so
     if (!hold) hero = 0;   // that the hero's other pages, without the model, keep the same sides
-    return hold > 1 && !hero;
+    int was = cut;
+    if (plat_xchg32((volatile int32_t *)(pg + 456), 0)) cut = 3;   // a cutscene's script ran (patch set event)
+    else if (cut) cut--;
+    if (!was != !cut) rt_log("cutscene: %s", cut ? "starts" : "ends");
+    __atomic_store_n(&fill, cut && cfg_bool("ACR_CUTSCENE_16_9") ? 2 : hold > 1 && !hero, __ATOMIC_RELAXED);
 }
 
 int vk_blit_record(VkCommandBuffer cb, unsigned slot, VkImage src, VkFormat fmt, int sw, int sh, const int crop[4],
@@ -191,7 +202,7 @@ int vk_blit_record(VkCommandBuffer cb, unsigned slot, VkImage src, VkFormat fmt,
         {(float)crop[0], (float)crop[1], (float)crop[2], (float)crop[3]},
         {(float)out[0], (float)out[1], (float)out[2], (float)out[3]},
         {1.0f / (float)sw, 1.0f / (float)sh}, crop[2] == out[2] && crop[3] == out[3],
-        side_fill() && (crop[2] * 9 > crop[3] * 16 + 9 || crop[2] * 9 + 16 < crop[3] * 16)};
+        crop[2] * 9 > crop[3] * 16 + 9 || crop[2] * 9 + 16 < crop[3] * 16 ? __atomic_load_n(&fill, __ATOMIC_RELAXED) : 0};
     vkCmdPushConstants(cb, B.layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof pc, &pc);
     vkCmdDraw(cb, 3, 1, 0, 0);
     vkCmdEndRendering(cb);

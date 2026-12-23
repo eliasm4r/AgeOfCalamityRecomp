@@ -62,7 +62,9 @@ void vk_exec_frame_written(const tex_t *t) {
     fw[nfw++].n = 1;
 }
 
+uint32_t vk_exec_presents;
 void vk_exec_frame_log(const tex_t *p, uint64_t frame) {
+    vk_exec_presents++;
     if (!(rt_trace & RT_TRACE_GFX)) return;
     VkExecFrame *f = &vk_exec_frame;
     int hit = 0;

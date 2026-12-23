@@ -335,6 +335,7 @@ uint64_t frame_step_ticks(void);                           // game time since th
 int rt_ab(void);
 int rt_knob(const char *name, const char *def);
 #define RT_KNOB_ON(mode) ((mode) == 2 ? rt_ab() : (mode))
+void vk_blit_frame(void);   // vk_blit.c, each present of the game: whether the sides of a 16:9 picture are filled
 void frame_step_present(uint64_t display_ns, int interval); // nvnQueuePresentTexture: the frame's display time and
                                                            // present interval (60 Hz ticks)
 // ---- boot (boot.c, main.c)

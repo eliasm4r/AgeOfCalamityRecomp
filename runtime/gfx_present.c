@@ -30,7 +30,8 @@
 #include "vk.h"
 #include "vk_fg.h"
 
-#define FRAMES 2
+#define FRAMES 8         // command buffers and fences: IN_FLIGHT in use, all with pictures presented ahead (vk_fgauto.cpp)
+#define IN_FLIGHT 2
 #define MAX_IMAGES 16
 #define VSYNC_NS 1000000000ull
 #define VSYNC_HZ 60
@@ -134,11 +135,13 @@ static uint8_t *g_cap_ptr;
 static VkDeviceSize g_cap_size;
 static int g_cap_w, g_cap_h, g_cap_valid;
 // vk_present_blit submitted the blits of swapchain images g_flip_idx[0 .. g_flip_n), oldest first; vk_present_flip
-// presents the oldest. Two only with frame generation's pair (vk_present_blit_pair): the generated picture, then the
-// game's frame.
+// presents the oldest. More than one only with frame generation: its pair (vk_present_blit_pair), or a set of pictures
+// (vk_present_ahead). Each blit has a ticket, its number since the start; g_flip_done: the last one presented.
 static int g_flip_n;
-static uint32_t g_flip_idx[2];
-static int g_fg_images = -1;     // the swapchain was built with frame generation's extra image (create_swapchain)
+static uint32_t g_flip_idx[FRAMES];
+static uint64_t g_flip_done;
+static uint32_t g_spare;         // images that can wait for their present at once (create_swapchain)
+static int g_fg_images = -1;     // the frame generator the swapchain's image count was made for
 
 // ---- ACR_FLIGHT thumbnails (flight.c; g_pl): each present also blits the swapchain image down into slot frame % g_th_n
 // of a host-visible ring. A slot's tag names the frame it holds complete; recording a new frame clears the tag first,
@@ -248,7 +251,7 @@ static void window_settings_live(void) {
         if (started) plat_xchg32(&g_dirty, 1);
     }
     // frame_gen switched in the menu: the swapchain is built again with its image count
-    if (started && g_fg_images >= 0 && (vk_fg_engine() != VK_FG_OFF) != g_fg_images) plat_xchg32(&g_dirty, 1);
+    if (started && g_fg_images >= 0 && (int)vk_fg_engine() != g_fg_images) plat_xchg32(&g_dirty, 1);
     if (started) gfx_window_apply_settings();
     started = 1;
 }
@@ -355,8 +358,9 @@ static void pw_main(void *arg) {
 static void flip_one(void) {
     if (!g_flip_n) return;
     uint32_t idx = g_flip_idx[0];
-    g_flip_idx[0] = g_flip_idx[1];
     g_flip_n--;
+    g_flip_done++;
+    memmove(g_flip_idx, g_flip_idx + 1, sizeof g_flip_idx[0] * (size_t)g_flip_n);
     if (!g_sc) return;
     VkPresentInfoKHR pi = {.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR, .waitSemaphoreCount = 1,
                            .pWaitSemaphores = &g_render_done[idx], .swapchainCount = 1, .pSwapchains = &g_sc,
@@ -421,11 +425,11 @@ static int create_swapchain(void) {
     for (uint32_t i = 0; i < nf && !found; i++)
         if (fmts[i].format == VK_FORMAT_R8G8B8A8_UNORM && fmts[i].colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) { sf = fmts[i]; found = 1; }
     // Frame generation's pair holds two images acquired at once (the generated picture's blit waits while the game's
-    // frame is blitted): one image more, while frame_gen names a generator
-    int fg_images = g_fg_images = vk_fg_engine() != VK_FG_OFF;
-    uint32_t count = caps.minImageCount + 1 + (fg_images ? 1u : 0u);
+    // frame is blitted): one image more. "auto" presents up to four pictures ahead: as many
+    g_fg_images = vk_fg_engine();
+    uint32_t count = caps.minImageCount + 1 + (g_fg_images == VK_FG_AUTO ? 4u : g_fg_images != VK_FG_OFF ? 1u : 0u);
     if (caps.maxImageCount && count > caps.maxImageCount) count = caps.maxImageCount;
-    if (count > 8) count = 8;
+    if (count > MAX_IMAGES) count = MAX_IMAGES;
 
     plat_mutex_lock(&g_pw_mx);   // the present-wait thread is not waiting on the old swapchain
     g_pw_first = g_pw_id + 1;
@@ -462,6 +466,7 @@ static int create_swapchain(void) {
     g_sc_ext = ext;
     g_sc_n = MAX_IMAGES;
     vkGetSwapchainImagesKHR(c->device, g_sc, &g_sc_n, g_sc_img);
+    __atomic_store_n(&g_spare, g_sc_n > caps.minImageCount ? g_sc_n - caps.minImageCount : 0, __ATOMIC_RELAXED);
     VkSemaphoreCreateInfo semi = {.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
     for (uint32_t i = 0; i < g_sc_n; i++) {
         vkCreateSemaphore(c->device, &semi, NULL, &g_render_done[i]);
@@ -672,29 +677,33 @@ static VkFormat unorm_view_format(VkFormat fmt) {
 // The last picture presented, for vk_present_again (under g_pl)
 static struct { VkImage src; VkImageLayout layout; VkFormat fmt; int w, h, crop[4], has_crop; } g_last;
 
-// pair: 0 a present alone, 1 the generated picture of frame generation's pair, 2 the game's frame after it (the first
-// stays waiting; the menu overlay is laid out once for both). 1 when the blit was submitted.
+// how, frame generation's presents (0: a present alone): PR_MADE a picture that is not the game's, PR_AHEAD the ones
+// waiting for their present stay so, PR_REUSE the menu overlay is the one laid out for the picture before. 1 when the
+// blit was submitted.
+enum { PR_MADE = 1, PR_AHEAD = 2, PR_REUSE = 4 };
 static int g_overlay_on;   // the last laid-out frame showed the menu overlay (a pair's second draws it again)
 
 static int present_image(VkImage src, VkImageLayout layout, VkFormat fmt, int w, int h, const int crop[4], int defer,
-                         int pair) {
+                         int how) {
     int general = layout == VK_IMAGE_LAYOUT_GENERAL, done = 0;
     gfx_window_start();
     VkCtx *c = vk_ctx();
     plat_rmutex_lock(&g_pl);
-    if (pair != 1) {   // (vk_present_again shows the game's frame, not a generated one)
+    if (!(how & PR_MADE)) {   // (vk_present_again shows the game's frame, not a generated one)
         g_last.src = src, g_last.layout = layout, g_last.fmt = fmt, g_last.w = w, g_last.h = h;
         g_last.has_crop = crop != NULL;
         if (crop) memcpy(g_last.crop, crop, sizeof g_last.crop);
     }
-    if (pair != 2) flip_locked();
+    if (!(how & PR_AHEAD)) flip_locked();
     if (!g_sc || plat_cas32(&g_dirty, 0, 0)) {
         if (!wsys_minimized() && !create_swapchain() && !g_sc) goto out;
     }
     if (wsys_minimized() || !g_sc) goto out;
 
     unsigned slot = g_frame % FRAMES;
-    if (vkWaitForFences(c->device, 1, &g_fence[slot], VK_TRUE, 5000000000ull) != VK_SUCCESS) {
+    // a present alone keeps at most IN_FLIGHT blits on the queue; pictures presented ahead take every slot
+    VkFence before[2] = {g_fence[slot], g_fence[(g_frame + FRAMES - IN_FLIGHT) % FRAMES]};
+    if (vkWaitForFences(c->device, how & PR_AHEAD ? 1 : 2, before, VK_TRUE, 5000000000ull) != VK_SUCCESS) {
         rt_log("gfx: present fence wait timed out");
         goto out;
     }
@@ -728,7 +737,7 @@ static int present_image(VkImage src, VkImageLayout layout, VkFormat fmt, int w,
                      g_sc_hdr ? VK_FORMAT_R8G8B8A8_UNORM : g_sc_fmt, g_sc_ext.width,
                      g_sc_ext.height, cw, ch, g_scaler};
     int overlay;
-    if (pair == 2) {
+    if (how & PR_REUSE) {
         overlay = g_sc_view[idx] && g_overlay_on;
     } else {
         overlay = g_sc_view[idx] &&
@@ -759,7 +768,7 @@ static int present_image(VkImage src, VkImageLayout layout, VkFormat fmt, int w,
         menu_shot = ps_path;
     }
     int cap = (g_capture || menu_shot) && ensure_capture_buffer();
-    int thumb = pair != 1 && g_th_n && ensure_thumbs();   // the flight recorder keeps the game's frames
+    int thumb = !(how & PR_MADE) && g_th_n && ensure_thumbs();   // the flight recorder keeps the game's frames
 
     VkCommandBuffer cb = g_cb[slot];
     vkResetCommandBuffer(cb, 0);
@@ -890,7 +899,7 @@ static int present_image(VkImage src, VkImageLayout layout, VkFormat fmt, int w,
     r = vkQueueSubmit2(c->gfx_queue, 1, &si, g_fence[slot]);
     vk_queue_unlock();
     if (r == VK_SUCCESS) {
-        if (g_flip_n == 2) flip_one();   // (not reached: every blit but a pair's second flushes the waiting ones)
+        if (g_flip_n == FRAMES) flip_one();   // (not reached: a set is shorter)
         g_flip_idx[g_flip_n++] = idx;
         done = 1;
         if (!defer) flip_locked();
@@ -922,11 +931,11 @@ void vk_present_blit(VkImage src, VkImageLayout layout, VkFormat fmt, int w, int
 
 int vk_present_blit_pair(VkImage gen, VkImage src, VkFormat fmt, int w, int h, const int crop[4]) {
     // without the first blit (no swapchain, minimised) the game's frame goes alone, as any present
-    if (!present_image(gen, VK_IMAGE_LAYOUT_GENERAL, VK_FORMAT_R8G8B8A8_UNORM, w, h, crop, 1, 1)) {
+    if (!present_image(gen, VK_IMAGE_LAYOUT_GENERAL, VK_FORMAT_R8G8B8A8_UNORM, w, h, crop, 1, PR_MADE)) {
         present_image(src, VK_IMAGE_LAYOUT_GENERAL, fmt, w, h, crop, 1, 0);
         return 0;
     }
-    present_image(src, VK_IMAGE_LAYOUT_GENERAL, fmt, w, h, crop, 1, 2);
+    present_image(src, VK_IMAGE_LAYOUT_GENERAL, fmt, w, h, crop, 1, PR_AHEAD | PR_REUSE);
     return 1;
 }
 
@@ -936,9 +945,33 @@ void vk_present_again(void) {
     plat_rmutex_unlock(&g_pl);
 }
 
-void vk_present_flip(void) {
+void vk_present_flip(void) {   // the oldest only: both of a pair at once left the generated picture no time on screen
     plat_rmutex_lock(&g_pl);
-    flip_locked();
+    flip_one();
+    plat_rmutex_unlock(&g_pl);
+}
+
+uint64_t vk_present_ahead(VkImage src, int w, int h, int made, int first) {
+    plat_rmutex_lock(&g_pl);
+    uint64_t ticket = 0;
+    if (present_image(src, VK_IMAGE_LAYOUT_GENERAL, VK_FORMAT_R8G8B8A8_UNORM, w, h, NULL, 1,
+                      PR_AHEAD | (made ? PR_MADE : 0) | (first ? 0 : PR_REUSE)))
+        ticket = g_flip_done + (uint64_t)g_flip_n;
+    plat_rmutex_unlock(&g_pl);
+    return ticket;
+}
+
+void vk_present_flip_to(uint64_t ticket) {
+    plat_rmutex_lock(&g_pl);
+    while (g_flip_n && g_flip_done < ticket) flip_one();
+    plat_rmutex_unlock(&g_pl);
+}
+
+int vk_present_spare(void) { return (int)__atomic_load_n(&g_spare, __ATOMIC_RELAXED); }
+
+void vk_present_forget(void) {
+    plat_rmutex_lock(&g_pl);
+    g_last.src = VK_NULL_HANDLE;
     plat_rmutex_unlock(&g_pl);
 }
 
@@ -958,7 +991,7 @@ void gfx_window_release_vk(void) {
         vk_queue_lock();
         vkDeviceWaitIdle(c->device);
         vk_queue_unlock();
-        g_flip_n = 0;   // their blits are done (device idle); the swapchain goes away unpresented
+        g_flip_done += (uint64_t)g_flip_n, g_flip_n = 0;   // their blits are done (device idle); the swapchain goes away unpresented
         menu_vk_release();
         vk_fsr_release();
         vk_blit_release();

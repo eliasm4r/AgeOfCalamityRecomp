@@ -48,13 +48,12 @@ static uint64_t last_ns;
 // camera snaps in most runs above 60 fps whichever way the step is given (issue #10), and never at 60.
 #define TITLE_STATE 0x7002756220ull
 
-// ACR_FPS_LIMIT: 30, or 60 to 240 (one game update per frame, see SPEED_SCALE). "display" gives 60, other rates below
-// 60 give 30.
-#define FPS_MAX 240
+// ACR_FPS_LIMIT: 30 or 60. The 120, 144 and 240 of older versions and "display" give 60 (frame generation shows more:
+// vk_fgauto.cpp), other rates below 60 give 30.
 static int fps_hz = -1;
 static unsigned fps_seen;
 static int fps_forced;   // frame_step_force_hz: a rate the step scan (stepscan.c) holds over the setting, 0 none
-// Frame generation (vk_fg.cpp) shows a picture made between each two frames: while it does, a rate set above 60 runs
+// Frame generation (vk_fg.cpp) shows pictures made between its own frames: while it does, a rate set above 60 runs
 // the game at 60 (its own whole step, which every mission script and timer is made for: issue #35) and 120 are shown.
 // Held FG_HOLD presents after the last generated picture, so a frame without one (a load) does not flip the rate.
 #define FG_HOLD 30
@@ -71,7 +70,7 @@ static int fps_setting(void) {
         rt_log("frame rate: ACR_FPS_LIMIT=%s is not a frame rate; 30", e);
         return 30;
     }
-    return n >= FPS_MAX ? FPS_MAX : n >= 60 ? (int)n : 30;
+    return n >= 60 ? 60 : 30;
 }
 
 static int fps_parse(void) {
@@ -192,7 +191,7 @@ static void fps_block(double dt) {
         }
         vs = sum * 60.0 / (by_present ? use : ups ? ups : use);
         fps = follow_rate(fps, count, use == count ? sum : 0, ups, use);
-        if (vs < 60.0 / FPS_MAX) vs = 60.0 / FPS_MAX;
+        if (vs < 0.25) vs = 0.25;   // (240 a second, the step scan's most)
         if (vs > STEP_MAX_S * 60.0) vs = STEP_MAX_S * 60.0;
         acc += vs;
         n = (int)acc;
@@ -218,8 +217,9 @@ static void fps_block(double dt) {
     memcpy(&b[3], &f, sizeof f);
     // patch page +0: the 30 Hz ratio, the vsyncs of this update over the game's own 2 (set cursor: code that steps by a
     // fixed amount per update, recomp/patches-v130.txt)
-    // patch page +4: the 30 Hz frames this update steps, the vsyncs over 2 carried from frame to frame (set event: the
-    // cutscene clock counts 30 Hz frames): 1 at 30 fps, 0 and 1 in turn at 60
+    // patch page +464, two words written at once: the part of a 30 Hz frame already shown before this update (set event:
+    // a cutscene is posed between two of its frames, #55), 0 at 30 fps, 0 and 0.5 in turn at 60; and the 30 Hz frames
+    // this update steps (the cutscene clock counts them), 1 at 30 fps, 0 and 1 in turn at 60
     static double acc30;
     uint8_t *page = rt_patch_page();
     if (page) {
@@ -270,15 +270,13 @@ static void fps_block(double dt) {
         memcpy(page + 2196, &rebuild_left, sizeof rebuild_left);
         float ratio = (float)(vs / 2.0);
         memcpy(page, &ratio, sizeof ratio);
-        // patch page +24: the part of a 30 Hz frame already shown before this update (set event: a cutscene is posed
-        // between two of its frames, #55): 0 at 30 fps, 0 and 0.5 in turn at 60. The event manager copies it to +28
-        // for its script's call, 0 while its event waits.
         float part30 = (float)acc30;
-        memcpy(page + 24, &part30, sizeof part30);
+        uint32_t part_bits;
+        memcpy(&part_bits, &part30, sizeof part_bits);
         acc30 += vs / 2.0;
         int32_t step30 = (int32_t)acc30;
         acc30 -= step30;
-        memcpy(page + 4, &step30, sizeof step30);
+        __atomic_store_n((uint64_t *)(void *)(page + 464), (uint64_t)(uint32_t)step30 << 32 | part_bits, __ATOMIC_RELEASE);
         // patch page +8 and +12: the step last added to a camera timer of each kind (set vsync); one vsync until the
         // first one is
         static int step_set;
@@ -367,7 +365,7 @@ void frame_step_present(uint64_t display_ns, int interval) {
     if ((fg_hold > 0) != fg_on) {
         fg_on = fg_hold > 0;
         fps_hz = -1;   // fps_live reads the rate again
-        rt_log("frame rate: %s", fg_on ? "frame generation on: the game at 60, a picture made between each two"
+        rt_log("frame rate: %s", fg_on ? "frame generation on: the game at 60, pictures made between its own"
                                        : "frame generation off: the setting's rate");
     }
     stepscan_present();

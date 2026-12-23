@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.7.0
+
+### Added
+- **Frame generation up to your screen's refresh rate** (Screen > Frame generation > Automatic): the game stays at 60 and
+  pictures are made between its own, so 240 are shown on a 240 Hz screen. It works on any graphics card and with DLSS or
+  FSR 3.1; it is off while HDR is on. The controls answer about one frame later, and dense particles can shimmer a little. Its
+  timing comes from [Inhale](https://github.com/mario-ttide/Inhale).
+- **16:9 cutscenes** (Screen, off by default, #7): on a wider or taller screen, cutscenes keep their original shape with a
+  blurred copy of the picture around them, like the movies. It hides the characters that appear or vanish at the sides.
+
+### Fixed
+- **Characters shook in cutscenes when the frame rate was not steady**: a pose could go back by half a frame.
+- **Ultrawide: the picture was stretched right before a loading screen** (#7): its sides were smears while it faded in.
+- **Ultrawide pause menu** (#7): after the Battlefield tab, its list stayed at the far left of every other tab, and the
+  Loot tab's panel stuck out on the right.
+- **Ultrawide two-player battles** (#7): the names over characters were beside them, and the team's portraits were in the
+  middle of the picture.
+- **Ultrawide autosave notice** (#7): its background stopped before the sides of the screen.
+- **Fewer camera jumps near walls** (#7): the camera jumped back and forth more often above 60 FPS. The game now
+  always runs at 60 at most. The camera still bumps into walls as the game makes it do.
+
+### Removed
+- **The experimental 120, 144 and 240 FPS limits**: frame generation replaces them. A setting above 60 now runs at 60.
+- **AMD FSR 3 frame generation**, which needed those limits. The setting now means Automatic.
+
 ## 0.6.1
 
 ### Fixed

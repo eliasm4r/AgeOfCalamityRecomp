@@ -37,7 +37,7 @@ static const char *const known[] = {
     "BIND_SKIP", "BIND_STATS", "BIND_UP", "BIND_X", "BIND_Y",
     "BIND_ZL", "BIND_ZR", "BLACK_SECS", "BLOCK_VIEWS_3D", "COLOR_BRIGHTNESS", "COLOR_CONTRAST", "COLOR_GAMMA",
     "COLOR_PRESET", "COLOR_SATURATION", "CONTACT_DEBUG", "CONTACT_SHADOWS", "CORE_DIAG", "CRIT", "CRIT_OUT", "CRUMB_DRAWS",
-    "DESC_TEMPLATE", "DEVICE_PROFILE", "DIAG", "DIRTY_CENSUS", "DISCORD", "DLAA", "DLAA_ENGINE", "DLAA_JITTER", "DLAA_MV", "DLSS", "DLSS_PRESET", "FSR3_DEBUG", "FSR3_FP16", "FSR3_SHARPNESS", "FSR3_VIEW", "FRAME_GEN", "FG_TEST", "FG_DEBUG", "FG_TIMES", "FG_SHOT", "FG_SHOT_DIR", "DUMP", "CMD_OOM", "CTL_TRACE", "DUMP_BUF", "DUMP_DIR", "DYNAMIC_RES",
+    "DESC_TEMPLATE", "DEVICE_PROFILE", "DIAG", "DIRTY_CENSUS", "DISCORD", "DLAA", "DLAA_ENGINE", "DLAA_JITTER", "DLAA_MV", "DLSS", "DLSS_PRESET", "FSR3_DEBUG", "FSR3_FP16", "FSR3_SHARPNESS", "FSR3_VIEW", "FG_SHOTS", "FRAME_GEN", "FG_TEST", "FG_DEBUG", "FG_TIMES", "FG_SHOT", "FG_SHOT_DIR", "DUMP", "CMD_OOM", "CTL_TRACE", "CUTSCENE_16_9", "DUMP_BUF", "DUMP_DIR", "DYNAMIC_RES",
     "DUMP_LOG", "DUMP_LOG_VKFMT", "DUMP_MAX", "PERF_LOG", "ATTACK_SHOTS", "ATTACK_DUMP", "HIT_SHOTS", "HIT_DUMP", "MARK_DUMP", "DARK_SECS", "DUMP_RAW", "DUMP_VBIN", "EXEFS", "FEEDBACK", "FIX_C0", "FIX_ZERO", "FLIGHT", "FLIGHT_AT", "FLIGHT_DIR", "FLIGHT_FRAMES",
     "FLIGHT_SPIKE_MS", "FLIGHT_THUMBS", "FOV", "FPS60", "FPS_LIMIT", "FRAME_QUEUE", "FREEZE_IDLE", "FREEZE_SHADOW", "FREE_CORES",
     "FULLSCREEN", "FXAA", "GAME_DEADZONE", "GPL", "GPL_DRAW_BUILD", "GPU", "GPU_INDEX", "GPU_NAME", "GYRO_BIAS_PAD", "GYRO_BIAS_X", "GYRO_BIAS_Y", "GYRO_BIAS_Z", "GYRO_CALIBRATION", "HANG_SECS", "HDR", "HDR_GAME_NITS",
@@ -64,7 +64,7 @@ static const struct { const char *key, *section; } sections[] = {
     {"FULLSCREEN", "display"}, {"WINDOW_SIZE", "display"}, {"PERF_OVERLAY", "display"}, {"VK_PRESENT", "display"},
     {"GPU_INDEX", "display"}, {"OUTPUT_RES", "display"}, {"RENDER_SCALE", "display"}, {"DYNAMIC_RES", "display"},
     {"UPSCALER", "display"},
-    {"SHARPNESS", "display"}, {"ASPECT", "display"}, {"ANISO", "display"},
+    {"SHARPNESS", "display"}, {"ASPECT", "display"}, {"CUTSCENE_16_9", "display"}, {"ANISO", "display"},
     {"COLOR_PRESET", "display"},
     {"COLOR_BRIGHTNESS", "display"}, {"COLOR_CONTRAST", "display"}, {"COLOR_SATURATION", "display"},
     {"COLOR_GAMMA", "display"}, {"HDR", "display"}, {"HDR_PEAK_NITS", "display"}, {"HDR_GAME_NITS", "display"},
@@ -116,9 +116,9 @@ static const CfgMeta metas[] = {
     {"DLAA", "0", "0|1", ONCE_ON}, {"DLSS", "dlaa", "dlaa|quality|balanced|performance", RESTART},
     {"DLAA_ENGINE", "auto", "auto|dlss|fsr3", RESTART},   // vk_dlaa.c vk_dlaa_init: DLSS, else AMD FSR 3.1
     {"FSR3_SHARPNESS", "80", "0..100", LIVE},   // vk_dlaa.c fsr_eval (TotK Recomp's default)
-    {"FRAME_GEN", "off", "off|fsr3", LIVE},   // vk_fg.cpp vk_fg_engine maps it
+    {"FRAME_GEN", "off", "off|auto", LIVE},   // vk_fg.cpp vk_fg_engine maps it
     {"DLSS_PRESET", "default", "default|k|j", LIVE},{"FXAA", "1", "0|1", LIVE},
-    {"ASPECT", "fit", "fit|stretch", LIVE},
+    {"ASPECT", "fit", "fit|stretch", LIVE}, {"CUTSCENE_16_9", "0", "0|1", LIVE},   // vk_blit.c
     {"ANISO", "game", "game|2|4|8|16", RESTART},   // vk_texture.c sampler_features
     // colour adjustment (vk_color.c); the preset is the menu's, the four values are what the present uses
     {"COLOR_PRESET", "default", "default|vivid|clarity|custom", LIVE}, {"COLOR_BRIGHTNESS", "0", "-30..30", LIVE},
@@ -133,7 +133,7 @@ static const CfgMeta metas[] = {
     {"PCSS", "0", "0..200", LIVE}, {"FOV", "100", "70..150", LIVE},   // PCSS: vk_exec_draw.c pcss_params
     // Game
     // FPS_LIMIT above 60: the game steps by real time (frame_rate.c, patch set vsync)
-    {"FPS_LIMIT", "30", "30|60|120|144|240", LIVE}, {"FPS60", "1", "0|1", LIVE}, {"FRAME_QUEUE", "0", "0|1", LIVE},
+    {"FPS_LIMIT", "30", "30|60", LIVE}, {"FPS60", "1", "0|1", LIVE}, {"FRAME_QUEUE", "0", "0|1", LIVE},
     {"MODS_REBUILD", "auto", "auto|off", RESTART},
     {"LANG", "", "ja|en-US|fr|de|it|es|zh-CN|ko|nl|pt|ru|zh-TW|en-GB|fr-CA|es-419|zh-Hans|zh-Hant|pt-BR", RESTART},
     {"OPERATION_MODE", "docked", "docked|handheld", LIVE},

@@ -153,6 +153,14 @@ void vk_hdr_support(float out[4]);
 int vk_contact_strength(void);   // percent, 0 = off
 void vk_contact_release(void);   // before the device goes away
 void vk_present_flip(void);
+// Frame generation "auto" (vk_fgauto.cpp): submits the blit of src (RGBA8 UNORM, GENERAL, w x h) and leaves its present
+// waiting beside the ones before it; made: not the game's frame, first: the menu overlay is laid out for it (the set's
+// next pictures show the same). Returns its ticket for vk_present_flip_to, which presents up to it; 0: no blit went out.
+uint64_t vk_present_ahead(VkImage src, int w, int h, int made, int first);
+void vk_present_flip_to(uint64_t ticket);
+int vk_present_spare(void);      // how many pictures can wait at once without blocking
+void vk_present_forget(void);    // the last picture's image goes away: vk_present_again has none
+void vk_wait_until(uint64_t at); // vk_backend.c: sleeps until kern_now_ns() reaches at
 // The last game picture presented once more (with the overlay): a pause in which the game draws nothing (the
 // controller applet, input_wait_pad). Nothing before the first present.
 void vk_present_again(void);

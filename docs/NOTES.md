@@ -84,7 +84,21 @@ half comes from nxnative's and MacNativeGames' Age of Calamity profiles.
   window's interval 2 is replaced). Measured: a scripted 3 s run in the Hyrule Field battle covers the same distance,
   and the dialogue lands at the same second, at 30 and at 60 fps (shots each second of world time). Changing only the
   present interval doubles the game speed.
-- **120, 144 and 240 fps**: the vsyncs per update are whole numbers, so above 60 the game gets the frame's real time
+- **Frame generation** (`frame_gen = auto`, `runtime/vk_fgauto.cpp`, `fgauto_time.h`, shaders `fg_*.comp`): Inhale's Auto
+  mode for the timing: each display refresh between the last two finished pictures gets a picture at its own time, and a
+  display thread submits a set's copies ahead and presents each at its time, one game frame behind. The delay grows by
+  what the GPU needs, a game frame at most, because the pacer's time comes before the hand-over. Off with HDR.
+  The pictures are made another way: the motion as seen from halfway between the two, searched from 1/32 of the size to a
+  half (a vector for 8x8 pixels, a vector median after each level), then each pixel blends both pictures along the vector
+  around it for which they agree best. `fg_cut.comp` tells a change of scene (the nearer picture is shown then). Inhale's
+  shaders matched 16x16 blocks once and showed the nearer picture where the two disagreed: at t 0.25/0.50/0.75 things had
+  moved 0.15/0.42/0.84 of the way. Now 0.25/0.50/0.75 (half of the blocks within 0.01), in a cutscene and in a battle. Real frames
+  made again from their two neighbours: 25.7 dB on the moving pixels where Inhale's shaders gave 22.0. The older FSR 3
+  generator (`vk_fg.cpp`) is no longer chosen.
+- Frame generation measured (RTX 4070, 239.96 Hz, hidden window, Death Mountain): 239-240 pictures a second over half a
+  second at 1920x1080, a median of 4.17 ms apart, none the same as the one before; 227-239 at 5120x1440. `ACR_FG_SHOTS=<world seconds>:<count>:<existing folder>` writes
+  consecutive pictures and their times (the game stops while it writes them).
+- **Above 60 fps** (no longer offered; the setting stops at 60, the step scan can still force a rate): the vsyncs per update are whole numbers, so above 60 the game gets the frame's real time
   instead (TotK's real-time step: mean of the last 5 display intervals, restarted after a 0.25 s gap). 159
   instructions read +0x154; the 104 that convert it to a float in a straight line (no branch or branch target between
   load and ucvtf/scvtf) read +0x158 as 16.16 fixed point (`recomp/patches-v130.txt`, set `vsync`; +0x158's one reader
@@ -192,7 +206,7 @@ and Minus+Plus opens the full menu. B closes it.
 
 | Row | Values | Note |
 |---|---|---|
-| Frame rate | **30** (default), 60, 120, 144 or 240 | each step up needs more processor time; all run at the right speed |
+| Frame rate | **30** (default) or 60 | 60 needs about twice the processor time; both run at the right speed |
 | Console mode | **Handheld** (Deck default) / TV | the Switch operation mode; switched live, like docking a Switch |
 | Performance overlay | off / FPS / full | same as a short L3+R3 press |
 
@@ -454,6 +468,15 @@ Fixes the boot needed in the inherited runtime: `fsp-srv` as a CMIF domain (the 
   crop of a picture as wide as the output (the pause background); every other pane stretches, as spreading read past
   atlas pieces (streaks in the mission select menu) and, with clamp-to-border samplers, left the loading screen's
   black box 16:9 wide.
+- Cutscene actors that pop in or out past the 16:9 edges (issue #7, Impa's scene at the castle) look staged, not culled: in the
+  player's video a Bokoblin waits still outside the 16:9 frame, then vanishes in one picture while moving towards the
+  centre, which a view test would not do. Writing 0.25 into the cameras' aspect field (+0x14c) after the projection is built
+  hid nobody, and battles show enemies up to the edges.
+- `cutscene_16_9` hides that: the event manager's site `main+0x857d24` (set `event`) sets patch page +456 on every update
+  whose script ran, and the present (`vk_blit.c`) then covers all around the middle 16:9 with the movies' blurred fill. The
+  3D view is still drawn whole. Only scripted events count: the glider ride that leaves for a mission is not one and stays
+  wide. The fill is decided once per present of the game (`vk_blit_frame`), not per picture shown, since frame
+  generation shows up to four for each.
 - Movies keep 16:9: the player draws each frame over a target of the scene's shape (4096x1152 at 32:9) and a centred
   1920-wide pane shows it whole, so a widened pane stretched the video. That pane (name hash `0x66c038a9` at
   pane+0xc0, drawn by `main+0x18d1450`) keeps its width in the `main+0x18f1fa8` site; the black pane behind it widens,
@@ -479,6 +502,15 @@ Fixes the boot needed in the inherited runtime: `fsp-srv` as a CMIF domain (the 
   and the markers over units divide their projected y by kv. The pieces against the top or the bottom (at least 420 from the centre in y, under the
   same parents as the side pieces: the camp map's frame, the HUD's rows) move out by the vertical margin. Movies and facility pictures keep 16:9, with the
   present's blurred fill above and below. Without the aspect patches such an output draws 16:9 with bars, as before.
+- The pause menu's pieces that wait off screen at 16:9 are in sight on a wider output: the Battlefield tab's list (x -2290 to
+  -1390) on every tab visited after it, and the Loot tab's panel past x 960. The menu's blurred background is one quad across the
+  output with a pair of shaders of its own; from it to the present, `map_clip` (`runtime/vk_exec_draw.c`) cuts what is drawn
+  on the same target to the 16:9 area, as on a cut map. It goes by the target, not the pass: the Loot tab is drawn six
+  passes later.
+- The autosave notice's background is a tiled quad 2192 wide; `pattern_wide` draws it to the output's edges, u with it.
+- Two players: each view takes its aspect from `main+0x1ef64a8` (32/9, and 16/9 back in a single view) into camera+0x17c. The
+  picture was already right, but the matrix the unit names use was not; sites `main+0xf9aadc` and `0xf9ab1c` divide it by
+  k. The team's portraits have a parent of their own there (`0x426b269a`, page +2224).
 - Checked 2026-11-26 at 2560x1080, 3440x1440 and 3840x1080 (battle HUD, minimap, dialogue boxes, pause menu and its
   markers, mission select menu, cutscene subtitles, title screen, loading screens) and 1920x1200.
 

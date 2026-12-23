@@ -32,7 +32,7 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_MENU_QUICK_HINT] = "Hold L3+R3 to open or close. B closes.",
     [UI_MENU_QUICK_FPS] = "Frame rate",
     [UI_MENU_QUICK_FPS_DESC] = "Images per second. 30 is the original game, 60 is smoother and uses about twice the "
-                               "CPU. 120 and up are experimental and need a fast monitor.",
+                               "CPU.",
     [UI_MENU_QUICK_RES] = "Console mode",
     [UI_MENU_QUICK_RES_DESC] = "Makes the game act as if the Switch is on TV or in handheld. Does not change the "
                                "picture size.",
@@ -92,6 +92,9 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_MENU_ASPECT_DESC] = "For screens that are not 16:9. Black bars keep the right proportions, Stretch fills the "
                             "screen but distorts the picture.",
     [UI_MENU_ASPECT_FIT] = "Black bars", [UI_MENU_ASPECT_STRETCH] = "Stretch",
+    [UI_MENU_CUTSCENE_16_9] = "16:9 cutscenes",
+    [UI_MENU_CUTSCENE_16_9_DESC] = "On a screen that is not 16:9, keeps cutscenes in their original shape, with a blurred "
+                                   "picture around them. Hides characters that appear or vanish at the sides.",
     [UI_MENU_ANISO] = "Texture filtering",
     [UI_MENU_ANISO_DESC] = "Keeps the ground and walls sharp in the distance. Game: the same level as on Switch.",
     [UI_MENU_ANISO_GAME] = "Game",
@@ -149,21 +152,19 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_MENU_DLSS_PRESET_DEFAULT] = "Automatic", [UI_MENU_DLSS_PRESET_K] = "K (sharpest)",
     [UI_MENU_DLSS_PRESET_J] = "J (less ghosting)",
     [UI_MENU_FRAME_GEN] = "Frame generation",
-    [UI_MENU_FRAME_GEN_DESC] = "The game runs at 60 and AMD FSR 3 makes a picture between each two, so 120 are shown. "
-                               "For a PC that cannot go much above 60: one that already runs faster looks smoother "
-                               "without it. A little more input delay. Needs a frame limit above 60; off while DLAA "
-                               "or HDR is on.",
+    [UI_MENU_FRAME_GEN_DESC] = "Makes pictures between the game's own, up to your screen's refresh rate: a game at "
+                               "60 shows 240 on a 240 Hz screen. The motion looks smoother; the controls answer "
+                               "about one frame later, and fast edges can shimmer a little. Off while HDR is on.",
     [UI_MENU_FRAME_GEN_OFF] = "Off",
-    [UI_MENU_FRAME_GEN_FSR3] = "AMD FSR 3",
-    [UI_MENU_FRAME_GEN_NO] = "Off while DLAA or HDR is on, or at a frame limit of 60 or less",
+    [UI_MENU_FRAME_GEN_AUTO] = "Automatic",
+    [UI_MENU_FRAME_GEN_NO] = "Off while HDR is on",
     [UI_MENU_FXAA] = "Anti-aliasing (FXAA)",
     [UI_MENU_FXAA_DESC] = "Smooths jagged edges and slightly softens detail. Not used while DLSS or FSR 3.1 is on.",
 
     [UI_MENU_FPS_LIMIT] = "Frame rate",
     [UI_MENU_FPS_LIMIT_DESC] = "Images per second. 30 is the original game, 60 is smoother and uses about twice the "
-                               "CPU. 120 and up are experimental and need a fast monitor.",
-    [UI_MENU_FPS_30] = "30 FPS", [UI_MENU_FPS_60] = "60 FPS", [UI_MENU_FPS_120] = "120 FPS (experimental)",
-    [UI_MENU_FPS_144] = "144 FPS (experimental)", [UI_MENU_FPS_240] = "240 FPS (experimental)",
+                               "CPU.",
+    [UI_MENU_FPS_30] = "30 FPS", [UI_MENU_FPS_60] = "60 FPS",
     [UI_MENU_GAME_LANG] = "Game language",
     [UI_MENU_GAME_LANG_DESC] = "The text and voice language a new save starts with. The game keeps it in the save: "
                                "with a save, change it in the game's own Settings. Automatic follows your system.",
@@ -509,8 +510,7 @@ static const char *const text_fr[UI_TEXT_COUNT] = {
     [UI_MENU_QUICK_HINT] = "Maintenez L3+R3 pour ouvrir ou fermer. B ferme.",
     [UI_MENU_QUICK_FPS] = "Images par seconde",
     [UI_MENU_QUICK_FPS_DESC] = "Nombre d'images par seconde. 30 est le jeu d'origine, 60 est plus fluide et demande "
-                               "environ deux fois plus de processeur. 120 et plus sont expérimentaux et demandent un "
-                               "écran rapide.",
+                               "environ deux fois plus de processeur.",
     [UI_MENU_QUICK_RES] = "Mode de la console",
     [UI_MENU_QUICK_RES_DESC] = "Le jeu se comporte comme une Switch sur TV ou en portable. Ne change pas la taille de "
                                "l'image.",
@@ -574,6 +574,10 @@ static const char *const text_fr[UI_TEXT_COUNT] = {
     [UI_MENU_ASPECT_DESC] = "Pour les écrans qui ne sont pas en 16:9. Les bandes noires gardent les bonnes proportions,"
                             " Étirer remplit l'écran mais déforme l'image.",
     [UI_MENU_ASPECT_FIT] = "Bandes noires", [UI_MENU_ASPECT_STRETCH] = "Étirer",
+    [UI_MENU_CUTSCENE_16_9] = "Cinématiques en 16:9",
+    [UI_MENU_CUTSCENE_16_9_DESC] = "Sur un écran qui n'est pas en 16:9, garde les cinématiques dans leur format "
+                                   "d'origine, avec une image floue autour. Cache les personnages qui apparaissent ou "
+                                   "disparaissent sur les côtés.",
     [UI_MENU_ANISO] = "Filtrage des textures",
     [UI_MENU_ANISO_DESC] = "Garde le sol et les murs nets au loin. Jeu : le même niveau que sur Switch.",
     [UI_MENU_ANISO_GAME] = "Jeu",
@@ -628,23 +632,21 @@ static const char *const text_fr[UI_TEXT_COUNT] = {
     [UI_MENU_DLSS_PRESET_DEFAULT] = "Automatique", [UI_MENU_DLSS_PRESET_K] = "K (le plus net)",
     [UI_MENU_DLSS_PRESET_J] = "J (moins de traînées)",
     [UI_MENU_FRAME_GEN] = "Génération d'images",
-    [UI_MENU_FRAME_GEN_DESC] = "Le jeu tourne à 60 et AMD FSR 3 fabrique une image entre chaque paire : 120 sont "
-                               "affichées. Pour un PC qui ne dépasse pas beaucoup 60 : un PC qui va déjà plus vite est "
-                               "plus fluide sans. Un peu plus de latence. Demande une limite au-dessus de 60 ; "
-                               "inactif avec DLAA ou HDR.",
+    [UI_MENU_FRAME_GEN_DESC] = "Fabrique des images entre celles du jeu, jusqu'à la fréquence de votre écran : un "
+                               "jeu à 60 en affiche 240 sur un écran 240 Hz. Les mouvements sont plus fluides ; les "
+                               "commandes répondent environ une image plus tard et les bords rapides peuvent "
+                               "scintiller un peu. Inactif avec le HDR.",
     [UI_MENU_FRAME_GEN_OFF] = "Désactivée",
-    [UI_MENU_FRAME_GEN_FSR3] = "AMD FSR 3",
-    [UI_MENU_FRAME_GEN_NO] = "Inactive avec DLAA ou HDR, ou à une limite de 60 ou moins",
+    [UI_MENU_FRAME_GEN_AUTO] = "Automatique",
+    [UI_MENU_FRAME_GEN_NO] = "Inactive avec le HDR",
     [UI_MENU_FXAA] = "Anticrénelage (FXAA)",
     [UI_MENU_FXAA_DESC] = "Lisse les contours en escalier et adoucit un peu les détails. Inactif quand DLSS ou FSR 3.1 "
                           "est activé.",
 
     [UI_MENU_FPS_LIMIT] = "Images par seconde",
     [UI_MENU_FPS_LIMIT_DESC] = "Nombre d'images par seconde. 30 est le jeu d'origine, 60 est plus fluide et demande "
-                               "environ deux fois plus de processeur. 120 et plus sont expérimentaux et demandent un "
-                               "écran rapide.",
-    [UI_MENU_FPS_30] = "30 FPS", [UI_MENU_FPS_60] = "60 FPS", [UI_MENU_FPS_120] = "120 FPS (expérimental)",
-    [UI_MENU_FPS_144] = "144 FPS (expérimental)", [UI_MENU_FPS_240] = "240 FPS (expérimental)",
+                               "environ deux fois plus de processeur.",
+    [UI_MENU_FPS_30] = "30 FPS", [UI_MENU_FPS_60] = "60 FPS",
     [UI_MENU_GAME_LANG] = "Langue du jeu",
     [UI_MENU_GAME_LANG_DESC] = "Langue des textes et des voix d'une nouvelle sauvegarde. Le jeu la garde dans la "
                                "sauvegarde : avec une sauvegarde, changez-la dans les Paramètres du jeu. Automatique "
@@ -1023,8 +1025,7 @@ static const char *const text_zh_hans[UI_TEXT_COUNT] = {
     [UI_MENU_QUICK_TITLE] = "Age of Calamity Recomp  ·  快捷菜单",
     [UI_MENU_QUICK_HINT] = "按住 L3+R3 打开或关闭。按 B 关闭。",
     [UI_MENU_QUICK_FPS] = "帧率",
-    [UI_MENU_QUICK_FPS_DESC] = "每秒显示的画面数。30 为原版游戏，60 更流畅，CPU 占用约为两倍。120 及以上为实验性功能，"
-                               "需要高刷新率显示器。",
+    [UI_MENU_QUICK_FPS_DESC] = "每秒显示的画面数。30 为原版游戏，60 更流畅，CPU 占用约为两倍。",
     [UI_MENU_QUICK_RES] = "主机模式",
     [UI_MENU_QUICK_RES_DESC] = "让游戏以为 Switch 处于电视模式或掌机模式。不会改变画面尺寸。",
     [UI_MENU_QUICK_RES_HANDHELD] = "掌机模式",
@@ -1075,6 +1076,10 @@ static const char *const text_zh_hans[UI_TEXT_COUNT] = {
     [UI_MENU_ASPECT] = "画面比例",
     [UI_MENU_ASPECT_DESC] = "用于非 16:9 的屏幕。黑边保持正确比例，拉伸会铺满屏幕但画面变形。",
     [UI_MENU_ASPECT_FIT] = "黑边", [UI_MENU_ASPECT_STRETCH] = "拉伸",
+    [UI_MENU_CUTSCENE_16_9] = "16:9 过场动画",
+    [UI_MENU_CUTSCENE_16_9_DESC] = "在非 16:9 "
+                                   "的屏幕上，过场动画保持原始比例，周围显示模糊画面。可隐藏在"
+                                   "两侧突然出现或消失的角色。",
     [UI_MENU_ANISO] = "纹理过滤",
     [UI_MENU_ANISO_DESC] = "让远处的地面和墙壁保持清晰。游戏默认：与 Switch 相同的等级。",
     [UI_MENU_ANISO_GAME] = "游戏默认",
@@ -1125,20 +1130,17 @@ static const char *const text_zh_hans[UI_TEXT_COUNT] = {
     [UI_MENU_DLSS_PRESET_DEFAULT] = "自动", [UI_MENU_DLSS_PRESET_K] = "K（最清晰）",
     [UI_MENU_DLSS_PRESET_J] = "J（拖影更少）",
     [UI_MENU_FRAME_GEN] = "帧生成",
-    [UI_MENU_FRAME_GEN_DESC] = "游戏以 60 帧运行，AMD FSR 3 在每两帧之间生成一帧，显示 120 帧。适合帧率难以超过 60 "
-                               "的电脑：本身就能跑得更快的电脑不开更流畅。输入延迟稍高。需要帧率上限高于 60；"
-                               "开启 DLAA 或 HDR 时不可用。",
+    [UI_MENU_FRAME_GEN_DESC] = "在游戏画面之间生成新画面，直到显示器的刷新率：60 帧的游戏在 240 Hz 显示器上显示 240 "
+                               "帧。动作更流畅；操作响应约慢一帧，快速移动的边缘可能略有闪烁。开启 HDR 时不可用。",
     [UI_MENU_FRAME_GEN_OFF] = "关",
-    [UI_MENU_FRAME_GEN_FSR3] = "AMD FSR 3",
-    [UI_MENU_FRAME_GEN_NO] = "开启 DLAA 或 HDR，或帧率上限为 60 及以下时不可用",
+    [UI_MENU_FRAME_GEN_AUTO] = "自动",
+    [UI_MENU_FRAME_GEN_NO] = "开启 HDR 时不可用",
     [UI_MENU_FXAA] = "抗锯齿（FXAA）",
     [UI_MENU_FXAA_DESC] = "平滑锯齿边缘，细节会稍微变软。开启 DLSS 或 FSR 3.1 时不使用。",
 
     [UI_MENU_FPS_LIMIT] = "帧率",
-    [UI_MENU_FPS_LIMIT_DESC] = "每秒显示的画面数。30 为原版游戏，60 更流畅，CPU 占用约为两倍。120 及以上为实验性功能，"
-                               "需要高刷新率显示器。",
-    [UI_MENU_FPS_30] = "30 FPS", [UI_MENU_FPS_60] = "60 FPS", [UI_MENU_FPS_120] = "120 FPS（实验性）",
-    [UI_MENU_FPS_144] = "144 FPS（实验性）", [UI_MENU_FPS_240] = "240 FPS（实验性）",
+    [UI_MENU_FPS_LIMIT_DESC] = "每秒显示的画面数。30 为原版游戏，60 更流畅，CPU 占用约为两倍。",
+    [UI_MENU_FPS_30] = "30 FPS", [UI_MENU_FPS_60] = "60 FPS",
     [UI_MENU_GAME_LANG] = "游戏语言",
     [UI_MENU_GAME_LANG_DESC] = "新存档开始时的文字和语音语言。游戏把它保存在存档里：已有存档时，请在游戏自己的设置中更改。自动：跟随系统。",
     [UI_MENU_GAME_LANG_AUTO] = "自动",
@@ -1453,7 +1455,7 @@ static const char *const text_zh_hant[UI_TEXT_COUNT] = {
     [UI_MENU_QUICK_TITLE] = "Age of Calamity Recomp  ·  快速選單",
     [UI_MENU_QUICK_HINT] = "按住 L3+R3 開啟或關閉。按 B 關閉。",
     [UI_MENU_QUICK_FPS] = "影格率",
-    [UI_MENU_QUICK_FPS_DESC] = "每秒顯示的畫面數。30 為原版遊戲，60 更流暢，CPU 負載約為兩倍。120 以上為實驗性功能，需要高更新率螢幕。",
+    [UI_MENU_QUICK_FPS_DESC] = "每秒顯示的畫面數。30 為原版遊戲，60 更流暢，CPU 負載約為兩倍。",
     [UI_MENU_QUICK_RES] = "主機模式",
     [UI_MENU_QUICK_RES_DESC] = "讓遊戲以為 Switch 處於 TV 模式或手持模式。不會改變畫面大小。",
     [UI_MENU_QUICK_RES_HANDHELD] = "手持模式",
@@ -1519,6 +1521,10 @@ static const char *const text_zh_hant[UI_TEXT_COUNT] = {
     [UI_MENU_ASPECT_DESC] = "用於非 16:9 的螢幕。黑邊保持正確比例，拉伸會填滿螢幕但畫面變形。",
     [UI_MENU_ASPECT_FIT] = "黑邊",
     [UI_MENU_ASPECT_STRETCH] = "拉伸",
+    [UI_MENU_CUTSCENE_16_9] = "16:9 過場動畫",
+    [UI_MENU_CUTSCENE_16_9_DESC] = "在非 16:9 "
+                                   "的螢幕上，過場動畫保持原始比例，周圍顯示模糊畫面。可隱藏在"
+                                   "兩側突然出現或消失的角色。",
     [UI_MENU_ANISO] = "材質過濾",
     [UI_MENU_ANISO_DESC] = "讓遠處的地面和牆壁保持清晰。遊戲預設：與 Switch 相同的等級。",
     [UI_MENU_ANISO_GAME] = "遊戲預設",
@@ -1575,20 +1581,17 @@ static const char *const text_zh_hant[UI_TEXT_COUNT] = {
     [UI_MENU_DLSS_PRESET_K] = "K（最清晰）",
     [UI_MENU_DLSS_PRESET_J] = "J（殘影更少）",
     [UI_MENU_FRAME_GEN] = "影格生成",
-    [UI_MENU_FRAME_GEN_DESC] = "遊戲以 60 影格執行，AMD FSR 3 在每兩格之間生成一格，顯示 120 格。適合影格率難以超過 60 的電腦：本身就能跑得更快的電腦不開"
-                               "更流暢。輸入延遲稍高。需要影格率上限高於 60；開啟 DLAA 或 HDR 時無法使用。",
+    [UI_MENU_FRAME_GEN_DESC] = "在遊戲畫面之間生成新畫面，直到螢幕的更新率：60 格的遊戲在 240 Hz 螢幕上顯示 240 "
+                               "格。動作更流暢；操作回應約慢一格，快速移動的邊緣可能略有閃爍。開啟 HDR 時無法使用。",
     [UI_MENU_FRAME_GEN_OFF] = "關",
-    [UI_MENU_FRAME_GEN_FSR3] = "AMD FSR 3",
-    [UI_MENU_FRAME_GEN_NO] = "開啟 DLAA 或 HDR，或影格率上限為 60 以下時無法使用",
+    [UI_MENU_FRAME_GEN_AUTO] = "自動",
+    [UI_MENU_FRAME_GEN_NO] = "開啟 HDR 時無法使用",
     [UI_MENU_FXAA] = "反鋸齒（FXAA）",
     [UI_MENU_FXAA_DESC] = "平滑鋸齒邊緣，細節會稍微變軟。開啟 DLSS 或 FSR 3.1 時不使用。",
     [UI_MENU_FPS_LIMIT] = "影格率",
-    [UI_MENU_FPS_LIMIT_DESC] = "每秒顯示的畫面數。30 為原版遊戲，60 更流暢，CPU 負載約為兩倍。120 以上為實驗性功能，需要高更新率螢幕。",
+    [UI_MENU_FPS_LIMIT_DESC] = "每秒顯示的畫面數。30 為原版遊戲，60 更流暢，CPU 負載約為兩倍。",
     [UI_MENU_FPS_30] = "30 FPS",
     [UI_MENU_FPS_60] = "60 FPS",
-    [UI_MENU_FPS_120] = "120 FPS（實驗性）",
-    [UI_MENU_FPS_144] = "144 FPS（實驗性）",
-    [UI_MENU_FPS_240] = "240 FPS（實驗性）",
     [UI_MENU_GAME_LANG] = "遊戲語言",
     [UI_MENU_GAME_LANG_DESC] = "新存檔開始時的文字和語音語言。遊戲把它保存在存檔裡：已有存檔時，請在遊戲本身的設定中更改。自動：跟隨系統。",
     [UI_MENU_GAME_LANG_AUTO] = "自動",
@@ -2003,8 +2006,8 @@ static const char *const text_es[UI_TEXT_COUNT] = {
     [UI_MENU_QUICK_TITLE] = "Age of Calamity Recomp  ·  menú rápido",
     [UI_MENU_QUICK_HINT] = "Mantén L3+R3 para abrir o cerrar. B cierra.",
     [UI_MENU_QUICK_FPS] = "Fotogramas por segundo",
-    [UI_MENU_QUICK_FPS_DESC] = "Imágenes por segundo. 30 es el juego original, 60 es más fluido y usa el doble de CPU."
-                               " 120 o más es experimental y necesita un monitor rápido.",
+    [UI_MENU_QUICK_FPS_DESC] = "Imágenes por segundo. 30 es el juego original, 60 es más fluido y usa el doble de "
+                               "CPU.",
     [UI_MENU_QUICK_RES] = "Modo de consola",
     [UI_MENU_QUICK_RES_DESC] = "Hace que el juego actúe como si la Switch estuviera en el televisor o en modo portátil"
                                ". No cambia el tamaño de la imagen.",
@@ -2070,6 +2073,10 @@ static const char *const text_es[UI_TEXT_COUNT] = {
                             "na la pantalla pero deforma la imagen.",
     [UI_MENU_ASPECT_FIT] = "Bandas negras",
     [UI_MENU_ASPECT_STRETCH] = "Estirar",
+    [UI_MENU_CUTSCENE_16_9] = "Escenas en 16:9",
+    [UI_MENU_CUTSCENE_16_9_DESC] = "En una pantalla que no es 16:9, mantiene las escenas en su formato original, con una "
+                                   "imagen borrosa alrededor. Oculta a los personajes que aparecen o desaparecen a los "
+                                   "lados.",
     [UI_MENU_ANISO] = "Filtrado de texturas",
     [UI_MENU_ANISO_DESC] = "Mantiene nítidos el suelo y las paredes a lo lejos. Juego: el mismo nivel que en Switch.",
     [UI_MENU_ANISO_GAME] = "Juego",
@@ -2132,20 +2139,18 @@ static const char *const text_es[UI_TEXT_COUNT] = {
     [UI_MENU_DLSS_PRESET_K] = "K (la más nítida)",
     [UI_MENU_DLSS_PRESET_J] = "J (menos estela)",
     [UI_MENU_FRAME_GEN] = "Generación de fotogramas",
-    [UI_MENU_FRAME_GEN_DESC] = "El juego va a 60 y AMD FSR 3 crea una imagen entre cada dos, así se muestran 120. Para"
-                               " un PC que no pasa mucho de 60: uno que ya va más rápido se ve más fluido sin ella. Al"
-                               "go más de retraso de entrada. Necesita un límite de FPS por encima de 60; desactivada "
-                               "con DLAA o HDR.",
+    [UI_MENU_FRAME_GEN_DESC] = "Crea imágenes entre las del juego, hasta la frecuencia de tu pantalla: un juego a "
+                               "60 muestra 240 en una pantalla de 240 Hz. El movimiento es más fluido; los "
+                               "controles responden un fotograma más tarde y los bordes rápidos pueden parpadear un "
+                               "poco. Desactivada con HDR.",
     [UI_MENU_FRAME_GEN_OFF] = "No",
-    [UI_MENU_FRAME_GEN_NO] = "Desactivada con DLAA o HDR, o con un límite de FPS de 60 o menos",
+    [UI_MENU_FRAME_GEN_AUTO] = "Automática",
+    [UI_MENU_FRAME_GEN_NO] = "Desactivada con HDR",
     [UI_MENU_FXAA] = "Antialiasing (FXAA)",
     [UI_MENU_FXAA_DESC] = "Suaviza los bordes dentados y difumina un poco el detalle. No se usa con DLSS o FSR 3.1.",
     [UI_MENU_FPS_LIMIT] = "Fotogramas por segundo",
-    [UI_MENU_FPS_LIMIT_DESC] = "Imágenes por segundo. 30 es el juego original, 60 es más fluido y usa el doble de CPU."
-                               " 120 o más es experimental y necesita un monitor rápido.",
-    [UI_MENU_FPS_120] = "120 FPS (experimental)",
-    [UI_MENU_FPS_144] = "144 FPS (experimental)",
-    [UI_MENU_FPS_240] = "240 FPS (experimental)",
+    [UI_MENU_FPS_LIMIT_DESC] = "Imágenes por segundo. 30 es el juego original, 60 es más fluido y usa el doble de "
+                               "CPU.",
     [UI_MENU_GAME_LANG] = "Idioma del juego",
     [UI_MENU_GAME_LANG_DESC] = "Idioma de textos y voces con el que empieza una partida nueva. El juego lo guarda en "
                                "la partida: si ya tienes una, cámbialo en los Ajustes del propio juego. Automático "
@@ -2578,8 +2583,7 @@ static const char *const text_pt_br[UI_TEXT_COUNT] = {
     [UI_MENU_QUICK_TITLE] = "Age of Calamity Recomp  ·  menu rápido",
     [UI_MENU_QUICK_HINT] = "Segure L3+R3 para abrir ou fechar. B fecha.",
     [UI_MENU_QUICK_FPS] = "Taxa de quadros",
-    [UI_MENU_QUICK_FPS_DESC] = "Imagens por segundo. 30 é o jogo original, 60 é mais fluido e usa o dobro de CPU. 120 "
-                               "ou mais é experimental e precisa de um monitor rápido.",
+    [UI_MENU_QUICK_FPS_DESC] = "Imagens por segundo. 30 é o jogo original, 60 é mais fluido e usa o dobro de CPU.",
     [UI_MENU_QUICK_RES] = "Modo do console",
     [UI_MENU_QUICK_RES_DESC] = "Faz o jogo agir como se o Switch estivesse na TV ou no modo portátil. Não muda o taman"
                                "ho da imagem.",
@@ -2645,6 +2649,9 @@ static const char *const text_pt_br[UI_TEXT_COUNT] = {
                             "la mas deforma a imagem.",
     [UI_MENU_ASPECT_FIT] = "Barras pretas",
     [UI_MENU_ASPECT_STRETCH] = "Esticar",
+    [UI_MENU_CUTSCENE_16_9] = "Cenas em 16:9",
+    [UI_MENU_CUTSCENE_16_9_DESC] = "Em uma tela que não é 16:9, mantém as cenas no formato original, com uma imagem "
+                                   "desfocada em volta. Esconde personagens que aparecem ou somem nas laterais.",
     [UI_MENU_ANISO] = "Filtragem de texturas",
     [UI_MENU_ANISO_DESC] = "Mantém nítidos o chão e as paredes ao longe. Jogo: o mesmo nível do Switch.",
     [UI_MENU_ANISO_GAME] = "Jogo",
@@ -2704,21 +2711,18 @@ static const char *const text_pt_br[UI_TEXT_COUNT] = {
     [UI_MENU_DLSS_PRESET_K] = "K (o mais nítido)",
     [UI_MENU_DLSS_PRESET_J] = "J (menos rastro)",
     [UI_MENU_FRAME_GEN] = "Geração de quadros",
-    [UI_MENU_FRAME_GEN_DESC] = "O jogo roda a 60 e o AMD FSR 3 cria uma imagem entre cada duas, mostrando 120. Para um"
-                               " PC que não passa muito de 60: um que já roda mais rápido fica mais fluido sem ela. Um"
-                               " pouco mais de atraso nos comandos. Precisa de um limite de FPS acima de 60; desligada"
-                               " com DLAA ou HDR.",
+    [UI_MENU_FRAME_GEN_DESC] = "Cria imagens entre as do jogo, até a taxa de atualização da sua tela: um jogo a 60 "
+                               "mostra 240 em uma tela de 240 Hz. O movimento fica mais fluido; os controles "
+                               "respondem um quadro mais tarde e bordas rápidas podem cintilar um pouco. Desligada "
+                               "com HDR.",
     [UI_MENU_FRAME_GEN_OFF] = "Desligada",
-    [UI_MENU_FRAME_GEN_NO] = "Desligada com DLAA ou HDR, ou com um limite de FPS de 60 ou menos",
+    [UI_MENU_FRAME_GEN_AUTO] = "Automática",
+    [UI_MENU_FRAME_GEN_NO] = "Desligada com HDR",
     [UI_MENU_FXAA] = "Antisserrilhamento (FXAA)",
     [UI_MENU_FXAA_DESC] = "Suaviza as bordas serrilhadas e deixa os detalhes um pouco mais suaves. Não é usado com DLS"
                           "S ou FSR 3.1.",
     [UI_MENU_FPS_LIMIT] = "Taxa de quadros",
-    [UI_MENU_FPS_LIMIT_DESC] = "Imagens por segundo. 30 é o jogo original, 60 é mais fluido e usa o dobro de CPU. 120 "
-                               "ou mais é experimental e precisa de um monitor rápido.",
-    [UI_MENU_FPS_120] = "120 FPS (experimental)",
-    [UI_MENU_FPS_144] = "144 FPS (experimental)",
-    [UI_MENU_FPS_240] = "240 FPS (experimental)",
+    [UI_MENU_FPS_LIMIT_DESC] = "Imagens por segundo. 30 é o jogo original, 60 é mais fluido e usa o dobro de CPU.",
     [UI_MENU_GAME_LANG] = "Idioma do jogo",
     [UI_MENU_GAME_LANG_DESC] = "Idioma dos textos e vozes com que um novo jogo salvo começa. O jogo o guarda no "
                                "salvamento: se você já tem um, mude nas Configurações do próprio jogo. Automático "
@@ -3132,8 +3136,8 @@ static const char *const text_de[UI_TEXT_COUNT] = {
     [UI_MENU_QUICK_TITLE] = "Age of Calamity Recomp  ·  Schnellmenü",
     [UI_MENU_QUICK_HINT] = "L3+R3 halten zum Öffnen oder Schließen. B schließt.",
     [UI_MENU_QUICK_FPS] = "Bildrate",
-    [UI_MENU_QUICK_FPS_DESC] = "Bilder pro Sekunde. 30 ist das Originalspiel, 60 ist flüssiger und braucht doppelt so "
-                               "viel CPU. 120 und mehr ist experimentell und braucht einen schnellen Monitor.",
+    [UI_MENU_QUICK_FPS_DESC] = "Bilder pro Sekunde. 30 ist das Originalspiel, 60 ist flüssiger und braucht doppelt "
+                               "so viel CPU.",
     [UI_MENU_QUICK_RES] = "Konsolenmodus",
     [UI_MENU_QUICK_RES_DESC] = "Lässt das Spiel glauben, die Switch sei im TV-Modus oder im Handheld-Modus. Ändert nic"
                                "ht die Bildgröße.",
@@ -3201,6 +3205,10 @@ static const char *const text_de[UI_TEXT_COUNT] = {
                             " füllt den Bildschirm, verzerrt aber das Bild.",
     [UI_MENU_ASPECT_FIT] = "Schwarze Balken",
     [UI_MENU_ASPECT_STRETCH] = "Strecken",
+    [UI_MENU_CUTSCENE_16_9] = "Zwischensequenzen in 16:9",
+    [UI_MENU_CUTSCENE_16_9_DESC] = "Behält auf einem Bildschirm, der nicht 16:9 ist, das Originalformat der "
+                                   "Zwischensequenzen bei, mit einem unscharfen Bild ringsum. Verbirgt Figuren, die an den "
+                                   "Seiten auftauchen oder verschwinden.",
     [UI_MENU_ANISO] = "Texturfilterung",
     [UI_MENU_ANISO_DESC] = "Hält Boden und Wände in der Ferne scharf. Spiel: dieselbe Stufe wie auf der Switch.",
     [UI_MENU_ANISO_GAME] = "Spiel",
@@ -3261,21 +3269,19 @@ static const char *const text_de[UI_TEXT_COUNT] = {
     [UI_MENU_DLSS_PRESET_K] = "K (am schärfsten)",
     [UI_MENU_DLSS_PRESET_J] = "J (weniger Schlieren)",
     [UI_MENU_FRAME_GEN] = "Frame Generation",
-    [UI_MENU_FRAME_GEN_DESC] = "Das Spiel läuft mit 60 und AMD FSR 3 erzeugt zwischen je zwei Bildern ein weiteres, so"
-                               " werden 120 angezeigt. Für einen PC, der kaum über 60 kommt: einer, der schon schnelle"
-                               "r läuft, ist ohne flüssiger. Etwas mehr Eingabeverzögerung. Braucht ein FPS-Limit über"
-                               " 60; aus mit DLAA oder HDR.",
+    [UI_MENU_FRAME_GEN_DESC] = "Erzeugt Bilder zwischen denen des Spiels, bis zur Bildwiederholrate deines "
+                               "Bildschirms: Ein Spiel mit 60 zeigt 240 auf einem 240-Hz-Bildschirm. Bewegungen "
+                               "wirken flüssiger; die Steuerung reagiert etwa ein Bild später, schnelle Kanten "
+                               "können leicht flimmern. Aus mit HDR.",
     [UI_MENU_FRAME_GEN_OFF] = "Aus",
-    [UI_MENU_FRAME_GEN_NO] = "Aus mit DLAA oder HDR, oder mit einem FPS-Limit von 60 oder weniger",
+    [UI_MENU_FRAME_GEN_AUTO] = "Automatisch",
+    [UI_MENU_FRAME_GEN_NO] = "Aus mit HDR",
     [UI_MENU_FXAA] = "Kantenglättung (FXAA)",
     [UI_MENU_FXAA_DESC] = "Glättet gezackte Kanten und macht Details etwas weicher. Wird mit DLSS oder FSR 3.1 nicht g"
                           "enutzt.",
     [UI_MENU_FPS_LIMIT] = "Bildrate",
-    [UI_MENU_FPS_LIMIT_DESC] = "Bilder pro Sekunde. 30 ist das Originalspiel, 60 ist flüssiger und braucht doppelt so "
-                               "viel CPU. 120 und mehr ist experimentell und braucht einen schnellen Monitor.",
-    [UI_MENU_FPS_120] = "120 FPS (experimentell)",
-    [UI_MENU_FPS_144] = "144 FPS (experimentell)",
-    [UI_MENU_FPS_240] = "240 FPS (experimentell)",
+    [UI_MENU_FPS_LIMIT_DESC] = "Bilder pro Sekunde. 30 ist das Originalspiel, 60 ist flüssiger und braucht doppelt "
+                               "so viel CPU.",
     [UI_MENU_GAME_LANG] = "Spielsprache",
     [UI_MENU_GAME_LANG_DESC] = "Text- und Sprachausgabe, mit der ein neuer Spielstand beginnt. Das Spiel speichert "
                                "sie im Spielstand: Hast du schon einen, ändere sie in den Optionen des Spiels. "
@@ -3706,8 +3712,8 @@ static const char *const text_it[UI_TEXT_COUNT] = {
     [UI_MENU_QUICK_TITLE] = "Age of Calamity Recomp  ·  menu rapido",
     [UI_MENU_QUICK_HINT] = "Tieni premuti L3+R3 per aprire o chiudere. B chiude.",
     [UI_MENU_QUICK_FPS] = "Frequenza dei fotogrammi",
-    [UI_MENU_QUICK_FPS_DESC] = "Immagini al secondo. 30 è il gioco originale, 60 è più fluido e usa il doppio della CP"
-                               "U. 120 e oltre è sperimentale e richiede un monitor veloce.",
+    [UI_MENU_QUICK_FPS_DESC] = "Immagini al secondo. 30 è il gioco originale, 60 è più fluido e usa il doppio della "
+                               "CPU.",
     [UI_MENU_QUICK_RES] = "Modalità console",
     [UI_MENU_QUICK_RES_DESC] = "Fa credere al gioco che la Switch sia in modalità TV o portatile. Non cambia la dimens"
                                "ione dell'immagine.",
@@ -3776,6 +3782,9 @@ static const char *const text_it[UI_TEXT_COUNT] = {
                             " ma deforma l'immagine.",
     [UI_MENU_ASPECT_FIT] = "Bande nere",
     [UI_MENU_ASPECT_STRETCH] = "Allunga",
+    [UI_MENU_CUTSCENE_16_9] = "Filmati in 16:9",
+    [UI_MENU_CUTSCENE_16_9_DESC] = "Su uno schermo non 16:9 mantiene i filmati nel formato originale, con un'immagine "
+                                   "sfocata intorno. Nasconde i personaggi che appaiono o spariscono ai lati.",
     [UI_MENU_ANISO] = "Filtro texture",
     [UI_MENU_ANISO_DESC] = "Mantiene nitidi terreno e muri in lontananza. Gioco: lo stesso livello della Switch.",
     [UI_MENU_ANISO_GAME] = "Gioco",
@@ -3835,19 +3844,17 @@ static const char *const text_it[UI_TEXT_COUNT] = {
     [UI_MENU_DLSS_PRESET_K] = "K (il più nitido)",
     [UI_MENU_DLSS_PRESET_J] = "J (meno scie)",
     [UI_MENU_FRAME_GEN] = "Generazione fotogrammi",
-    [UI_MENU_FRAME_GEN_DESC] = "Il gioco gira a 60 e AMD FSR 3 crea un'immagine tra ogni due, così ne vengono mostrate"
-                               " 120. Per un PC che supera di poco i 60: uno che va già più veloce è più fluido senza."
-                               " Un po' più di ritardo nei comandi. Richiede un limite FPS sopra 60; disattivata con D"
-                               "LAA o HDR.",
+    [UI_MENU_FRAME_GEN_DESC] = "Crea immagini tra quelle del gioco, fino alla frequenza del tuo schermo: un gioco a "
+                               "60 ne mostra 240 su uno schermo a 240 Hz. Il movimento è più fluido; i comandi "
+                               "rispondono circa un fotogramma dopo e i bordi veloci possono sfarfallare un po'. "
+                               "Disattivata con HDR.",
     [UI_MENU_FRAME_GEN_OFF] = "No",
-    [UI_MENU_FRAME_GEN_NO] = "Disattivata con DLAA o HDR, o con un limite FPS di 60 o meno",
+    [UI_MENU_FRAME_GEN_AUTO] = "Automatica",
+    [UI_MENU_FRAME_GEN_NO] = "Disattivata con HDR",
     [UI_MENU_FXAA_DESC] = "Smussa i bordi seghettati e ammorbidisce un po' i dettagli. Non usato con DLSS o FSR 3.1.",
     [UI_MENU_FPS_LIMIT] = "Frequenza dei fotogrammi",
-    [UI_MENU_FPS_LIMIT_DESC] = "Immagini al secondo. 30 è il gioco originale, 60 è più fluido e usa il doppio della CP"
-                               "U. 120 e oltre è sperimentale e richiede un monitor veloce.",
-    [UI_MENU_FPS_120] = "120 FPS (sperimentale)",
-    [UI_MENU_FPS_144] = "144 FPS (sperimentale)",
-    [UI_MENU_FPS_240] = "240 FPS (sperimentale)",
+    [UI_MENU_FPS_LIMIT_DESC] = "Immagini al secondo. 30 è il gioco originale, 60 è più fluido e usa il doppio della "
+                               "CPU.",
     [UI_MENU_GAME_LANG] = "Lingua del gioco",
     [UI_MENU_GAME_LANG_DESC] = "Lingua di testi e voci con cui inizia un nuovo salvataggio. Il gioco la tiene nel "
                                "salvataggio: se ne hai già uno, cambiala nelle Impostazioni del gioco. Automatico "
@@ -4276,8 +4283,8 @@ static const char *const text_nl[UI_TEXT_COUNT] = {
     [UI_MENU_QUICK_TITLE] = "Age of Calamity Recomp  ·  snelmenu",
     [UI_MENU_QUICK_HINT] = "Houd L3+R3 ingedrukt om te openen of te sluiten. B sluit.",
     [UI_MENU_QUICK_FPS] = "Framerate",
-    [UI_MENU_QUICK_FPS_DESC] = "Beelden per seconde. 30 is het originele spel, 60 is vloeiender en gebruikt twee keer "
-                               "zoveel CPU. 120 en hoger is experimenteel en vraagt een snelle monitor.",
+    [UI_MENU_QUICK_FPS_DESC] = "Beelden per seconde. 30 is het originele spel, 60 is vloeiender en gebruikt twee "
+                               "keer zoveel CPU.",
     [UI_MENU_QUICK_RES] = "Consolemodus",
     [UI_MENU_QUICK_RES_DESC] = "Laat het spel denken dat de Switch in tv-modus of handheldmodus staat. Verandert de be"
                                "eldgrootte niet.",
@@ -4344,6 +4351,10 @@ static const char *const text_nl[UI_TEXT_COUNT] = {
                             "t scherm maar vervormt het beeld.",
     [UI_MENU_ASPECT_FIT] = "Zwarte balken",
     [UI_MENU_ASPECT_STRETCH] = "Uitrekken",
+    [UI_MENU_CUTSCENE_16_9] = "Tussenfilmpjes in 16:9",
+    [UI_MENU_CUTSCENE_16_9_DESC] = "Houdt tussenfilmpjes op een scherm dat niet 16:9 is in hun oorspronkelijke vorm, met "
+                                   "een wazig beeld eromheen. Verbergt personages die aan de zijkanten verschijnen of "
+                                   "verdwijnen.",
     [UI_MENU_ANISO] = "Textuurfiltering",
     [UI_MENU_ANISO_DESC] = "Houdt de grond en muren in de verte scherp. Spel: hetzelfde niveau als op de Switch.",
     [UI_MENU_ANISO_GAME] = "Spel",
@@ -4401,19 +4412,17 @@ static const char *const text_nl[UI_TEXT_COUNT] = {
     [UI_MENU_DLSS_PRESET_K] = "K (het scherpst)",
     [UI_MENU_DLSS_PRESET_J] = "J (minder sporen)",
     [UI_MENU_FRAME_GEN] = "Framegeneratie",
-    [UI_MENU_FRAME_GEN_DESC] = "Het spel draait op 60 en AMD FSR 3 maakt een beeld tussen elke twee, zodat er 120 word"
-                               "en getoond. Voor een pc die nauwelijks boven 60 komt: een pc die al sneller draait is "
-                               "vloeiender zonder. Iets meer invoervertraging. Vraagt een FPS-limiet boven 60; uit met"
-                               " DLAA of HDR.",
+    [UI_MENU_FRAME_GEN_DESC] = "Maakt beelden tussen die van het spel, tot de verversingssnelheid van je scherm: "
+                               "een spel op 60 toont er 240 op een scherm van 240 Hz. Beweging is vloeiender; de "
+                               "besturing reageert ongeveer een beeld later en snelle randen kunnen licht "
+                               "flikkeren. Uit met HDR.",
     [UI_MENU_FRAME_GEN_OFF] = "Uit",
-    [UI_MENU_FRAME_GEN_NO] = "Uit met DLAA of HDR, of met een FPS-limiet van 60 of lager",
+    [UI_MENU_FRAME_GEN_AUTO] = "Automatisch",
+    [UI_MENU_FRAME_GEN_NO] = "Uit met HDR",
     [UI_MENU_FXAA_DESC] = "Strijkt kartelranden glad en maakt details iets zachter. Niet gebruikt met DLSS of FSR 3.1.",
     [UI_MENU_FPS_LIMIT] = "Framerate",
-    [UI_MENU_FPS_LIMIT_DESC] = "Beelden per seconde. 30 is het originele spel, 60 is vloeiender en gebruikt twee keer "
-                               "zoveel CPU. 120 en hoger is experimenteel en vraagt een snelle monitor.",
-    [UI_MENU_FPS_120] = "120 FPS (experimenteel)",
-    [UI_MENU_FPS_144] = "144 FPS (experimenteel)",
-    [UI_MENU_FPS_240] = "240 FPS (experimenteel)",
+    [UI_MENU_FPS_LIMIT_DESC] = "Beelden per seconde. 30 is het originele spel, 60 is vloeiender en gebruikt twee "
+                               "keer zoveel CPU.",
     [UI_MENU_GAME_LANG] = "Speltaal",
     [UI_MENU_GAME_LANG_DESC] = "Taal van teksten en stemmen waarmee een nieuwe opslag begint. Het spel bewaart die in "
                                "de opslag: heb je er al een, wijzig hem dan in de Instellingen van het spel zelf. "
@@ -4826,8 +4835,8 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
     [UI_MENU_QUICK_TITLE] = "Age of Calamity Recomp  ·  быстрое меню",
     [UI_MENU_QUICK_HINT] = "Удерживайте L3+R3, чтобы открыть или закрыть. B закрывает.",
     [UI_MENU_QUICK_FPS] = "Частота кадров",
-    [UI_MENU_QUICK_FPS_DESC] = "Кадров в секунду. 30 — как в оригинальной игре, 60 плавнее и нагружает процессор вдвое"
-                               " больше. 120 и выше — экспериментально, нужен быстрый монитор.",
+    [UI_MENU_QUICK_FPS_DESC] = "Кадров в секунду. 30 — как в оригинальной игре, 60 плавнее и нагружает процессор "
+                               "вдвое больше.",
     [UI_MENU_QUICK_RES] = "Режим консоли",
     [UI_MENU_QUICK_RES_DESC] = "Игра считает, что Switch подключена к телевизору или в портативном режиме. Размер изоб"
                                "ражения не меняется.",
@@ -4893,6 +4902,11 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
                             "ажает изображение.",
     [UI_MENU_ASPECT_FIT] = "Чёрные полосы",
     [UI_MENU_ASPECT_STRETCH] = "Растянуть",
+    [UI_MENU_CUTSCENE_16_9] = "Сцены в 16:9",
+    [UI_MENU_CUTSCENE_16_9_DESC] = "На экране не 16:9 сохраняет исходный формат сцен, "
+                                   "с размытым изображением вокруг. Скрывает "
+                                   "персонажей, которые появляются или исчезают по "
+                                   "бокам.",
     [UI_MENU_ANISO] = "Фильтрация текстур",
     [UI_MENU_ANISO_DESC] = "Сохраняет чёткость земли и стен вдали. Игра: тот же уровень, что на Switch.",
     [UI_MENU_ANISO_GAME] = "Игра",
@@ -4952,19 +4966,17 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
     [UI_MENU_DLSS_PRESET_K] = "K (самая чёткая)",
     [UI_MENU_DLSS_PRESET_J] = "J (меньше шлейфа)",
     [UI_MENU_FRAME_GEN] = "Генерация кадров",
-    [UI_MENU_FRAME_GEN_DESC] = "Игра идёт на 60, а AMD FSR 3 создаёт кадр между каждыми двумя, так показывается 120. Д"
-                               "ля ПК, который едва превышает 60: на более быстром ПК без неё плавнее. Чуть больше зад"
-                               "ержка ввода. Нужен лимит FPS выше 60; выключена с DLAA или HDR.",
+    [UI_MENU_FRAME_GEN_DESC] = "Создаёт кадры между кадрами игры, до частоты вашего экрана: игра на 60 показывает "
+                               "240 на экране 240 Гц. Движение плавнее; управление отвечает примерно на кадр позже, "
+                               "быстрые контуры могут слегка мерцать. Выключена с HDR.",
     [UI_MENU_FRAME_GEN_OFF] = "Выкл.",
-    [UI_MENU_FRAME_GEN_NO] = "Выключена с DLAA или HDR, или при лимите FPS 60 и ниже",
+    [UI_MENU_FRAME_GEN_AUTO] = "Автоматически",
+    [UI_MENU_FRAME_GEN_NO] = "Выключена с HDR",
     [UI_MENU_FXAA] = "Сглаживание (FXAA)",
     [UI_MENU_FXAA_DESC] = "Сглаживает зубчатые края и немного размывает детали. Не используется с DLSS или FSR 3.1.",
     [UI_MENU_FPS_LIMIT] = "Частота кадров",
-    [UI_MENU_FPS_LIMIT_DESC] = "Кадров в секунду. 30 — как в оригинальной игре, 60 плавнее и нагружает процессор вдвое"
-                               " больше. 120 и выше — экспериментально, нужен быстрый монитор.",
-    [UI_MENU_FPS_120] = "120 FPS (эксперимент.)",
-    [UI_MENU_FPS_144] = "144 FPS (эксперимент.)",
-    [UI_MENU_FPS_240] = "240 FPS (эксперимент.)",
+    [UI_MENU_FPS_LIMIT_DESC] = "Кадров в секунду. 30 — как в оригинальной игре, 60 плавнее и нагружает процессор "
+                               "вдвое больше.",
     [UI_MENU_GAME_LANG] = "Язык игры",
     [UI_MENU_GAME_LANG_DESC] = "Язык текстов и голосов, с которым начинается новое сохранение. Игра хранит его в "
                                "сохранении: если оно уже есть, меняйте язык в настройках самой игры. Авто — как в "
@@ -5386,8 +5398,8 @@ static const char *const text_pl[UI_TEXT_COUNT] = {
     [UI_MENU_QUICK_TITLE] = "Age of Calamity Recomp  ·  szybkie menu",
     [UI_MENU_QUICK_HINT] = "Przytrzymaj L3+R3, aby otworzyć lub zamknąć. B zamyka.",
     [UI_MENU_QUICK_FPS] = "Liczba klatek",
-    [UI_MENU_QUICK_FPS_DESC] = "Klatki na sekundę. 30 to oryginalna gra, 60 jest płynniejsze i zużywa dwa razy więcej "
-                               "CPU. 120 i więcej to tryb eksperymentalny, wymaga szybkiego monitora.",
+    [UI_MENU_QUICK_FPS_DESC] = "Klatki na sekundę. 30 to oryginalna gra, 60 jest płynniejsze i zużywa dwa razy "
+                               "więcej CPU.",
     [UI_MENU_QUICK_RES] = "Tryb konsoli",
     [UI_MENU_QUICK_RES_DESC] = "Gra działa tak, jakby Switch był podłączony do telewizora lub w trybie przenośnym. Nie"
                                " zmienia rozmiaru obrazu.",
@@ -5454,6 +5466,9 @@ static const char *const text_pl[UI_TEXT_COUNT] = {
                             "ale zniekształca obraz.",
     [UI_MENU_ASPECT_FIT] = "Czarne pasy",
     [UI_MENU_ASPECT_STRETCH] = "Rozciągnij",
+    [UI_MENU_CUTSCENE_16_9] = "Przerywniki w 16:9",
+    [UI_MENU_CUTSCENE_16_9_DESC] = "Na ekranie innym niż 16:9 zachowuje oryginalny format przerywników, z rozmytym "
+                                   "obrazem wokół. Ukrywa postacie, które pojawiają się lub znikają po bokach.",
     [UI_MENU_ANISO] = "Filtrowanie tekstur",
     [UI_MENU_ANISO_DESC] = "Utrzymuje ostrość ziemi i ścian w oddali. Gra: ten sam poziom co na Switchu.",
     [UI_MENU_ANISO_GAME] = "Gra",
@@ -5512,19 +5527,17 @@ static const char *const text_pl[UI_TEXT_COUNT] = {
     [UI_MENU_DLSS_PRESET_K] = "K (najostrzejszy)",
     [UI_MENU_DLSS_PRESET_J] = "J (mniej smug)",
     [UI_MENU_FRAME_GEN] = "Generowanie klatek",
-    [UI_MENU_FRAME_GEN_DESC] = "Gra działa w 60, a AMD FSR 3 tworzy klatkę między każdymi dwiema, więc wyświetlane jes"
-                               "t 120. Dla PC, który ledwo przekracza 60: szybszy PC jest płynniejszy bez tego. Nieco "
-                               "większe opóźnienie sterowania. Wymaga limitu FPS powyżej 60; wyłączone z DLAA lub HDR.",
+    [UI_MENU_FRAME_GEN_DESC] = "Tworzy klatki między klatkami gry, aż do częstotliwości ekranu: gra w 60 pokazuje "
+                               "240 na ekranie 240 Hz. Ruch jest płynniejszy; sterowanie reaguje o około klatkę "
+                               "później, a szybkie krawędzie mogą lekko migotać. Wyłączone z HDR.",
     [UI_MENU_FRAME_GEN_OFF] = "Wył.",
-    [UI_MENU_FRAME_GEN_NO] = "Wyłączone z DLAA lub HDR albo przy limicie FPS 60 lub niższym",
+    [UI_MENU_FRAME_GEN_AUTO] = "Automatycznie",
+    [UI_MENU_FRAME_GEN_NO] = "Wyłączone z HDR",
     [UI_MENU_FXAA] = "Antyaliasing (FXAA)",
     [UI_MENU_FXAA_DESC] = "Wygładza poszarpane krawędzie i lekko zmiękcza detale. Nieużywany z DLSS ani FSR 3.1.",
     [UI_MENU_FPS_LIMIT] = "Liczba klatek",
-    [UI_MENU_FPS_LIMIT_DESC] = "Klatki na sekundę. 30 to oryginalna gra, 60 jest płynniejsze i zużywa dwa razy więcej "
-                               "CPU. 120 i więcej to tryb eksperymentalny, wymaga szybkiego monitora.",
-    [UI_MENU_FPS_120] = "120 FPS (eksperymentalne)",
-    [UI_MENU_FPS_144] = "144 FPS (eksperymentalne)",
-    [UI_MENU_FPS_240] = "240 FPS (eksperymentalne)",
+    [UI_MENU_FPS_LIMIT_DESC] = "Klatki na sekundę. 30 to oryginalna gra, 60 jest płynniejsze i zużywa dwa razy "
+                               "więcej CPU.",
     [UI_MENU_GAME_LANG] = "Język gry",
     [UI_MENU_GAME_LANG_DESC] = "Język tekstów i głosów, z którym zaczyna się nowy zapis. Gra przechowuje go w "
                                "zapisie: jeśli już go masz, zmień język w Ustawieniach samej gry. Automatycznie "
@@ -5933,8 +5946,8 @@ static const char *const text_tr[UI_TEXT_COUNT] = {
     [UI_MENU_QUICK_TITLE] = "Age of Calamity Recomp  ·  hızlı menü",
     [UI_MENU_QUICK_HINT] = "Açmak veya kapatmak için L3+R3 basılı tutun. B kapatır.",
     [UI_MENU_QUICK_FPS] = "Kare hızı",
-    [UI_MENU_QUICK_FPS_DESC] = "Saniyedeki kare sayısı. 30 orijinal oyundur, 60 daha akıcıdır ve iki kat CPU kullanır."
-                               " 120 ve üzeri deneyseldir, hızlı bir monitör gerekir.",
+    [UI_MENU_QUICK_FPS_DESC] = "Saniyedeki kare sayısı. 30 orijinal oyundur, 60 daha akıcıdır ve iki kat CPU "
+                               "kullanır.",
     [UI_MENU_QUICK_RES] = "Konsol modu",
     [UI_MENU_QUICK_RES_DESC] = "Oyunun Switch'i TV modunda veya el modunda sanmasını sağlar. Görüntü boyutunu değiştir"
                                "mez.",
@@ -6000,6 +6013,9 @@ static const char *const text_tr[UI_TEXT_COUNT] = {
                             "üyü bozar.",
     [UI_MENU_ASPECT_FIT] = "Siyah bantlar",
     [UI_MENU_ASPECT_STRETCH] = "Uzat",
+    [UI_MENU_CUTSCENE_16_9] = "16:9 ara sahneler",
+    [UI_MENU_CUTSCENE_16_9_DESC] = "16:9 olmayan bir ekranda ara sahneleri özgün oranında tutar, çevresinde bulanık "
+                                   "bir görüntü olur. Yanlarda beliren veya kaybolan karakterleri gizler.",
     [UI_MENU_ANISO] = "Doku filtreleme",
     [UI_MENU_ANISO_DESC] = "Uzaktaki zemini ve duvarları keskin tutar. Oyun: Switch ile aynı seviye.",
     [UI_MENU_ANISO_GAME] = "Oyun",
@@ -6059,21 +6075,19 @@ static const char *const text_tr[UI_TEXT_COUNT] = {
     [UI_MENU_DLSS_PRESET_K] = "K (en keskin)",
     [UI_MENU_DLSS_PRESET_J] = "J (daha az iz)",
     [UI_MENU_FRAME_GEN] = "Kare oluşturma",
-    [UI_MENU_FRAME_GEN_DESC] = "Oyun 60'ta çalışır ve AMD FSR 3 her iki kare arasına bir kare ekler, böylece 120 göste"
-                               "rilir. 60'ı zor geçen bir PC için: zaten daha hızlı çalışan bir PC onsuz daha akıcıdır"
-                               ". Biraz daha fazla giriş gecikmesi. 60'ın üstünde bir FPS sınırı gerekir; DLAA veya HD"
-                               "R ile kapalıdır.",
+    [UI_MENU_FRAME_GEN_DESC] = "Oyunun kareleri arasına, ekranınızın yenileme hızına kadar yeni kareler ekler: "
+                               "60'taki oyun 240 Hz ekranda 240 gösterir. Hareket daha akıcı olur; kontroller "
+                               "yaklaşık bir kare geç yanıt verir, hızlı kenarlar biraz titreyebilir. HDR ile "
+                               "kapalı.",
     [UI_MENU_FRAME_GEN_OFF] = "Kapalı",
-    [UI_MENU_FRAME_GEN_NO] = "DLAA veya HDR ile ya da 60 veya altı FPS sınırıyla kapalı",
+    [UI_MENU_FRAME_GEN_AUTO] = "Otomatik",
+    [UI_MENU_FRAME_GEN_NO] = "HDR ile kapalı",
     [UI_MENU_FXAA] = "Kenar yumuşatma (FXAA)",
     [UI_MENU_FXAA_DESC] = "Tırtıklı kenarları yumuşatır, ayrıntıları biraz yumuşatır. DLSS veya FSR 3.1 ile kullanılma"
                           "z.",
     [UI_MENU_FPS_LIMIT] = "Kare hızı",
-    [UI_MENU_FPS_LIMIT_DESC] = "Saniyedeki kare sayısı. 30 orijinal oyundur, 60 daha akıcıdır ve iki kat CPU kullanır."
-                               " 120 ve üzeri deneyseldir, hızlı bir monitör gerekir.",
-    [UI_MENU_FPS_120] = "120 FPS (deneysel)",
-    [UI_MENU_FPS_144] = "144 FPS (deneysel)",
-    [UI_MENU_FPS_240] = "240 FPS (deneysel)",
+    [UI_MENU_FPS_LIMIT_DESC] = "Saniyedeki kare sayısı. 30 orijinal oyundur, 60 daha akıcıdır ve iki kat CPU "
+                               "kullanır.",
     [UI_MENU_GAME_LANG] = "Oyun dili",
     [UI_MENU_GAME_LANG_DESC] = "Yeni bir kaydın başladığı metin ve ses dili. Oyun bunu kayıtta tutar: kaydınız varsa "
                                "oyunun kendi Ayarlarından değiştirin. Otomatik sisteminizi izler.",
@@ -6489,8 +6503,8 @@ static const char *const text_id[UI_TEXT_COUNT] = {
     [UI_MENU_QUICK_TITLE] = "Age of Calamity Recomp  ·  menu cepat",
     [UI_MENU_QUICK_HINT] = "Tahan L3+R3 untuk membuka atau menutup. B menutup.",
     [UI_MENU_QUICK_FPS] = "Frame rate",
-    [UI_MENU_QUICK_FPS_DESC] = "Gambar per detik. 30 adalah game asli, 60 lebih mulus dan memakai CPU dua kali lipat. "
-                               "120 ke atas masih eksperimental dan butuh monitor cepat.",
+    [UI_MENU_QUICK_FPS_DESC] = "Gambar per detik. 30 adalah game asli, 60 lebih mulus dan memakai CPU dua kali "
+                               "lipat.",
     [UI_MENU_QUICK_RES] = "Mode konsol",
     [UI_MENU_QUICK_RES_DESC] = "Membuat game mengira Switch tersambung ke TV atau dalam mode genggam. Tidak mengubah u"
                                "kuran gambar.",
@@ -6555,6 +6569,9 @@ static const char *const text_id[UI_TEXT_COUNT] = {
                             "i merusak bentuk gambar.",
     [UI_MENU_ASPECT_FIT] = "Pita hitam",
     [UI_MENU_ASPECT_STRETCH] = "Rentangkan",
+    [UI_MENU_CUTSCENE_16_9] = "Adegan cerita 16:9",
+    [UI_MENU_CUTSCENE_16_9_DESC] = "Di layar yang bukan 16:9, adegan cerita tetap dalam format aslinya, dengan gambar buram "
+                                   "di sekelilingnya. Menyembunyikan karakter yang muncul atau hilang di sisi layar.",
     [UI_MENU_ANISO] = "Penyaringan tekstur",
     [UI_MENU_ANISO_DESC] = "Menjaga tanah dan dinding di kejauhan tetap tajam. Game: tingkat yang sama dengan Switch.",
     [UI_MENU_ANISO_GAME] = "Game",
@@ -6613,20 +6630,18 @@ static const char *const text_id[UI_TEXT_COUNT] = {
     [UI_MENU_DLSS_PRESET_K] = "K (paling tajam)",
     [UI_MENU_DLSS_PRESET_J] = "J (lebih sedikit jejak)",
     [UI_MENU_FRAME_GEN] = "Pembuatan frame",
-    [UI_MENU_FRAME_GEN_DESC] = "Game berjalan di 60 dan AMD FSR 3 membuat satu gambar di antara setiap dua, sehingga t"
-                               "ampil 120. Untuk PC yang hampir tidak bisa melewati 60: PC yang sudah lebih cepat lebi"
-                               "h mulus tanpanya. Jeda input sedikit lebih besar. Butuh batas FPS di atas 60; nonaktif"
-                               " dengan DLAA atau HDR.",
+    [UI_MENU_FRAME_GEN_DESC] = "Membuat gambar di antara gambar game, hingga refresh rate layar Anda: game 60 "
+                               "menampilkan 240 di layar 240 Hz. Gerakan lebih mulus; kontrol merespons sekitar "
+                               "satu frame lebih lambat dan tepi yang cepat bisa sedikit berkedip. Nonaktif dengan "
+                               "HDR.",
     [UI_MENU_FRAME_GEN_OFF] = "Nonaktif",
-    [UI_MENU_FRAME_GEN_NO] = "Nonaktif dengan DLAA atau HDR, atau dengan batas FPS 60 atau kurang",
+    [UI_MENU_FRAME_GEN_AUTO] = "Otomatis",
+    [UI_MENU_FRAME_GEN_NO] = "Nonaktif dengan HDR",
     [UI_MENU_FXAA_DESC] = "Menghaluskan tepi bergerigi dan sedikit melembutkan detail. Tidak dipakai dengan DLSS atau "
                           "FSR 3.1.",
     [UI_MENU_FPS_LIMIT] = "Frame rate",
-    [UI_MENU_FPS_LIMIT_DESC] = "Gambar per detik. 30 adalah game asli, 60 lebih mulus dan memakai CPU dua kali lipat. "
-                               "120 ke atas masih eksperimental dan butuh monitor cepat.",
-    [UI_MENU_FPS_120] = "120 FPS (eksperimental)",
-    [UI_MENU_FPS_144] = "144 FPS (eksperimental)",
-    [UI_MENU_FPS_240] = "240 FPS (eksperimental)",
+    [UI_MENU_FPS_LIMIT_DESC] = "Gambar per detik. 30 adalah game asli, 60 lebih mulus dan memakai CPU dua kali "
+                               "lipat.",
     [UI_MENU_GAME_LANG] = "Bahasa game",
     [UI_MENU_GAME_LANG_DESC] = "Bahasa teks dan suara saat simpanan baru dimulai. Game menyimpannya di simpanan: jika "
                                "sudah punya simpanan, ubah di Pengaturan game itu sendiri. Otomatis mengikuti sistem "
@@ -7034,8 +7049,7 @@ static const char *const text_vi[UI_TEXT_COUNT] = {
     [UI_MENU_QUICK_TITLE] = "Age of Calamity Recomp  ·  menu nhanh",
     [UI_MENU_QUICK_HINT] = "Giữ L3+R3 để mở hoặc đóng. B để đóng.",
     [UI_MENU_QUICK_FPS] = "Tốc độ khung hình",
-    [UI_MENU_QUICK_FPS_DESC] = "Số hình mỗi giây. 30 là game gốc, 60 mượt hơn và dùng gấp đôi CPU. 120 trở lên là thử "
-                               "nghiệm và cần màn hình tần số quét cao.",
+    [UI_MENU_QUICK_FPS_DESC] = "Số hình mỗi giây. 30 là game gốc, 60 mượt hơn và dùng gấp đôi CPU.",
     [UI_MENU_QUICK_RES] = "Chế độ máy",
     [UI_MENU_QUICK_RES_DESC] = "Làm game tưởng Switch đang cắm TV hoặc ở chế độ cầm tay. Không đổi kích thước hình.",
     [UI_MENU_QUICK_RES_HANDHELD] = "Cầm tay",
@@ -7097,6 +7111,10 @@ static const char *const text_vi[UI_TEXT_COUNT] = {
                             "m méo hình.",
     [UI_MENU_ASPECT_FIT] = "Viền đen",
     [UI_MENU_ASPECT_STRETCH] = "Kéo giãn",
+    [UI_MENU_CUTSCENE_16_9] = "Cảnh cắt 16:9",
+    [UI_MENU_CUTSCENE_16_9_DESC] = "Trên màn hình không phải 16:9, giữ cảnh cắt ở tỷ lệ gốc, với "
+                                   "hình mờ xung quanh. Ẩn các nhân vật xuất hiện hoặc biến mất ở hai "
+                                   "bên.",
     [UI_MENU_ANISO] = "Lọc texture",
     [UI_MENU_ANISO_DESC] = "Giữ mặt đất và tường ở xa sắc nét. Game: cùng mức với Switch.",
     [UI_MENU_ANISO_GAME] = "Game",
@@ -7155,19 +7173,16 @@ static const char *const text_vi[UI_TEXT_COUNT] = {
     [UI_MENU_DLSS_PRESET_K] = "K (nét nhất)",
     [UI_MENU_DLSS_PRESET_J] = "J (ít vệt mờ hơn)",
     [UI_MENU_FRAME_GEN] = "Tạo khung hình",
-    [UI_MENU_FRAME_GEN_DESC] = "Game chạy ở 60 và AMD FSR 3 tạo thêm một hình giữa mỗi hai hình, nên hiển thị 120. Dàn"
-                               "h cho PC khó vượt quá 60: PC vốn đã chạy nhanh hơn sẽ mượt hơn khi không dùng. Độ trễ "
-                               "điều khiển tăng một chút. Cần giới hạn FPS trên 60; tắt khi dùng DLAA hoặc HDR.",
+    [UI_MENU_FRAME_GEN_DESC] = "Tạo thêm hình giữa các hình của game, tới tần số quét của màn hình: game 60 hiển "
+                               "thị 240 trên màn hình 240 Hz. Chuyển động mượt hơn; điều khiển phản hồi chậm khoảng "
+                               "một khung hình và các cạnh chuyển động nhanh có thể hơi nhấp nháy. Tắt khi dùng HDR.",
     [UI_MENU_FRAME_GEN_OFF] = "Tắt",
-    [UI_MENU_FRAME_GEN_NO] = "Tắt khi dùng DLAA hoặc HDR, hoặc khi giới hạn FPS từ 60 trở xuống",
+    [UI_MENU_FRAME_GEN_AUTO] = "Tự động",
+    [UI_MENU_FRAME_GEN_NO] = "Tắt khi dùng HDR",
     [UI_MENU_FXAA] = "Khử răng cưa (FXAA)",
     [UI_MENU_FXAA_DESC] = "Làm mịn cạnh răng cưa và làm mềm chi tiết một chút. Không dùng cùng DLSS hoặc FSR 3.1.",
     [UI_MENU_FPS_LIMIT] = "Tốc độ khung hình",
-    [UI_MENU_FPS_LIMIT_DESC] = "Số hình mỗi giây. 30 là game gốc, 60 mượt hơn và dùng gấp đôi CPU. 120 trở lên là thử "
-                               "nghiệm và cần màn hình tần số quét cao.",
-    [UI_MENU_FPS_120] = "120 FPS (thử nghiệm)",
-    [UI_MENU_FPS_144] = "144 FPS (thử nghiệm)",
-    [UI_MENU_FPS_240] = "240 FPS (thử nghiệm)",
+    [UI_MENU_FPS_LIMIT_DESC] = "Số hình mỗi giây. 30 là game gốc, 60 mượt hơn và dùng gấp đôi CPU.",
     [UI_MENU_GAME_LANG] = "Ngôn ngữ game",
     [UI_MENU_GAME_LANG_DESC] = "Ngôn ngữ chữ và giọng nói khi bắt đầu bản lưu mới. Game giữ nó trong bản lưu: nếu đã "
                                "có bản lưu, hãy đổi trong Cài đặt của chính game. Tự động theo hệ thống.",
@@ -7564,7 +7579,7 @@ static const char *const text_ja[UI_TEXT_COUNT] = {
     [UI_MENU_QUICK_TITLE] = "Age of Calamity Recomp  ·  クイックメニュー",
     [UI_MENU_QUICK_HINT] = "L3+R3 長押しで開閉。B で閉じる。",
     [UI_MENU_QUICK_FPS] = "フレームレート",
-    [UI_MENU_QUICK_FPS_DESC] = "1秒あたりの画面数。30 は元のゲーム、60 はより滑らかで CPU 負荷は約2倍。120 以上は実験的で、高リフレッシュレートのモニターが必要です。",
+    [UI_MENU_QUICK_FPS_DESC] = "1秒あたりの画面数。30 は元のゲーム、60 はより滑らかで CPU 負荷は約2倍。",
     [UI_MENU_QUICK_RES] = "本体モード",
     [UI_MENU_QUICK_RES_DESC] = "Switch が TV モードか携帯モードかをゲームに伝えます。画面サイズは変わりません。",
     [UI_MENU_QUICK_RES_HANDHELD] = "携帯モード",
@@ -7623,6 +7638,11 @@ static const char *const text_ja[UI_TEXT_COUNT] = {
     [UI_MENU_ASPECT_DESC] = "16:9 以外の画面向け。黒帯は比率を保ち、引き伸ばしは画面を埋めますが映像がゆがみます。",
     [UI_MENU_ASPECT_FIT] = "黒帯",
     [UI_MENU_ASPECT_STRETCH] = "引き伸ばし",
+    [UI_MENU_CUTSCENE_16_9] = "16:9 のムービー",
+    [UI_MENU_CUTSCENE_16_9_DESC] = "16:9 "
+                                   "以外の画面で、イベントシーンを元の比率のまま表示し、周囲を"
+                                   "ぼかした映像で埋めます。画面の端で現れたり消えたりするキャ"
+                                   "ラクターが見えなくなります。",
     [UI_MENU_ANISO] = "テクスチャフィルタリング",
     [UI_MENU_ANISO_DESC] = "遠くの地面や壁を鮮明に保ちます。ゲーム既定：Switch と同じレベル。",
     [UI_MENU_ANISO_GAME] = "ゲーム既定",
@@ -7675,17 +7695,17 @@ static const char *const text_ja[UI_TEXT_COUNT] = {
     [UI_MENU_DLSS_PRESET_K] = "K（最も鮮明）",
     [UI_MENU_DLSS_PRESET_J] = "J（残像が少ない）",
     [UI_MENU_FRAME_GEN] = "フレーム生成",
-    [UI_MENU_FRAME_GEN_DESC] = "ゲームは 60 で動き、AMD FSR 3 が2枚ごとに1枚を生成して 120 を表示します。60 をほとんど超えられない PC 向け：もともと速い PC "
-                               "はオフの方が滑らかです。入力遅延がやや増えます。60 を超える FPS 上限が必要。DLAA または HDR 使用時はオフ。",
+    [UI_MENU_FRAME_GEN_DESC] = "ゲームの画面の間に、モニターのリフレッシュレートまで画面を生成します：60 のゲームが "
+                               "240 Hz のモニターで 240 "
+                               "になります。動きがより滑らかに。操作の反応は約1フレーム遅れ、速い輪郭が少しちら"
+                               "つくことがあります。HDR 使用時はオフ。",
     [UI_MENU_FRAME_GEN_OFF] = "オフ",
-    [UI_MENU_FRAME_GEN_NO] = "DLAA または HDR 使用時、FPS 上限 60 以下ではオフ",
+    [UI_MENU_FRAME_GEN_AUTO] = "自動",
+    [UI_MENU_FRAME_GEN_NO] = "HDR 使用時はオフ",
     [UI_MENU_FXAA] = "アンチエイリアス（FXAA）",
     [UI_MENU_FXAA_DESC] = "ギザギザの輪郭を滑らかにし、細部が少し柔らかくなります。DLSS または FSR 3.1 使用時は使われません。",
     [UI_MENU_FPS_LIMIT] = "フレームレート",
-    [UI_MENU_FPS_LIMIT_DESC] = "1秒あたりの画面数。30 は元のゲーム、60 はより滑らかで CPU 負荷は約2倍。120 以上は実験的で、高リフレッシュレートのモニターが必要です。",
-    [UI_MENU_FPS_120] = "120 FPS（実験的）",
-    [UI_MENU_FPS_144] = "144 FPS（実験的）",
-    [UI_MENU_FPS_240] = "240 FPS（実験的）",
+    [UI_MENU_FPS_LIMIT_DESC] = "1秒あたりの画面数。30 は元のゲーム、60 はより滑らかで CPU 負荷は約2倍。",
     [UI_MENU_GAME_LANG] = "ゲームの言語",
     [UI_MENU_GAME_LANG_DESC] = "新しいセーブデータが始まるときの文字と音声の言語。ゲームはセーブデータに記録します：セーブデータがある場合は、ゲーム内の設定で変更してください。自動：システムに合わせます。",
     [UI_MENU_GAME_LANG_AUTO] = "自動",
@@ -8063,7 +8083,7 @@ static const char *const text_ko[UI_TEXT_COUNT] = {
     [UI_MENU_QUICK_TITLE] = "Age of Calamity Recomp  ·  빠른 메뉴",
     [UI_MENU_QUICK_HINT] = "L3+R3를 길게 눌러 열고 닫습니다. B로 닫기.",
     [UI_MENU_QUICK_FPS] = "프레임 레이트",
-    [UI_MENU_QUICK_FPS_DESC] = "초당 화면 수. 30은 원래 게임, 60은 더 부드럽고 CPU를 두 배로 씁니다. 120 이상은 실험적이며 고주사율 모니터가 필요합니다.",
+    [UI_MENU_QUICK_FPS_DESC] = "초당 화면 수. 30은 원래 게임, 60은 더 부드럽고 CPU를 두 배로 씁니다.",
     [UI_MENU_QUICK_RES] = "본체 모드",
     [UI_MENU_QUICK_RES_DESC] = "Switch가 TV 모드인지 휴대 모드인지 게임에 알려 줍니다. 화면 크기는 바뀌지 않습니다.",
     [UI_MENU_QUICK_RES_HANDHELD] = "휴대 모드",
@@ -8125,6 +8145,10 @@ static const char *const text_ko[UI_TEXT_COUNT] = {
     [UI_MENU_ASPECT_DESC] = "16:9가 아닌 화면용. 검은 띠는 비율을 유지하고, 늘이기는 화면을 채우지만 영상이 왜곡됩니다.",
     [UI_MENU_ASPECT_FIT] = "검은 띠",
     [UI_MENU_ASPECT_STRETCH] = "늘이기",
+    [UI_MENU_CUTSCENE_16_9] = "16:9 컷신",
+    [UI_MENU_CUTSCENE_16_9_DESC] = "16:9가 아닌 화면에서 컷신을 원래 비율로 유지하고 주변을 흐린 "
+                                   "화면으로 채웁니다. 양옆에서 갑자기 나타나거나 사라지는 "
+                                   "캐릭터를 가려 줍니다.",
     [UI_MENU_ANISO] = "텍스처 필터링",
     [UI_MENU_ANISO_DESC] = "먼 곳의 땅과 벽을 선명하게 유지합니다. 게임 기본값: Switch와 같은 수준.",
     [UI_MENU_ANISO_GAME] = "게임 기본값",
@@ -8177,17 +8201,16 @@ static const char *const text_ko[UI_TEXT_COUNT] = {
     [UI_MENU_DLSS_PRESET_K] = "K(가장 선명)",
     [UI_MENU_DLSS_PRESET_J] = "J(잔상 적음)",
     [UI_MENU_FRAME_GEN] = "프레임 생성",
-    [UI_MENU_FRAME_GEN_DESC] = "게임은 60으로 돌고 AMD FSR 3가 두 장마다 한 장을 만들어 120을 표시합니다. 60을 겨우 넘기는 PC용: 이미 더 빠른 PC는 끄는 편이 더 "
-                               "부드럽습니다. 입력 지연이 조금 늘어납니다. 60보다 높은 FPS 제한이 필요하며, DLAA나 HDR 사용 시 꺼집니다.",
+    [UI_MENU_FRAME_GEN_DESC] = "게임 화면 사이에 모니터 주사율까지 화면을 만들어 넣습니다: 60으로 도는 게임이 240Hz "
+                               "모니터에서 240으로 보입니다. 움직임이 더 부드러워지고, 조작 반응은 약 한 프레임 "
+                               "늦어지며 빠른 윤곽이 조금 깜빡일 수 있습니다. HDR 사용 시 꺼짐.",
     [UI_MENU_FRAME_GEN_OFF] = "끄기",
-    [UI_MENU_FRAME_GEN_NO] = "DLAA나 HDR 사용 시, 또는 FPS 제한이 60 이하일 때 꺼짐",
+    [UI_MENU_FRAME_GEN_AUTO] = "자동",
+    [UI_MENU_FRAME_GEN_NO] = "HDR 사용 시 꺼짐",
     [UI_MENU_FXAA] = "안티에일리어싱(FXAA)",
     [UI_MENU_FXAA_DESC] = "계단 현상을 매끄럽게 하고 세부가 조금 부드러워집니다. DLSS나 FSR 3.1 사용 시에는 쓰이지 않습니다.",
     [UI_MENU_FPS_LIMIT] = "프레임 레이트",
-    [UI_MENU_FPS_LIMIT_DESC] = "초당 화면 수. 30은 원래 게임, 60은 더 부드럽고 CPU를 두 배로 씁니다. 120 이상은 실험적이며 고주사율 모니터가 필요합니다.",
-    [UI_MENU_FPS_120] = "120 FPS(실험적)",
-    [UI_MENU_FPS_144] = "144 FPS(실험적)",
-    [UI_MENU_FPS_240] = "240 FPS(실험적)",
+    [UI_MENU_FPS_LIMIT_DESC] = "초당 화면 수. 30은 원래 게임, 60은 더 부드럽고 CPU를 두 배로 씁니다.",
     [UI_MENU_GAME_LANG] = "게임 언어",
     [UI_MENU_GAME_LANG_DESC] = "새 저장 데이터가 시작될 때의 글자와 음성 언어. 게임이 저장 데이터에 기록합니다: 저장 데이터가 있으면 게임 자체의 설정에서 바꾸세요. 자동: 시스템을 "
                                "따릅니다.",

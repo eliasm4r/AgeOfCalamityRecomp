@@ -48,6 +48,7 @@ No emulator, sharper resolutions, keyboard, mouse and modern controllers.
   (200 % of 1080p, supersampling) instead of the Switch's 1440x810, FSR 1 upscaling, NVIDIA DLSS / DLAA on RTX cards (Windows) and AMD FSR 3.1 on any other card and on the Deck,
   anisotropic filtering, shadow quality, colour settings and HDR.
 - **Ultrawide**: 21:9 and 32:9 outputs widen the 3D view, with the HUD and menus kept at 16:9 in the centre.
+  Cutscenes can stay 16:9 too, with blurred sides.
 - **16:10**: 1920x1200 and 2560x1600 outputs show more of the 3D view above and below, with the HUD and menus kept at
   16:9 in the middle.
 - **Steam Deck profile**: detected by itself, with full screen 1280x800, handheld render mode and a quick menu on
@@ -60,8 +61,8 @@ No emulator, sharper resolutions, keyboard, mouse and modern controllers.
 - **Built-in problem reports**: one button makes a zip with the logs and your PC's details, nothing of the game.
 
 The game runs at its own **30 fps** or at **60 fps** (Frame rate, in the quick menu or the full menu, applied at
-once), at the right speed in both. **120, 144 and 240 fps are experimental**: still in development and not optimized
-yet (above 60 the game steps by the real time of each frame, as in the TotK recomp; busy battles stay under 120).
+once), at the right speed in both. **Frame generation** makes pictures between the game's own, up to your screen's
+refresh rate: 240 shown on a 240 Hz screen with the game at 60.
 
 <br>
 
@@ -248,10 +249,9 @@ ships only this project's own code and turns your files into the game on your PC
 <summary><b>Can it run at 120 or 144 fps on my 144 Hz screen?</b></summary>
 <br>
 
-Frame rate offers 120, 144 and 240 fps as experimental. The game steps its world by whole 60 Hz vsyncs (two per frame
-at 30 fps, as on the Switch, one at 60), so above 60 the recompilation feeds it the real time of each frame instead.
-The game's main thread is the limit there: busy battles stay under 120 fps on a Ryzen 7 5800X. 60 fps needs about
-twice the processor time of 30.
+Yes, with **Frame generation** set to Automatic in the Screen tab: the game runs at 60 and pictures are made between its
+own, up to four shown for each of the game's. The controls answer about one frame later, and fast edges can shimmer a
+little. It is off while HDR is on. The game itself runs at 30 or 60: its main thread cannot hold more in busy battles.
 </details>
 
 <details>

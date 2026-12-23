@@ -157,6 +157,7 @@ uint64_t vk_exec_zero_views(void);                             // buffer-texture
 void vk_exec_frame_written(const tex_t *t);                    // vk_texture_gpu_written: t rendered or copied into
 uint64_t vk_exec_recording_fence(void);                        // fence of the submission this thread records, else 0
 void vk_exec_frame_log(const tex_t *presented, uint64_t frame);
+extern uint32_t vk_exec_presents;                              // presents replayed so far (counted by vk_exec_frame_log)
 
 // ACR_DUMP=<frame> (vk_dump.c): between presents frame-1 and frame, every pass's targets and every dispatch's storage
 // images are copied out and written as PNGs to ACR_DUMP_DIR (default "dump"), with passes.txt (targets, pipelines,

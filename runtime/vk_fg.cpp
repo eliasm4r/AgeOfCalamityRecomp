@@ -265,11 +265,13 @@ extern "C" VkFgEngine vk_fg_engine(void) {
     unsigned v = cfg_version();
     if (__atomic_load_n(&seen, __ATOMIC_ACQUIRE) != v + 1) {
         const char *s = cfg_value("ACR_FRAME_GEN");
-        int n = !strcmp(s, "fsr3") ? VK_FG_FSR3 : VK_FG_OFF;
+        // "fsr3" was this file's own generator: it needed a frame limit above 60, which is gone, so it reads as auto
+        // shortcut: nothing chooses VK_FG_FSR3 now; this file and its SDK parts can go once auto has proved itself
+        int n = !strcmp(s, "auto") || !strcmp(s, "fsr3") ? VK_FG_AUTO : VK_FG_OFF;
         static char said[16];
         if (strncmp(said, s, sizeof said - 1)) {
             snprintf(said, sizeof said, "%s", s);
-            if (n == VK_FG_OFF && strcmp(s, "off")) rt_log("fg: frame_gen = %s is not off or fsr3: off", s);
+            if (n == VK_FG_OFF && strcmp(s, "off")) rt_log("fg: frame_gen = %s is not off or auto: off", s);
             else if (seen) rt_log("fg: frame_gen = %s", s);
         }
         e = n;
@@ -323,7 +325,7 @@ extern "C" void vk_fg_init(void) {
     if (vk_fg_engine() == VK_FG_FSR3) start();
 }
 
-extern "C" int vk_fg_active(void) { return g.live && vk_fg_engine() != VK_FG_OFF; }
+extern "C" int vk_fg_active(void) { return g.live && vk_fg_engine() == VK_FG_FSR3; }
 
 extern "C" void vk_fg_menu(int open) { __atomic_store_n(&g.menu, open, __ATOMIC_RELAXED); }
 

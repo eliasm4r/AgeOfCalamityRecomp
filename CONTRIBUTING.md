@@ -124,6 +124,7 @@ python3 tests/diff/func.py --modules main,subsdk0,sdk --functions 300 --jobs 16
 python3 tests/jumptables_check.py --modules main,subsdk0,sdk
 python3 tests/diff/simd.py && python3 tests/diff/atomic.py     # no game files needed
 python3 tests/spin_waits_test.py && python3 tests/test_tools.py
+clang++ -std=c++20 -Iruntime tests/fgauto_time_test.cpp -o fgauto_time_test && ./fgauto_time_test
 ```
 
 Test dependencies: `pip install numpy lz4 capstone unicorn`.

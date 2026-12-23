@@ -14,7 +14,7 @@ layout(push_constant) uniform P {
     vec4 rect;      // x, y, w, h of the picture's rectangle in the swapchain image, in pixels
     vec2 inv_size;  // 1 / the source's size
     int fetch;      // 1: the two sizes are equal, texel for texel
-    int fill;       // 1: fill around the middle 16:9
+    int fill;       // 1: fill the dark parts around the middle 16:9; 2: all around it (a cutscene kept at 16:9)
 } pc;
 
 // The middle 16:9 of the source (its size mid)
@@ -49,5 +49,6 @@ void main() {
     vec2 mid = middle();
     vec2 d = abs(s - (pc.crop.xy + 0.5 * pc.crop.zw)) - 0.5 * mid;   // > 0 outside the middle: how far from its edge
     float l = max(color.r, max(color.g, color.b));   // a movie or a picture: its enlarged blur, half as bright
-    if (max(d.x, d.y) > 0.0) color.rgb = mix(blurred(s, mid.y * 0.035, 32) * 0.5, color.rgb, smoothstep(0.02, 0.08, l));
+    if (max(d.x, d.y) > 0.0) color.rgb = mix(blurred(s, mid.y * 0.035, 32) * 0.5, color.rgb,
+                                             pc.fill == 2 ? 0.0 : smoothstep(0.02, 0.08, l));
 }

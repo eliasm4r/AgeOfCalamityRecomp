@@ -45,6 +45,7 @@
 #include "platform/platform.h"
 #include "vk_dlaa.h"
 #include "vk_fg.h"
+#include "vk_fgauto.h"
 
 #define WEAK __attribute__((weak))
 
@@ -56,7 +57,7 @@ static PresentJob job;
 static int pending, busy, present_thread;
 
 // Sleeps on a high-resolution timer to 1 ms before at, then yields until at: the timer alone wakes up to ~0.5 ms late.
-static void wait_until(uint64_t at) {
+void vk_wait_until(uint64_t at) {
     uint64_t now = kern_now_ns();
     if (at > now + 1500000) plat_wait_ns(at - now - 1000000);
     while (kern_now_ns() < at) plat_yield();
@@ -64,7 +65,8 @@ static void wait_until(uint64_t at) {
 
 // ---- Frame generation's presents (present thread only)
 static volatile int32_t fg_live;   // the last frame went out with a generated picture before it (gfx_frame_gen_live)
-int gfx_frame_gen_live(void) { return __atomic_load_n(&fg_live, __ATOMIC_RELAXED); }
+int gfx_frame_gen_live(void) { return __atomic_load_n(&fg_live, __ATOMIC_RELAXED) || vk_fgauto_live(); }
+int gfx_frame_gen_shown(void) { return __atomic_load_n(&fg_live, __ATOMIC_RELAXED) ? 2 : vk_fgauto_shown(); }
 
 // Present intervals in the world while frame generation is on, logged every FS_EVERY presents and over the run: all of them, from
 // a generated picture to the game's frame after it, and from the game's frame to the next generated picture.
@@ -153,7 +155,7 @@ static void present_pair(const PresentJob *j, uint64_t gpu, uint64_t f) {
     uint64_t t0 = kern_now_ns();
     gpu_wait(gpu);
     uint64_t t1 = kern_now_ns();
-    wait_until(j->at);
+    vk_wait_until(j->at);
     uint64_t now = kern_now_ns();
     double dt = fs_last_gen ? (double)(now - fs_last_gen) : 0;
     if (dt > 0 && dt < 1e8) fs_iv = fs_iv > 0 ? fs_iv + (dt - fs_iv) * 0.1 : dt;
@@ -162,7 +164,7 @@ static void present_pair(const PresentJob *j, uint64_t gpu, uint64_t f) {
     vk_present_flip();
     gpu_wait(f);
     uint64_t at = now + (uint64_t)(fs_iv / 2);
-    if (fs_iv > 0) wait_until(at);
+    if (fs_iv > 0) vk_wait_until(at);
     uint64_t t2 = kern_now_ns();
     fs_present(t2, FS_GEN_REAL);
     vk_present_flip();
@@ -185,7 +187,9 @@ static void present_main(void *arg) {
         // the frame's last submission, its interpolation included: no submission goes out while busy
         uint64_t drawn = j.gen ? vk_sync_issued() : 0;
         int pair = j.gen && vk_present_blit_pair(j.gen, j.image, j.format, j.w, j.h, j.has_crop ? j.crop : NULL);
-        if (!j.gen) vk_present_blit(j.image, VK_IMAGE_LAYOUT_GENERAL, j.format, j.w, j.h, j.has_crop ? j.crop : NULL);
+        // frame_gen = auto: the picture is copied and others made from it; the display thread presents them all
+        int fgauto = !j.gen && vk_fgauto_record(j.image, j.format, j.w, j.h, j.has_crop ? j.crop : NULL, j.at);
+        if (!j.gen && !fgauto) vk_present_blit(j.image, VK_IMAGE_LAYOUT_GENERAL, j.format, j.w, j.h, j.has_crop ? j.crop : NULL);
         uint64_t f = vk_sync_submit(NULL, 0);   // a timeline value after the blit: deferred destruction waits for the blit too
         if (j.value && f != j.value)
             rt_fatal("vk: the present of frame %llu signalled %llu, queued as %llu", (unsigned long long)j.frame,
@@ -195,15 +199,17 @@ static void present_main(void *arg) {
         plat_cond_broadcast(&pcv);
         plat_mutex_unlock(&pl);
         uint64_t t0 = kern_now_ns();
-        if (pair) {
+        if (fgauto) {
+            vk_fgauto_queue();
+        } else if (pair) {
             present_pair(&j, drawn, f);
         } else {
-            wait_until(j.at);
+            vk_wait_until(j.at);
             fs_last_gen = 0;   // (the next generated picture starts the spacing anew)
             fs_present(kern_now_ns(), FS_ALL);
         }
         uint64_t t1 = kern_now_ns();
-        if (!pair) vk_present_flip();
+        if (!pair && !fgauto) vk_present_flip();
         // ACR_TRACE=present: one line per present: the host present's interval, the interval of the game's present
         // calls (when the host present went out before back-edge pacing), the wait and how far past its target it went
         if (rt_trace & RT_TRACE_PRESENT)

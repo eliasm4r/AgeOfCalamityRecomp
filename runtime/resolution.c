@@ -239,6 +239,9 @@ void res_init(void) {
         const uint32_t sided[12] = {0x816d28f4, 0x6b2fd711, 0xe04b0544, 0x62d3cf35, 0x892704bd, 0x135b5c49,
                                     0x6c7f2824, 0x73886f1d, 0x9bf4d2da, 0xedb07d15, 0x5c9abd74, 0x9a0020fa};
         memcpy(page + 272, sided, sizeof sided);
+        // +2224: four more (x only): the ally portraits of a two-player battle (x -910), which have a layout of their own
+        const uint32_t sided_2p[4] = {0x426b269a, 0x426b269a, 0x426b269a, 0x426b269a};
+        memcpy(page + 2224, sided_2p, sizeof sided_2p);
         // +2048: the top panes (no parent) that may move out so (set aspect main+0x18ce8dc), 16 name hashes: the battle
         // HUD's and the parked pieces of the mission preparation, found by logging every top pane the margin moved
         // (2026-12-04; the last slots repeat the first), and 5749c55a, the hearts' row (x -624; #49: logged among the

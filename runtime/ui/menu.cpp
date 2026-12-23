@@ -56,6 +56,7 @@ void res_sizes(unsigned out[2], unsigned scene[2]);
 double frame_step_limit_hz(void);
 int frame_step_setting_hz(void);
 int vk_dlaa_missing(void);
+int gfx_frame_gen_shown(void);  // vk_backend.c: pictures shown for the last game frame
 int gfx_frame_gen_live(void);   // vk_backend.c: the last frame went out with a generated picture before it
 extern const int rt_game_version;
 extern const char rt_port_version[];
@@ -328,7 +329,7 @@ static int vk_up(const MenuTarget *t) {
     ii.Queue = t->queue;
     ii.DescriptorPoolSize = 16;
     ii.MinImageCount = 2;
-    ii.ImageCount = 4;   // vertex buffers rotate per recorded frame: more than gfx_present.c's 2 frames in flight
+    ii.ImageCount = 10;  // vertex buffers rotate per recorded frame: more than gfx_present.c's 8 frames in flight
     ii.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
     ii.UseDynamicRendering = true;
     g_vk_fmt = t->format;
@@ -665,10 +666,10 @@ static void row_game_lang(void) {
 // The frame rate (frame_rate.c): the game's own 30 or 60. Older settings with 40 to 240 or display read as 30 or 60.
 // 30 is the game's own rate; above it the game steps by the real frame time (frame_rate.c). All apply at once.
 static void row_fps_limit() {
-    static const char *const vals[] = {"30", "60", "120", "144", "240"};
-    const char *names[] = {menu_text(UI_MENU_FPS_30), menu_text(UI_MENU_FPS_60), menu_text(UI_MENU_FPS_120),
-                           menu_text(UI_MENU_FPS_144), menu_text(UI_MENU_FPS_240)};
-    opt_choice_list("ACR_FPS_LIMIT", UI_MENU_FPS_LIMIT, vals, names, 5, UI_MENU_FPS_LIMIT_DESC);
+    static const char *const vals[] = {"30", "60"};
+    const char *names[] = {menu_text(UI_MENU_FPS_30), menu_text(UI_MENU_FPS_60)};
+    opt_choice_list("ACR_FPS_LIMIT", UI_MENU_FPS_LIMIT, vals, names, 2, UI_MENU_FPS_LIMIT_DESC,
+                    frame_step_setting_hz() >= 60);
 }
 
 // The menu's name of a ACR_VK_PRESENT mode (gfx_window_present_mode); NULL for another.
@@ -741,6 +742,7 @@ static void tab_screen(float scale) {
     opt_slider("ACR_SHARPNESS", UI_MENU_SHARPNESS, 0, 100, UI_MENU_SHARPNESS_DESC, 5, "%.0f %%");
     static const UiTextId aspect[] = {UI_MENU_ASPECT_FIT, UI_MENU_ASPECT_STRETCH};
     opt_choice("ACR_ASPECT", UI_MENU_ASPECT, aspect, 2, UI_MENU_ASPECT_DESC);
+    opt_toggle("ACR_CUTSCENE_16_9", UI_MENU_CUTSCENE_16_9, UI_MENU_CUTSCENE_16_9_DESC);
     static const char *const aniso[] = {"game", "2", "4", "8", "16"};
     const char *aniso_names[] = {menu_text(UI_MENU_ANISO_GAME), "2x", "4x", "8x", "16x"};
     opt_choice_list("ACR_ANISO", UI_MENU_ANISO, aniso, aniso_names, 5, UI_MENU_ANISO_DESC);
@@ -760,13 +762,13 @@ static void tab_screen(float scale) {
     opt_choice("ACR_DLSS_PRESET", UI_MENU_DLSS_PRESET, preset, 3, UI_MENU_DLSS_PRESET_DESC);
     if (cfg_bool("ACR_DLAA") && !vk_dlaa_missing()) opt_disable_next(UI_MENU_FXAA_DLAA_ON);   // vk_fxaa.c stays off
     opt_toggle("ACR_FXAA", UI_MENU_FXAA, UI_MENU_FXAA_DESC);
-    // frame generation (vk_fg.cpp): off with DLAA, HDR or a limit of 60 or less (vk_fg_wanted), said on the row
-    if ((cfg_bool("ACR_DLAA") && !vk_dlaa_missing()) || cfg_bool("ACR_HDR") || frame_step_setting_hz() <= 60)
-        opt_disable_next(UI_MENU_FRAME_GEN_NO);
-    static const UiTextId fg[] = {UI_MENU_FRAME_GEN_OFF, UI_MENU_FRAME_GEN_FSR3};
-    static const char *const fg_vals[] = {"off", "fsr3"};
+    // frame generation (vk_fgauto.cpp): off with HDR, said on the row
+    if (cfg_bool("ACR_HDR")) opt_disable_next(UI_MENU_FRAME_GEN_NO);
+    static const UiTextId fg[] = {UI_MENU_FRAME_GEN_OFF, UI_MENU_FRAME_GEN_AUTO};
+    static const char *const fg_vals[] = {"off", "auto"};
     const char *fg_names[] = {menu_text(fg[0]), menu_text(fg[1])};
-    opt_choice_list("ACR_FRAME_GEN", UI_MENU_FRAME_GEN, fg_vals, fg_names, 2, UI_MENU_FRAME_GEN_DESC);
+    opt_choice_list("ACR_FRAME_GEN", UI_MENU_FRAME_GEN, fg_vals, fg_names, 2, UI_MENU_FRAME_GEN_DESC,
+                    strcmp(cfg_value("ACR_FRAME_GEN"), "off") != 0);   // (an older "fsr3" reads as auto)
     rows_color();
     opt_group(UI_MENU_HDR_GROUP);
     opt_toggle("ACR_HDR", UI_MENU_HDR, UI_MENU_HDR_DESC);
@@ -1280,10 +1282,10 @@ static void layout_quick(uint32_t w, uint32_t h, float scale) {
     opt_begin("##quick_rows", scale);
     if (g_quick_focus.exchange(0)) opt_focus_first();
 
-    static const char *const fps_vals[] = {"30", "60", "120", "144", "240"};
-    const char *fps_names[] = {menu_text(UI_MENU_FPS_30), menu_text(UI_MENU_FPS_60), menu_text(UI_MENU_FPS_120),
-                               menu_text(UI_MENU_FPS_144), menu_text(UI_MENU_FPS_240)};
-    opt_choice_list("ACR_FPS_LIMIT", UI_MENU_QUICK_FPS, fps_vals, fps_names, 5, UI_MENU_QUICK_FPS_DESC);
+    static const char *const fps_vals[] = {"30", "60"};
+    const char *fps_names[] = {menu_text(UI_MENU_FPS_30), menu_text(UI_MENU_FPS_60)};
+    opt_choice_list("ACR_FPS_LIMIT", UI_MENU_QUICK_FPS, fps_vals, fps_names, 2, UI_MENU_QUICK_FPS_DESC,
+                    frame_step_setting_hz() >= 60);
 
     static const char *const res_vals[] = {"handheld", "docked"};
     const char *res_names[] = {menu_text(UI_MENU_QUICK_RES_HANDHELD), menu_text(UI_MENU_QUICK_RES_DOCKED)};
@@ -1478,7 +1480,7 @@ static void perf_tick(uint64_t now, const MenuTarget *t) {
         g_perf_frames = 0;
     } else {
         g_perf_win_ns += d;
-        g_perf_frames += gfx_frame_gen_live() ? 2 : 1;   // frame generation: the picture made before this one is shown too
+        g_perf_frames += gfx_frame_gen_shown();   // frame generation: the pictures made before this one are shown too
         if (d > g_perf_max_ns) g_perf_max_ns = d;
         if (g_perf_win_ns >= 500000000ull) {
             snprintf(g_perf_text, sizeof g_perf_text, menu_text(UI_PERF_LINE_FPS), g_perf_frames * 1e9 / g_perf_win_ns);
@@ -1574,7 +1576,7 @@ static void perf_full_draw(const MenuTarget *t, float scale) {
     float w = (float)t->width;
     PerfStats s;
     perfmon_snapshot(&s);
-    if (gfx_frame_gen_live()) s.fps *= 2;   // the pictures shown, the generated ones included (frame times stay the game's)
+    s.fps *= gfx_frame_gen_shown();   // the pictures shown, the generated ones included (frame times stay the game's)
     ImGui::SetNextWindowPos(ImVec2(w - 12 * scale, 12 * scale), ImGuiCond_Always, ImVec2(1, 0));
     ImGui::SetNextWindowBgAlpha(0.6f);
     ImGui::Begin("##perf", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |

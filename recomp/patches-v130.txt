@@ -202,7 +202,8 @@ site aspect main 18ce740 b50008b4 @page:x9 b940c26a 4e040d50 3dc22131 6eb08e31 6
 # main+0x18ce5c0 builds a pane's matrix from its local one ([pane+0xe8], translation at +0x30), that origin (s3, s6)
 # and its parent's world matrix ([parent+0xe0]): a pane whose parent sits at the centre (world x 0) and whose own x is
 # at least page +256 (560) from it moves out by the margin (page +216) on its side; the centred stays. Only under the
-# parents listed at page +272 (12 name hashes at parent+0xc0: the HUD's, the title's, the camp map's frame): menus
+# parents listed at page +272 and +2224 (12 and 4 name hashes at parent+0xc0: the HUD's, the title's, the camp map's
+# frame; the ally portraits of a two-player battle): menus
 # such as the camp map's list have pieces that far out too and must stay around the centre. x8, x10, v5,
 # v7, v16 and v17 are free there; s3 is set before the original instruction writes v3's second lane.
 # Neither moves a pane with a value at pane+0x108 (-0.0 in the HUD's): the names and gauges over units (Null_all under
@@ -218,7 +219,7 @@ site aspect main 18ce758 f9406a69 f9406a69 b9410a68 531f7908 350007e8   # + cbnz
 # Their y origin goes to v3's second lane through v7 (free there); s6 itself stays as it was.
 # The pane named at page +324 (the item pick-up window's Null_pos, x 550; issue #7) moves from page +328 (540) on.
 # Neither moves while page +2192 is not 0 (the results screen is open, set aspect main+0x18ce740 above).
-site aspect main 18ce9ac 6e0c04c3 @page:x8 f940766a bd403150 bd40c265 bd414507 7ee78ca5 bd410107 bd414911 2ea51e27 1e20c205 7e27e4a5 bd410a71 5ea0da31 0e311ca5 f940712a bd403151 5ea0da31 0e251e31 1e26022a bd40c125 4e0404a5 3dc04507 6ea58ce7 3dc04911 6ea58e31 4eb11ce7 3dc04d11 6ea58e31 4eb11ce7 6eb0a8e7 1e270151 0e271e31 bd40d907 0f046405 2ea51e07 0e311ce7 bd489105 0ea098a5 0e251ce7 1e272863 f940766a bd403550 1e20c205 bd41c507 7e27e4a5 bd410a71 5ea0da31 0e311ca5 f940712a bd403551 5ea0da31 0e311ca5 bd40c131 4e040631 3dc04507 6eb18ce7 3dc04910 6eb18e10 4eb01ce7 3dc04d10 6eb18e10 4eb01ce7 6eb0a8e7 0e271ca5 f940766a bd403550 bd41b107 0f046411 2eb11e07 0e251ce7 bd489110 0ea09a10 0e301ce7 1e2728c7 6e0c04e3   # ins v3.s[1],v6.s -> + the vertical margin (16:10)[0] -> x origin + the margin, outwards, for a piece far from the centre
+site aspect main 18ce9ac 6e0c04c3 @page:x8 f940766a bd403150 bd40c265 bd414507 7ee78ca5 bd410107 bd414911 2ea51e27 1e20c205 7e27e4a5 bd410a71 5ea0da31 0e311ca5 f940712a bd403151 5ea0da31 0e251e31 1e26022a bd40c125 4e0404a5 3dc04507 6ea58ce7 3dc04911 6ea58e31 4eb11ce7 3dc04d11 6ea58e31 4eb11ce7 3dc22d11 6ea58e31 4eb11ce7 6eb0a8e7 1e270151 0e271e31 bd40d907 0f046405 2ea51e07 0e311ce7 bd489105 0ea098a5 0e251ce7 1e272863 f940766a bd403550 1e20c205 bd41c507 7e27e4a5 bd410a71 5ea0da31 0e311ca5 f940712a bd403551 5ea0da31 0e311ca5 bd40c131 4e040631 3dc04507 6eb18ce7 3dc04910 6eb18e10 4eb01ce7 3dc04d10 6eb18e10 4eb01ce7 6eb0a8e7 0e271ca5 f940766a bd403550 bd41b107 0f046411 2eb11e07 0e251ce7 bd489110 0ea09a10 0e301ce7 1e2728c7 6e0c04e3   # ins v3.s[1],v6.s -> + the vertical margin (16:10)[0] -> x origin + the margin, outwards, for a piece far from the centre
 # A layout's top pane (no parent: the hearts' row at x -890) gets the same: its world matrix is its local one times
 # the identity (main+0x18ce8dc), whose last row (v3) takes the margin as x; only the top panes named at page +2048 (16
 # name hashes, the battle HUD's, found by logging every top pane the margin moved) move so. Any other stays around
@@ -246,6 +247,11 @@ site aspect main d81b0c 5f819084 @page:x12 bd40c985 1e251884 5f819084   # the sa
 # UI's 1920x1080 is centred in the height. x9/s6 and x10/s3 are written before they are read again.
 site aspect main d8183c 5fa19084 5fa19084 @page:x9 bd419926 1e261884   # fmul s4,s4,v1.s[1] ; over kv
 site aspect main d81b44 5fa19061 5fa19061 @page:x10 bd419943 1e231821   # fmul s1,s3,v1.s[1] ; over kv
+# Two players: each view of the split screen takes its aspect from a table (main+0x1ef64a8: 32/9, and 16/9 back in a
+# single view), narrower than the picture drawn on a wider output, so the names over units sat too far from them
+# (issue #7). It is over k too (page +200, 1 at 16:9 and narrower). x8 and s17 are free there.
+site aspect main f9aadc bd017e60 @page:x8 bd40c911 1e311800 bd017e60   # str s0,[x19,#0x17c]
+site aspect main f9ab1c bd04be60 @page:x8 bd40c911 1e311800 bd04be60   # str s0,[x19,#0x4bc], the second view
 # The distant-target dot does the same sum (main+0xedecbc, then clamped to the 1920x1080 layout's edges) and missed
 # the fix. x9 and s5 are written before they are read again.
 site aspect main edecbc 5f829000 @page:x9 bd40c925 1e251800 5f829000   # fmul s0,s0,v2.s[0] -> over k first
@@ -554,23 +560,29 @@ site cursor main b54984 1e220862 @page:x9 bd400124 1e240863 1e220862   # fmul s2
 # gets that frame and poses the actors, the camera and the dialogue at it (main+0x1646810 -> main+0x1437d10 sets a
 # motion's frame, and its time as frame / 30): at 60 fps the cutscenes ran twice as fast (GitHub issues #1 and #2).
 # Found with runtime/stepscan.c in the opening cutscene of the second story battle: the clock pair stepped +1 and -1
-# per frame at 30 and at 60 fps. The step is now the 30 Hz frames of this update, page +4 (runtime/frame_rate.c: 1 at
-# 30 fps, 0 and 1 in turn at 60), loaded once at the first site and used by both. The game holds the clock the same
+# per frame at 30 and at 60 fps. The step is now the 30 Hz frames of this update, page +476 (runtime/frame_rate.c: 1 at
+# 30 fps, 0 and 1 in turn at 60; see below), loaded once at the first site and used by both. The game holds the clock the same
 # way while an event waits ([sp+0x28] > 0). x12 is free there (no use of it up to main+0x857f40, after two calls).
 set  event ACR_PATCH_EVENT 1
-site event main 857d7c 1100054a @page:x12 b940058c 0b0c014a   # add w10,w10,#1 -> ldr w12,[page+4] ; add w10,w10,w12
+site event main 857d7c 1100054a @page:x12 b941dd8c 0b0c014a   # add w10,w10,#1 -> ldr w12,[page+476] ; add w10,w10,w12
 site event main 857da0 5100054a 4b0c014a                      # sub w10,w10,#1 -> sub w10,w10,w12
 # Above 30 fps the clock holds every other update, and the actors and the camera of a cutscene held each pose for two
 # presents (#55). The script's posing natives turn the frame into a fraction of a length (main+0x16418d0: s0 =
 # [sp+0x48] / [sp+0x38], to the object's vtable +0x440; main+0x1648850: s0 = w9 / w8): both now add the part of a
 # 30 Hz frame already shown. Found by logging the natives the event script calls from its UpdateTimelineList (the
 # call at main+0x857d20; stepscan's memory scans found no pose word that holds with the clock). The manager puts that
-# part at page +28 (page +24 from runtime/frame_rate.c, 0 while the event waits: fcmle masks it) before the call at
+# part at page +28 (page +464 from runtime/frame_rate.c, 0 while the event waits: fcmle masks it) before the call at
 # main+0x857c64 and 0 again after it at main+0x857d24, so the menus that use the same natives are unchanged (the
 # divisor is not always a clip's length: kept unclamped, a cap to it held the poses again). x9, s1 and s2 are free at
 # the first site, x9 at the second; x11 and x8, d2 at the natives (written before their next read).
-site event main 857c64 1e2202a0 @page:x9 bd401921 bd402be2 7ea0d842 0e221c21 bd001d21 1e2202a0   # page+28 = [page+24] (0 while waiting) ; scvtf s0,w21
-site event main 857d24 b85cc3a8 @page:x9 b9001d3f b85cc3a8                                       # page+28 = 0 ; ldur w8,[x29,#-0x34]
+# The part and the step belong together: frame_rate.c rewrites them at each present, on another thread, and a present
+# between the pose and the clock gave the part of one and the step of the other, so the next pose went half a frame back
+# (the actors shook when the frame rate was not steady). So one 8-byte load takes both here, and the clock steps by the
+# copy kept at page +472.
+site event main 857c64 1e2202a0 @page:x9 fd40e921 fd00ed21 bd402be2 7ea0d842 0e221c21 bd001d21 1e2202a0   # page+472 = [page+464], both ; page+28 = the part (0 while waiting) ; scvtf s0,w21
+# The second site also sets page +456 (to x9's low word, never 0): an event's script ran in this update, for the 16:9
+# cutscenes (vk_blit.c vk_blit_frame clears it).
+site event main 857d24 b85cc3a8 @page:x9 b9001d3f b901c929 b85cc3a8   # page+28 = 0 ; page+456 = w9 ; ldur w8,[x29,#-0x34]
 site event main 16419b8 5e61d800 5e61d800 @page:x11 bd401d62 1e22c042 1e622800   # scvtf d0,d0 ; + [page+28]
 site event main 1648a0c 5e61d800 5e61d800 @page:x8 bd401d02 1e22c042 1e622800    # scvtf d0,d0 ; + [page+28]
 # Updrafts (issue #25): at the top of a mission's updraft, f_70001538c0 launches the unit on an arc to its landing.
