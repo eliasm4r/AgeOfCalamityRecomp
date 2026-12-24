@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.2
 
 ### Fixed
 - **Black screen after a cutscene, endless loading screens and crashes during a level** (#64): the game sends its textures
