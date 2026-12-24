@@ -438,6 +438,13 @@ Fixes the boot needed in the inherited runtime: `fsp-srv` as a CMIF domain (the 
   texture pool at 200 % holds up to 2077 MiB of its 2190. A 3840x2160 output and scene make a 4.3 GiB application
   pool, and the heap the SDK asks for no longer fit the 4 GiB heap region (`SetHeapSize` failed with `0xd401`), so
   `mem_init` sizes the region from the pool (5 GiB there, 4 GiB at any smaller size). A larger scene was never measured and is brought back to 3840x2160 pixels.
+- The upload heap (2026-12-25, #64): textures and meshes reach the GPU through a CPU heap of a fixed 48 MiB
+  (`[device+0x2908]`, made with `main+0x8aef48`), which empties as the GPU takes them. As `Movie034` starts, the file loader
+  fills it: `main+0x17d0370` gets null (`main+0x17d048c`) for a copy of 0x55550 or 0x155550 bytes and the texture is given
+  up, with 563 MiB free in the texture pool. Measured on a replay of that passage: full in 3 runs of 6. With one ask in five
+  made to fail, the game without these patches stopped at `main+0xff5b04` (undefined instruction) at start; with the `upload` patch set (sleep 1 ms,
+  ask again, 256 times at most) 512 forced failures passed and the movie played to its end. A 128 MiB heap was tried: it
+  moves all of the game's data by 80 MiB and the game stopped before its first menu.
 - The held picture: loading after "New game" (among others), a capture node (`main+0x161df30`) copies the current
   colour target into a texture of the scene's size every frame, and the next pass draws that texture over the output.
   The copy is `main+0x17e1880(ctx, source, uv rect, target, position rect)`, called at `main+0x161e894` with one

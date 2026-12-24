@@ -93,6 +93,7 @@ struct RtThread {
     uint64_t y_t0, y_last, y_ho;     // yield runs (SleepThread 0/-1/-2): start, last yield, handoffs to worse waiters
     int kick;                  // this address wait is a game job worker's LightEvent (kern_job_kick, holding G)
     uint64_t kick_seq;         // its wseq at the last kick pass
+    uint64_t files;            // with kick, the job scheduler's: the game's file table (files_again), else 0
     RtThread *target;          // as a core waiter: the owner core_kick asked to give its core up for it (holding G)
     // ACR_ASYNC_PREEMPT (holding G)
     PlatIntr *hthr;            // the host thread, for plat_intr_stop / resume; open while it may own a core
@@ -1433,14 +1434,71 @@ static int job_wait_site(uint64_t ra) {
     return ra == 0x7000000000ull + 0x104b5b4 || ra == 0x7000000000ull + 0x104b2a4;
 }
 
+// The game sleeps a millisecond after a file that failed to load (main+0xfed0e0), on a path of its own for each cause:
+// the log says which one, as nothing else tells. ret: where the sleep returns to.
+static void file_failed(uint64_t ret) {
+    if (ret == 0x70017d048cull) {   // recomp/patches-v130.txt, set upload
+        static unsigned waits;
+        const unsigned w = __atomic_add_fetch(&waits, 1, __ATOMIC_RELAXED);
+        if (!(w & (w - 1))) rt_log("kernel: the game's upload memory is full: waiting for the GPU (%u ms so far)", w);
+        return;
+    }
+    static unsigned n;
+    const char *why = ret == 0x7000fed618ull ? "it could not be opened or set up"
+                    : ret == 0x7000fed6e0ull ? "no memory to read it into"
+                    : ret == 0x7000fed4d0ull ? "its read came back short" : NULL;
+    if (!why) return;
+    const unsigned c = __atomic_add_fetch(&n, 1, __ATOMIC_RELAXED);
+    if (c <= 50) rt_log("kernel: the game failed to load a file: %s (%u so far)", why, c);
+}
+
+// A file whose load failed (1.3.0). The scheduler (main+0xfec7f0) takes the wanted files from a ring in the file table
+// and loads each; when a load fails it sets bit 31 of the table's state, goes on to the next file and never comes back,
+// and what waits for that file polls for ever (an endless loading screen, 2026-12-24: 4 textures of 115, and all four
+// loaded when asked again). With the scheduler asleep and its ring done, the ring goes back to the oldest file still
+// wanted and not loaded; the game skips the loaded ones after it. 1 when there is one to load again.
+// shortcut: looks at the last 4096 files since the ring's start (it holds about 88000), enough for one loading screen.
+int kern_files_again(uint64_t tab) {
+    static uint32_t last = ~0u, tries;
+    uint32_t state = ld32(tab + 0x1d8), head = ld32(tab + 0x1e8), slots = ld32(tab + 0x130) >> 1, back = 0, file = 0;
+    if (!(state >> 31) || (state & 0x18800000u) || head != ld32(tab + 0x1ec) || head > slots) return 0;
+    uint64_t bits = LD64(tab + 0x170), ring = LD64(tab + 0x178);
+    for (uint32_t i = 1; i <= head && i <= 4096; i++) {
+        uint32_t n = ld32(ring + 4ull * (head - i));
+        uint64_t w = bits + (n >> 5) * 12ull;   // three words for 32 files: wanted, loaded, being loaded
+        if ((ld32(w) & ~ld32(w + 4)) >> (n & 31) & 1) back = i, file = n;
+    }
+    if (!back) {
+        last = ~0u;
+        return 0;
+    }
+    if (file != last) last = file, tries = 0;
+    if (tries >= 40) return 0;   // 10 s: this one cannot load
+    if (++tries == 1) rt_log("kernel: the game gave up loading file %#x: asked again", file);
+    // A failed file stays marked as being loaded, and the game passes over it for ever: no load runs now, so clear it.
+    for (uint32_t i = 1; i <= back; i++) {
+        uint32_t n = ld32(ring + 4ull * (head - i));
+        uint64_t w = bits + (n >> 5) * 12ull;
+        uint32_t busy = ld32(w + 8), lost = ld32(w) & ~ld32(w + 4) & 1u << (n & 31);
+        while (!cas32(w + 8, &busy, busy & ~lost)) {}
+    }
+    st32(tab + 0x1e8, head - back);
+    while (!cas32(tab + 0x1d8, &state, state | 0x8000000u)) {}
+    return 1;
+}
+
 #define JOB_KICK_NS 250000000ull
 static uint64_t g_kick_ns, g_kicks;
 
 void kern_job_kick(void) {
     uint64_t now = kern_now_ns();
-    if (now - g_kick_ns < JOB_KICK_NS) return;
-    g_kick_ns = now;
+    if (now - __atomic_load_n(&g_kick_ns, __ATOMIC_RELAXED) < JOB_KICK_NS) return;
     lock();
+    if (now - g_kick_ns < JOB_KICK_NS || now < g_kick_ns) {   // another thread's pass
+        unlock();
+        return;
+    }
+    __atomic_store_n(&g_kick_ns, now, __ATOMIC_RELAXED);
     for (;;) {   // wake() unlinks the thread: look again from the start after each
         RtThread *k = NULL;
         for (RtThread *t = g_wait; t && !k; t = t->next) {
@@ -1450,6 +1508,7 @@ void kern_job_kick(void) {
         }
         if (!k) break;
         k->kick = 0;
+        if (k->files) kern_files_again(k->files);
         if (arb_signal(k->waddr, 2, 1, 1) == R_OK && ++g_kicks <= 3)
             rt_log("kernel: job worker %#x woken after sleeping through %llu ms (%llu so far)", k->handle,
                    (unsigned long long)(JOB_KICK_NS / 1000000), (unsigned long long)g_kicks);
@@ -1795,6 +1854,8 @@ int kern_svc(Cpu *c, uint32_t imm) {
     case 0x0B: {   // SleepThread(x0 ns); 0, -1, -2 yield
         int64_t ns = (int64_t)x[0];
         RtThread *t = cur(imm);
+        if (ns == 1000000) file_failed(x[30]);
+        if (ns > 0) kern_job_kick();   // the main thread waits for a file in a loop of sleeps, without a picture
         if (ns > 0) {
             lock();
             core_put(t);
@@ -2003,6 +2064,8 @@ int kern_svc(Cpu *c, uint32_t imm) {
             t->wobj = addr;
             // WaitLightEvent (sdk+0xcac50) keeps its frame in x29; [x29+8] is where it returns to in the game
             t->kick = type == 2 && val == 1 && x[29] && job_wait_site(LD64(x[29] + 8));
+            // its caller's x19 is saved at [x29-8]; the scheduler's is itself, with the file table at +0x10
+            t->files = t->kick && LD64(x[29] + 8) == 0x7000000000ull + 0x104b2a4 ? LD64(LD64(x[29] - 8) + 0x10) : 0;
             r = block(t, W_ADDRESS, (int64_t)x[3]);
         }
         unlock();

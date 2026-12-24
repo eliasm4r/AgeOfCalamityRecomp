@@ -309,6 +309,32 @@ static void test_job_kick(Cpu *c) {
            failures == before ? "ok" : "FAIL");
 }
 
+// The game's file table with files 3 and 40 wanted, 3 loaded: 40, left marked as being loaded, goes back in
+// the queue without the mark, once it is asked for.
+static void test_files_again(void) {
+    int before = failures;
+    static uint8_t tab[0x200];
+    static uint32_t bits[6] = {1u << 3, 1u << 3, 0, 1u << 8, 0, 3u << 8}, ring[8] = {3, 40, 3, 3};
+    uint64_t t = ga(tab);
+    ST32(t + 0x130, 16);
+    ST64(t + 0x170, ga(bits));
+    ST64(t + 0x178, ga(ring));
+    ST32(t + 0x1e8, 4);
+    ST32(t + 0x1ec, 4);
+    ST32(t + 0x1d8, 8);
+    CHECK(!kern_files_again(t) && LD32(t + 0x1e8) == 4, "no load failed: the queue moved");
+    ST32(t + 0x1d8, 0x80000008u);
+    CHECK(kern_files_again(t) && LD32(t + 0x1e8) == 1 && LD32(t + 0x1d8) == 0x88000008u, "failed file: head %u, state %#x",
+          LD32(t + 0x1e8), LD32(t + 0x1d8));
+    CHECK(bits[5] == 2u << 8, "failed file: marked as being loaded, %#x", bits[5]);
+    CHECK(!kern_files_again(t), "asked again while the game has the queue");
+    ST32(t + 0x1e8, 4);
+    ST32(t + 0x1d8, 0x80000008u);
+    bits[4] = 1u << 8;
+    CHECK(!kern_files_again(t) && LD32(t + 0x1e8) == 4, "everything loaded: the queue moved");
+    printf("files the game gave up loading are asked again: %s\n", failures == before ? "ok" : "FAIL");
+}
+
 static void test_arbiter(Cpu *c) {
     int before = failures;
     uint64_t arb = ga(&g_arb);
@@ -660,6 +686,7 @@ static void probe_main(Cpu *c) {
     test_cv_key_order(c);
     test_arbiter(c);
     test_job_kick(c);
+    test_files_again();
     test_events(c);
     test_cores(c);
     test_fibers(c);

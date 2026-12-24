@@ -1762,3 +1762,24 @@ set  cheat_0fa261cc ACR_CHEAT_0FA261CC 0
 site cheat_0fa261cc main 157f40 1e200908 1e200908 1e2f1000 1e200908   # fmul s8,s8,s0 ; x1.5: running, the hero's own speed
 site cheat_0fa261cc main 153cec 1e210800 1e210800 1e2f1001 1e210800   # fmul s0,s0,s1 ; x1.5: the distance in the animation
 site cheat_0fa261cc main 1576f4 1e210800 1e210800 1e2f1001 1e210800   # the same, turned to the direction moved in
+# A file that fails to load. The loader (main+0xfec7f0) tries a file once (main+0xfed0e0); when that fails it raises a flag
+# and goes on, and leaves the file marked as being loaded, which its next passes skip. What waits for the file then waits
+# for ever, and what reads it at once finds nothing. The failure now goes back to the call with the same file (the game
+# sleeps 1 ms in it), up to 256 times in a pass: counted in the high bits of the pass's own flag at [sp+0x14], whose bit 0
+# is all the game reads. After that the game takes the failure as before, and kern_files_again (kernel.c) asks again.
+set  reload ACR_PATCH_RELOAD 1
+site reload main fece98 f9400fe8 b94017ed 110401ad f94017f1 f9401fef 1ad30b29 1b13e529 b8695a23 91001305 f9400fe8 3687fdad   # count ; w3, x5, x15 as before the call ; count < 256: again
+# A resource that could not be loaded. main+0xfdac80 moves a resource on to its loaded state (main+0x8e1c0); when loading
+# failed, which leaves it without data ([x21+0x20] = 0), the game puts the resource it would use instead in its place
+# ([x19+0x48] = x23), lets go of the failed one and goes on. But a check left in the game stops it right before that: the
+# only undefined instruction in the middle of that path. Seen once, two hours into a session. The game now goes on.
+set  lostres ACR_PATCH_LOSTRES 1
+site lostres main fdae3c e7ffdefe d503201f   # udf -> nop
+# The memory textures and meshes go through on their way to the GPU: a heap of a fixed 48 MiB that empties as the GPU takes
+# them. Files load faster here than on the console: at the start of a movie the loader filled it, main+0x17d0370 got no
+# memory for the next copy and the game gave the texture up, and what waits for it can wait for ever (a black screen after
+# the movie). It now sleeps 1 ms and asks again, up to 256 times (counted in the high half of x26, the size), then fails
+# as before. A larger heap is not an option: it moves all of the game's data, which cheats find at fixed addresses.
+set  upload ACR_PATCH_UPLOAD 1
+site upload main 17d058c f900029f f900029f 52884800 72a001e0 d4000161 d2c00029 8b09035a 8b3a4361 91072021 910003e2 aa1803e0 b647f7ba   # sleep ; x1, x2, x0 as before the call ; count < 256: again
+site upload main 17d0590 14000010 2a1f03e0 14000010   # the failure's w0 = 0

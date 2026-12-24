@@ -427,12 +427,14 @@ class Emitter:
                 return f'if ({fx(i, r.cond)}) {{ {jump(r.target, i)} }}'
             if r.kind == 'ret':
                 return f'{spill}return;'
+            if r.kind == 'trap':
+                return f'{spill}{fx(i, r.code)}'
             raise patches.PatchError(f'{a:#x}: patched instruction is a {r.kind}')
 
         def patch(i, ins, a):
             """if (switch) { replacement } else if ... else { original } for a patched site (recomp/patches.py); an
             ordered set of a contested site tests the site's pick byte instead of its switch."""
-            if ins.kind not in ('op', 'bl', 'b', 'bcond'):
+            if ins.kind not in ('op', 'bl', 'b', 'bcond', 'trap'):
                 raise patches.PatchError(f'{a:#x}: patched instruction is a {ins.kind}')
             line = '   '
             n, values = self.picks.get(a, (None, {}))
