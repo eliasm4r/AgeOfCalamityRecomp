@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.3
 
 ### Fixed
 - **The screen that stays black after a cutscene** (#64), the rest of it: the game reads its files much faster on a PC than on
