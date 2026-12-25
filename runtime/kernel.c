@@ -1434,13 +1434,22 @@ static int job_wait_site(uint64_t ra) {
     return ra == 0x7000000000ull + 0x104b5b4 || ra == 0x7000000000ull + 0x104b2a4;
 }
 
+// The game's upload memory is full and what asked for some sleeps a millisecond (recomp/patches-v130.txt, set upload; the
+// high half of x26 counts its waits). upload_room should leave this nothing to do.
+static void upload_full(uint32_t waits) {
+    static unsigned n, lost;
+    const unsigned c = __atomic_add_fetch(&n, 1, __ATOMIC_RELAXED);
+    if (!(c & (c - 1))) rt_log("kernel: the game's upload memory is full: waiting (%u ms so far)", c);
+    if (waits == 2047)
+        rt_log("kernel: the game's upload memory is full: a texture was given up (%u so far)",
+               __atomic_add_fetch(&lost, 1, __ATOMIC_RELAXED));
+}
+
 // The game sleeps a millisecond after a file that failed to load (main+0xfed0e0), on a path of its own for each cause:
 // the log says which one, as nothing else tells. ret: where the sleep returns to.
 static void file_failed(uint64_t ret) {
-    if (ret == 0x70017d048cull) {   // recomp/patches-v130.txt, set upload
-        static unsigned waits;
-        const unsigned w = __atomic_add_fetch(&waits, 1, __ATOMIC_RELAXED);
-        if (!(w & (w - 1))) rt_log("kernel: the game's upload memory is full: waiting for the GPU (%u ms so far)", w);
+    if (ret == 0x70017d048cull) {
+        upload_full((uint32_t)(tcur->cpu->x[26] >> 32));
         return;
     }
     static unsigned n;
@@ -1801,6 +1810,24 @@ static void cv_hook(void) {
     if (h) h();
 }
 
+// Before the game's file loader reads its next file (recomp/patches-v130.txt, set pace). What it reads waits in the game's
+// 48 MiB of upload memory until a job makes textures of it, which takes more of that memory for a moment. Files read much
+// faster than on the console filled it: the jobs then had no room to work and freed nothing, for ever (2026-12-25). So the
+// loader waits while less than half is free, half a second at most.
+static void upload_room(Cpu *c) {
+    static unsigned total;
+    const uint64_t dev = LD64(0x7002bac798ull), up = dev ? LD64(dev + 0x2908) : 0, heap = up ? LD64(up + 0x90) : 0;
+    if (!heap) return;
+    const uint64_t x0 = c->x[0];
+    for (int ms = 0; ms < 500 && LD64(heap + 0x60) > (24u << 20); ms++) {
+        const unsigned n = __atomic_add_fetch(&total, 1, __ATOMIC_RELAXED);
+        if (!(n & (n - 1))) rt_log("kernel: the file loader waits for room in the upload memory (%u ms so far)", n);
+        c->x[0] = 1000000;
+        kern_svc(c, 0x0B);
+    }
+    c->x[0] = x0;
+}
+
 int kern_svc(Cpu *c, uint32_t imm) {
     uint64_t *x = c->x;
     if (g_diag > 0 && tcur) tcur->dg_svc = imm;
@@ -1851,6 +1878,9 @@ int kern_svc(Cpu *c, uint32_t imm) {
         }
         exit_now(t);
     }
+    case 0x7F:   // not the console's: a patch of ours asks (set pace)
+        upload_room(c);
+        return 1;
     case 0x0B: {   // SleepThread(x0 ns); 0, -1, -2 yield
         int64_t ns = (int64_t)x[0];
         RtThread *t = cur(imm);

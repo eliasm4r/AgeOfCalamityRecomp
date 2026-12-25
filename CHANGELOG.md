@@ -1,12 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **The screen that stays black after a cutscene** (#64), the rest of it: the game reads its files much faster on a PC than on
+  the console, and they filled the memory its textures are made in. The work then stopped for good, or a texture was lost.
+  The game now reads the next file only when there is room, about a tenth of a second more in the longest loading seen.
+
 ## 0.7.2
 
 ### Fixed
-- **Black screen after a cutscene, endless loading screens and crashes during a level** (#64): the game sends its textures
-  to the graphics card through a small, fixed amount of memory. Files load faster on a PC than on the console and could
-  fill it, most of all as a movie starts. The game then gave the texture up for good: it waited for it for ever, or
-  stopped with an "undefined instruction" error. It now waits for the memory to empty, a few milliseconds.
+- **Black screen after a cutscene and endless loading screens** (#64), in part: the memory textures go through can fill up,
+  and the game then gave a texture up at once. It now waits up to a quarter of a second first. The screen can still stay
+  black: see the next version.
 - **A file that fails to load is now loaded again** instead of being given up, and the log says why it failed.
 
 ## 0.7.1
