@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.4
 
 ### Added
 - **The experimental 120, 144 and 240 FPS limits are back** (#61, #55), for those who prefer real frames. The game
