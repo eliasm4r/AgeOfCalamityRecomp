@@ -1,0 +1,13 @@
+#version 450
+// The camera's motion as DLAA has it (vk_dlaa.c mv_pass: back to the last frame, in the scene's pixels) as the motion
+// from the last frame to this one, in pixels of the picture.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(binding = 0) uniform sampler2D mv;
+layout(binding = 1, rg16f) uniform writeonly image2D dst;
+layout(push_constant) uniform P { vec2 share; } pc;     // the scene's part of mv, from the top-left corner
+void main() {
+    const ivec2 g = ivec2(gl_GlobalInvocationID.xy), z = imageSize(dst);
+    if (any(greaterThanEqual(g, z))) return;
+    const vec2 u = (vec2(g) + 0.5) / vec2(z);
+    imageStore(dst, g, vec4(-textureLod(mv, u * pc.share, 0.0).xy * vec2(z) / (vec2(textureSize(mv, 0)) * pc.share), 0.0, 0.0));
+}

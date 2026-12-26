@@ -8,7 +8,8 @@
 // of its size, which present_image then hands to FSR or its draw (vk_blit.c) in place of the game's image. The image is
 // read through a view of the format the present passes: an sRGB window texture through its UNORM twin, so the
 // adjustment works on the bytes the display gets (mid-grey 0.5 is the display's). The HUD is part of that picture and
-// is adjusted with it; the in-game menu is drawn later, straight into the swapchain image, and is not.
+// is adjusted with it; the in-game menu is drawn later, straight into the swapchain image, and is not. On an HDR10
+// swapchain shaders/hdr_encode.comp does the same work on its way to PQ (vk_hdr.c).
 // The source view of slot s is destroyed when slot s records again (present_image has waited for that slot's fence);
 // the output image is shared by all slots, and each frame's first barrier orders it after the previous frame's reads.
 #include "vk.h"
@@ -35,6 +36,7 @@ static struct {
     VkImageView src_view[SLOTS];   // the source view each slot's last frame read
     unsigned seen;                 // cfg_version the values below were read at
     float adj[4];                  // brightness (added), contrast, saturation, gamma
+    int on;                        // one of them changes the picture
 } C = {.seen = ~0u};
 
 static int init(VkCtx *c) {
@@ -113,17 +115,19 @@ static int ensure_image(VkCtx *c, uint32_t w, uint32_t h) {
     return 1;
 }
 
-// The four values from the settings, re-read when they change. 1 when any differs from "unchanged".
+int vk_color_adjust(float a[4]) {
+    a[0] = (float)cfg_double("ACR_COLOR_BRIGHTNESS") / 100.0f;
+    a[1] = (float)cfg_double("ACR_COLOR_CONTRAST") / 100.0f;
+    a[2] = (float)cfg_double("ACR_COLOR_SATURATION") / 100.0f;
+    a[3] = (float)cfg_double("ACR_COLOR_GAMMA");
+    return a[0] != 0.0f || a[1] != 1.0f || a[2] != 1.0f || a[3] != 1.0f;
+}
+
+// The values above, re-read when the settings change.
 static int adjusting(void) {
     unsigned v = cfg_version();
-    if (v != C.seen) {
-        C.seen = v;
-        C.adj[0] = (float)cfg_double("ACR_COLOR_BRIGHTNESS") / 100.0f;
-        C.adj[1] = (float)cfg_double("ACR_COLOR_CONTRAST") / 100.0f;
-        C.adj[2] = (float)cfg_double("ACR_COLOR_SATURATION") / 100.0f;
-        C.adj[3] = (float)cfg_double("ACR_COLOR_GAMMA");
-    }
-    return C.adj[0] != 0.0f || C.adj[1] != 1.0f || C.adj[2] != 1.0f || C.adj[3] != 1.0f;
+    if (v != C.seen) C.seen = v, C.on = vk_color_adjust(C.adj);
+    return C.on;
 }
 
 static void barrier(VkCommandBuffer cb, VkImage img, VkImageLayout from, VkPipelineStageFlags2 ss, VkAccessFlags2 sa,

@@ -68,8 +68,32 @@ static void mesa_cache_beside_exe(void) {
     plat_setenv("MESA_SHADER_CACHE_DIR", dir);
 }
 
+// The AMD BC-250 (RADV GFX1013, PCI 1002:13fe) loses the whole 3D scene to its hierarchical depth buffer: only the sky,
+// 2D effects and the interface are drawn (Mesa 26.3.3). RADV reads RADV_DEBUG when the instance is made, before Vulkan
+// can name the GPU, so the board is found in sysfs. Flags the player set are kept.
+static void bc250_no_hiz(void) {
+#ifdef __linux__
+    for (int card = 0; card < 8; card++) {
+        char path[64], id[16] = "", old[256], flags[272];
+        snprintf(path, sizeof path, "/sys/class/drm/card%d/device/device", card);
+        FILE *f = fopen(path, "r");
+        if (!f) continue;
+        int found = fgets(id, sizeof id, f) && !strncmp(id, "0x13fe", 6);
+        fclose(f);
+        if (!found) continue;
+        size_t n = plat_getenv("RADV_DEBUG", old, sizeof old);
+        if (n && strstr(old, "nohiz")) return;
+        snprintf(flags, sizeof flags, "%s%snohiz", n ? old : "", n ? "," : "");
+        plat_setenv("RADV_DEBUG", flags);
+        rt_log("vk: AMD BC-250: RADV_DEBUG=%s (its hierarchical depth buffer hides the 3D scene)", flags);
+        return;
+    }
+#endif
+}
+
 static int create_instance(void) {
     mesa_cache_beside_exe();
+    bc250_no_hiz();
     const char *ext[12];
     uint32_t n_ext = (uint32_t)gfx_window_vk_extensions(ext, 7);
     const char *layers[] = {"VK_LAYER_KHRONOS_validation"};
@@ -193,6 +217,11 @@ static int pick_device(void) {
             g_vk.xfer_family = i;
             break;
         }
+    g_vk.present_family = UINT32_MAX;
+    for (uint32_t i = 0; i < nq && g_vk.present_family == UINT32_MAX && rt_knob("PRESENT_QUEUE", "1"); i++)
+        if ((qp[i].queueFlags & VK_QUEUE_COMPUTE_BIT) && !(qp[i].queueFlags & VK_QUEUE_GRAPHICS_BIT) &&
+            gfx_window_vk_presentable(g_vk.instance, g_vk.phys, i))
+            g_vk.present_family = i;
     free(qp);
     rt_log("vk: using gpu %d: %s", best, g_vk.props.deviceName);
     vk_mem_class_log(&g_vk.props, &g_vk.mem_props);
@@ -335,7 +364,7 @@ static int create_device(void) {
     }
 
     float prio = 1.0f;
-    VkDeviceQueueCreateInfo qi[2] = {
+    VkDeviceQueueCreateInfo qi[3] = {
         {.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO, .queueFamilyIndex = g_vk.gfx_family, .queueCount = 1,
          .pQueuePriorities = &prio}};
     uint32_t nqi = 1;
@@ -344,6 +373,9 @@ static int create_device(void) {
                                           .queueFamilyIndex = g_vk.xfer_family, .queueCount = 1, .pQueuePriorities = &prio};
         nqi = 2;
     }
+    if (g_vk.present_family != UINT32_MAX)
+        qi[nqi++] = (VkDeviceQueueCreateInfo){.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
+                                              .queueFamilyIndex = g_vk.present_family, .queueCount = 1, .pQueuePriorities = &prio};
     VkDeviceCreateInfo di = {.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO, .pNext = &c->f2, .queueCreateInfoCount = nqi,
                              .pQueueCreateInfos = qi, .enabledExtensionCount = n_ext, .ppEnabledExtensionNames = ext};
     VkResult r = vkCreateDevice(g_vk.phys, &di, NULL, &g_vk.device);
@@ -352,6 +384,7 @@ static int create_device(void) {
     vkGetDeviceQueue(g_vk.device, g_vk.gfx_family, 0, &g_vk.gfx_queue);
     if (g_vk.xfer_family != g_vk.gfx_family) vkGetDeviceQueue(g_vk.device, g_vk.xfer_family, 0, &g_vk.xfer_queue);
     else { g_vk.xfer_queue = g_vk.gfx_queue; g_vk.xfer_shared = 1; }
+    if (g_vk.present_family != UINT32_MAX) vkGetDeviceQueue(g_vk.device, g_vk.present_family, 0, &g_vk.present_queue);
 
     VkPhysicalDeviceExternalMemoryHostPropertiesEXT emh = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTERNAL_MEMORY_HOST_PROPERTIES_EXT};
     VkPhysicalDeviceProperties2 p2 = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2, .pNext = &emh};

@@ -22,3 +22,4 @@ void vk_thumbs_frame(uint64_t frame);    // the present thread names the frame o
 int vk_thumbs_read(uint64_t frame, uint8_t *rgba);
 // Writes a FLIGHT_THUMB_W x FLIGHT_THUMB_H RGBA picture as a PNG; 1 when written. Any thread (diag.c).
 int flight_write_png(const char *path, const uint8_t *rgba);
+int flight_write_png_size(const char *path, const uint8_t *rgba, uint32_t w, uint32_t h);   // the same at any size

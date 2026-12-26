@@ -385,6 +385,87 @@ void res_fov_live(void) {
     rt_log("resolution: field of view %d %% of the game's", pct);
 }
 
+// Plant distance (ACR_DRAW_DISTANCE, percent of the game's own, 100..200, live): how far grass, flowers and bushes are
+// drawn. Page +2220 holds the factor (recomp/patches-v130.txt, set distance).
+void res_distance_live(void) {
+    static int set = -2, shown = 100;
+    if (set == -2) set = rt_patch_set("distance");
+    int pct = cfg_int("ACR_DRAW_DISTANCE");
+    pct = pct < 100 ? 100 : pct > 200 ? 200 : pct;
+    if (pct == shown || set < 0) return;
+    shown = pct;
+    float k = pct / 100.0f;
+    memcpy((uint8_t *)rt_patch_page() + 2220, &k, sizeof k);   // before the switch: a site that sees it on reads k
+    rt_patch_switch(set, pct != 100);
+    rt_log("resolution: plants drawn to %d %% of the game's distance", pct);
+}
+
+// The height range of one kind of plant in one cell, for its test against the camera's view (recomp/patches-v130.txt, set
+// grassbox). The game goes through every plant of every cell in reach at each frame, one at a time: tens of thousands at 200 %
+// of the distance in Hyrule Field, 3 to 4 ms of a 20 ms frame in lifted code (2026-12-26). Same operations
+// in the same order, four plants at a time. A plant is 32 bytes: rotation x y z w, position x y z, scale.
+typedef float Four __attribute__((vector_size(16)));
+typedef int32_t FourI __attribute__((vector_size(16)));
+
+void res_grass_box(Cpu *c) {
+    uint64_t *x = c->x;
+    const uint64_t n = x[27], at = x[25] - 0x14;
+    const int turned = LD8(LD64(x[21] + 0x7068) + x[19]);   // this kind leans: its height is that of its up axis
+    float height, share, hi, lo;   // share: the part of the height above the plant's position
+    memcpy(&height, (const void *)(uintptr_t)x[26], 4);
+    memcpy(&share, (const void *)(uintptr_t)x[20], 4);
+    memcpy(&hi, &c->v[19], 4);
+    memcpy(&lo, &c->v[18], 4);
+    const Four one = {1, 1, 1, 1}, under = one - share;
+    Four top = {hi, hi, hi, hi}, bottom = {lo, lo, lo, lo};
+    for (uint64_t i = 0; i < n; i += 4) {
+        Four r[4], q[4];
+        for (int k = 0; k < 4; k++) {   // past the end: the last plant again
+            const uint64_t p = at + 32 * (i + k < n ? i + k : n - 1);
+            memcpy(&r[k], (const void *)(uintptr_t)p, 16);
+            memcpy(&q[k], (const void *)(uintptr_t)(p + 16), 16);
+        }
+        const Four p01 = __builtin_shufflevector(q[0], q[1], 1, 5, 3, 7), p23 = __builtin_shufflevector(q[2], q[3], 1, 5, 3, 7);
+        const Four y = __builtin_shufflevector(p01, p23, 0, 1, 4, 5);
+        Four size = __builtin_shufflevector(p01, p23, 2, 3, 6, 7);
+        if (turned) {
+            const Four a = __builtin_shufflevector(r[0], r[1], 0, 4, 1, 5), b = __builtin_shufflevector(r[2], r[3], 0, 4, 1, 5);
+            const Four d = __builtin_shufflevector(r[0], r[1], 2, 6, 3, 7), e = __builtin_shufflevector(r[2], r[3], 2, 6, 3, 7);
+            const Four qx = __builtin_shufflevector(a, b, 0, 1, 4, 5), qy = __builtin_shufflevector(a, b, 2, 3, 6, 7);
+            const Four qz = __builtin_shufflevector(d, e, 0, 1, 4, 5), qw = __builtin_shufflevector(d, e, 2, 3, 6, 7);
+            const Four x2 = qx + qx, y2 = qy + qy, z2 = qz + qz;
+            // One operation a statement: the compiler may not fuse them, and the result is the game's to the bit.
+            const Four zz = qz * z2, xx = qx * x2, xw = x2 * qw, zw = z2 * qw, yz = y2 * qz, xy = x2 * qy;
+            Four uy = one - zz, uz = yz + xw, ux = xy - zw;
+            uy = uy - xx;
+            uz = size * uz;
+            uy = size * uy;
+            ux = size * ux;
+            uz = uz * uz;
+            ux = ux * ux;
+            uy = uy * uy;
+            ux = ux + uy;
+            ux = ux + uz;
+            size = __builtin_elementwise_sqrt(ux);
+        }
+        size = size * height;
+        const Four up = size * share, down = size * under;
+        const Four t = y + up, l = y - down;
+        const FourI higher = t > top, lower = l < bottom;
+        top = (Four)(((FourI)t & higher) | ((FourI)top & ~higher));
+        bottom = (Four)(((FourI)l & lower) | ((FourI)bottom & ~lower));
+    }
+    for (int k = 0; k < 4; k++) {
+        if (top[k] > hi) hi = top[k];
+        if (bottom[k] < lo) lo = bottom[k];
+    }
+    c->v[19] = c->v[18] = 0;
+    memcpy(&c->v[19], &hi, 4);
+    memcpy(&c->v[18], &lo, 4);
+    x[25] += 32 * n;
+    x[27] = 0;
+}
+
 void res_present(void) {
     static unsigned seen = ~0u;
     static int set = -2, fg_seen = -1;
@@ -399,6 +480,14 @@ void res_present(void) {
     if (aim >= 0 && rt_patch_enabled(aim) != right_only) {
         rt_patch_switch(aim, right_only);
         rt_log("input: aiming with %s", right_only ? "the right stick only" : "both sticks");
+    }
+    // ACR_FAR_UNITS (Screen tab): characters given to units twice as far away (recomp/patches-v130.txt, set unitfar)
+    static int units = -2;
+    if (units == -2) units = rt_patch_set("unitfar");
+    int far_units = cfg_bool("ACR_FAR_UNITS");
+    if (units >= 0 && rt_patch_enabled(units) != far_units) {
+        rt_patch_switch(units, far_units);
+        rt_log("resolution: distant characters %s", far_units ? "on" : "off");
     }
     if (set == -2) set = rt_patch_set("dynres");
     // DLSS too: NGX takes only the size a feature was made at, and making one stalls a frame about 57 ms, so each step of

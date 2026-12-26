@@ -25,6 +25,7 @@
 #include "vk_dlaa.h"
 #include "vk_exec.h"
 #include "vk_fg.h"
+#include "vk_fgauto.h"
 #include "vk_fsr3.h"
 #include "vk_rec.h"
 #include "nvn_api.h"
@@ -312,14 +313,22 @@ static struct {
     unsigned cfg_seen;           // cfg_version when preset was read
     // frame generation (vk_fg.cpp), DLAA off: the scene is followed for it this frame (vk_fg_wanted), its motion is in
     // the motion image (fg_motion), and the picture the HUD goes over (hud_t) and the window texture (win) as found
+    VkImageView cam_mv, cam_mv_shown;   // the frame's motion image (vk_dlaa_motion), and the presented frame's
+    float cam_share[2], cam_share_shown[2];
+    float vw, vh;                // the G-buffer's viewport (cam_motion)
+    int fgauto;                  // frame_gen = auto runs with DLAA off: the scene is followed for its motion alone
     int fg, fg_mv_ok, hud, hud_wait, fin, gen;
     VkExecTarget hud_t, win;
 } D = {.mv_ok = -1, .cfg_seen = ~0u};   // cfg_seen: the first frame reads the preset
 
 static int dl_active(void) { return N.available && !D.failed && D.on; }
-static int track(void) { return dl_active() || D.fg; }
+static int track(void) { return dl_active() || D.fg || D.fgauto; }
 int vk_dlaa_fg_on;               // D.fg for vk_exec_draw.c's per-draw test (vk_dlaa_hud) and vk_exec.c (vk_dlaa_sub_end)
 int vk_dlaa_fg(void) { return D.fg; }
+VkImageView vk_dlaa_motion(float share[2]) {
+    memcpy(share, D.cam_share_shown, sizeof D.cam_share_shown);
+    return D.cam_mv_shown;
+}
 
 static void dl_fail(const char *what, NgxResult r) {
     rt_log("dlaa: %s failed (%08x): DLAA off for this run", what, (unsigned)r);
@@ -343,6 +352,8 @@ static int image2d(uint32_t w, uint32_t h, VkFormat f, VkImageUsageFlags usage, 
 
 static void free_size(struct Size *e) {
     const VkCtx *c = vk_ctx();
+    vk_present_drain();   // (frame generation reads the presented frame's motion image)
+    D.cam_mv = D.cam_mv_shown = VK_NULL_HANDLE;
     vkDeviceWaitIdle(c->device);   // a third scene size: the evicted images may still be in flight
     if (e->out_view) vkDestroyImageView(c->device, e->out_view, NULL);
     if (e->mv_view) vkDestroyImageView(c->device, e->mv_view, NULL);
@@ -598,6 +609,7 @@ static float halton(uint32_t i, uint32_t b) {
 }
 
 void vk_dlaa_viewport(VkExec *ex, VkViewport *v) {
+    if (D.fgauto && ex->pass_ncolor >= 3 && ex->depth.image) D.vw = v->width, D.vh = fabsf(v->height);
     if (!D.jit_ok || D.ended || !ex->depth.image || ex->depth.image != D.jdepth) return;
     v->x += D.jx, v->y += D.jy;
     D.ux = D.jx, D.uy = D.jy, D.jit_used = 1;
@@ -767,6 +779,9 @@ static void evaluate(VkExec *ex, const VkExecTarget *src, const VkExecTarget *ds
         vkCmdClearColorImage(cb, e->mv, VK_IMAGE_LAYOUT_GENERAL, &zero, 1, &all);
         full_barrier(cb);
         if (!no_mv) D.reset = 1, D.why[1]++;   // no camera: the history cannot be moved along
+    } else {
+        D.cam_mv = e->mv_view;
+        D.cam_share[0] = (float)sw / (float)e->cw, D.cam_share[1] = (float)sh / (float)e->ch;
     }
     rec_drain();   // NGX records into the command buffer itself: the recorder thread must have made every call so far
     if (D.last_color != t->image) D.reset = 1, D.why[2]++, D.last_color = t->image;
@@ -797,7 +812,9 @@ static void evaluate(VkExec *ex, const VkExecTarget *src, const VkExecTarget *ds
         p_seti(p, "PerfQualityValue", q);
         // DLAA: IsHDR | MVLowRes | AutoExposure: linear scene light, motion vectors at the render size, no exposure
         // texture. The DLSS modes: MVLowRes alone: the tonemapped picture, 0..1 through its sRGB view, exposure 1.
-        p_seti(p, "DLSS.Feature.Create.Flags", ldr ? (1 << 1) : (1 << 0) | (1 << 1) | (1 << 6));
+        // With HDR output that picture is linear and goes past 1: IsHDR as for DLAA.
+        int light = !ldr || t->format == VK_FORMAT_R16G16B16A16_SFLOAT;
+        p_seti(p, "DLSS.Feature.Create.Flags", light ? (1 << 0) | (1 << 1) | (1 << 6) : (1 << 1));
         p_seti(p, "DLSS.Enable.Output.Subrects", 0);
         // The model per mode as NVIDIA recommends and TotK's recomp uses (NVSDK_NGX_DLSS_Hint_Render_Preset, 1 A ... 13 M):
         // K, the transformer model, for DLAA to Balanced; M for Performance; L for Ultra Performance. dlss_preset
@@ -873,11 +890,10 @@ resolved:
                (unsigned long long)D.why[0], (unsigned long long)D.why[1], (unsigned long long)D.why[2]);
 }
 
-static int scene_color(VkFormat f) {
-    return f == VK_FORMAT_B10G11R11_UFLOAT_PACK32 || f == VK_FORMAT_R16G16B16A16_SFLOAT;
-}
+static int scene_color(VkFormat f) { return f == VK_FORMAT_B10G11R11_UFLOAT_PACK32; }
 
 static void fg_motion(VkExec *ex);
+static void cam_motion(VkExec *ex);
 
 void vk_dlaa_pass(VkExec *ex) {
     const VkExecTarget *c = &ex->color[0], *z = &ex->depth;
@@ -900,6 +916,7 @@ void vk_dlaa_pass(VkExec *ex) {
     if (!D.ended) {
         if (!ex->pass_w || ex->pass_w * 4 > D.color.width) return;
         D.ended = 1;
+        if (D.fgauto) return cam_motion(ex);
         if (!dl_active()) return fg_motion(ex);   // frame generation: the motion and the SDK's prepare, at any size
         unsigned o[2], s[2];
         res_sizes(o, s);
@@ -923,15 +940,18 @@ static void preset_check(void) {
 }
 
 void vk_dlaa_frame(void) {
+    D.cam_mv_shown = D.cam_mv, D.cam_mv = VK_NULL_HANDLE;
+    memcpy(D.cam_share_shown, D.cam_share, sizeof D.cam_share);
     preset_check();
     int on = N.available && cfg_bool("ACR_DLAA");
     vk_fg_frame();
     int fg = vk_fg_wanted(on && !D.failed);   // (off while DLAA runs: said once)
     D.hud = D.hud_wait = D.fin = D.gen = D.fg_mv_ok = 0;
-    if (on != D.on || fg != D.fg) {
+    int fgauto = !fg && !(on && !D.failed) && vk_fgauto_live();
+    if (on != D.on || fg != D.fg || fgauto != D.fgauto) {
         if (on != D.on) rt_log("dlaa: %s", on ? "on" : "off");
         if (fg != D.fg) rt_log("dlaa: the scene is %s for frame generation", fg ? "followed" : "no longer followed");
-        D.on = on, D.fg = vk_dlaa_fg_on = fg;
+        D.on = on, D.fg = vk_dlaa_fg_on = fg, D.fgauto = fgauto;
         // either way the next DLAA frame starts a new history from an unjittered frame
         D.reset = 1, D.cam_prev_ok = 0, D.jit_ok = D.jit_used = D.armed = D.done = D.gbuf = D.ended = D.up = 0;
         D.hold = 0;
@@ -960,8 +980,6 @@ void vk_dlaa_frame(void) {
 // then scales the jittered picture: that frame stops the jitter for a second (vk_dlaa_frame). TotK's recomp swaps
 // DLSS's output in for the texture the game samples instead, keeping the game's draw; with UVs 0..f that would show
 // DLSS's whole picture zoomed. FXAA on the 3D picture is vk_fxaa.c.
-static int srgb8(VkFormat f) { return f == VK_FORMAT_R8G8B8A8_SRGB || f == VK_FORMAT_B8G8R8A8_SRGB; }
-
 // The range of the first two components of attribute format `fmt` (NVN 0x22 float3 position, 0x16 float2 UV: the
 // game's quad layout, with an rgba8 colour between) over the quad's four vertices, read from the vertex stream in
 // guest memory. 1 when found and read.
@@ -990,7 +1008,7 @@ int vk_dlaa_scale_draw(VkExec *ex) {
     const VkExecTarget *c = &ex->color[0];
     unsigned o[2], s[2];
     res_sizes(o, s);
-    if (D.color.width >= o[0] || ex->pass_ncolor != 1 || !c->image || !srgb8(c->format) || c->width != o[0] ||
+    if (D.color.width >= o[0] || ex->pass_ncolor != 1 || !c->image || !vk_hdr_picture(c->format) || c->width != o[0] ||
         c->height != o[1] || c->samples > 1 || c->is3d)
         return 0;
     uint64_t h = ex->tex[1][0];   // the fragment stage's slot 0: the picture the draw scales
@@ -998,7 +1016,7 @@ int vk_dlaa_scale_draw(VkExec *ex) {
     view_t tv;
     int has_view = 0;
     const VkTexImage *src = vk_texture_by_id(NVN_HANDLE_TEX(h), &tv, &has_view);
-    if (!src || !src->image || !srgb8(src->format) || src->width != D.color.width || src->height != D.color.height ||
+    if (!src || !src->image || !vk_hdr_picture(src->format) || src->width != D.color.width || src->height != D.color.height ||
         src->layers != 1 || src->samples > 1 || src->depth > 1)
         return 0;
     D.done = 1;   // one try a frame: a draw after this one is not the scaling draw
@@ -1008,7 +1026,14 @@ int vk_dlaa_scale_draw(VkExec *ex) {
     // KTGL's projection on the output target takes the layout size then: recomp/patches-v130.txt, set output).
     int px = fabsf(phi[0] - (float)c->width) < 0.5f && fabsf(phi[1] - (float)c->height) < 0.5f;
     int lu = fabsf(phi[0] - 1920.0f) < 0.5f && fabsf(phi[1] - 1080.0f) < 0.5f;
-    int corners = pos && fabsf(plo[0]) < 0.5f && fabsf(plo[1]) < 0.5f && (px || lu);
+    // Wider or taller than 16:9 (set aspect), the quad runs past the 1920x1080 layout by the same margin on both sides:
+    // x -320 to 2240 at 2560x1080. It is the whole output when it is centred, of the output's shape, and 1920 wide or
+    // 1080 high.
+    float qw = phi[0] - plo[0], qh = phi[1] - plo[1];
+    int all = fabsf(plo[0] + phi[0] - 1920.0f) < 1.0f && fabsf(plo[1] + phi[1] - 1080.0f) < 1.0f &&
+              (fabsf(qw - 1920.0f) < 1.0f || fabsf(qh - 1080.0f) < 1.0f) &&
+              fabsf(qw * (float)c->height - qh * (float)c->width) < 2.0f * fmaxf((float)c->width, (float)c->height);
+    int corners = pos && (all || (fabsf(plo[0]) < 0.5f && fabsf(plo[1]) < 0.5f && (px || lu)));
     float f = uhi[0];
     int share = uv && fabsf(ulo[0]) < 1e-3f && fabsf(ulo[1]) < 1e-3f && fabsf(uhi[1] - f) < 2e-3f && f > 0.25f &&
                 f < 1.0005f;
@@ -1114,6 +1139,26 @@ static void fg_motion(VkExec *ex) {
     ex->recorded += 8;
     vk_exec_draw_new_cb();   // the SDK bound pipelines and descriptor sets of its own: the next draw binds everything again
     vk_fg_cpu(kern_now_ns() - c0);
+}
+
+// frame_gen = auto with DLAA off: the camera's motion alone, at the scene's end (vk_fgauto.cpp reads it at the present).
+// The game's dynamic resolution stays: the scene is the G-buffer's viewport, the top-left part of its targets.
+static void cam_motion(VkExec *ex) {
+    const VkExecTarget *z = &D.depth;
+    uint32_t w = z->width, h = z->height;
+    D.done = 1;
+    vk_exec_barrier(ex);   // what drew the scene is done (ends an open pass)
+    D.jdepth = z->image;
+    struct Size *e = size_for(ex->cb, w, h, w, h, 0, w, h);
+    if (!e) return;
+    e->used = D.evals + 1;
+    uint32_t sw = D.vw >= 1 && D.vw < w ? (uint32_t)lroundf(D.vw) : w, sh = D.vh >= 1 && D.vh < h ? (uint32_t)lroundf(D.vh) : h;
+    VkImageView zv = vk_exec_target_view(z->img, z->format, VK_IMAGE_VIEW_TYPE_2D, VK_IMAGE_ASPECT_DEPTH_BIT, z->level,
+                                         z->base_layer, 1, 0);
+    if (mv_pass(ex->cb, e, zv, sw, sh, 0.0f, 0.0f))
+        D.cam_mv = e->mv_view, D.cam_share[0] = (float)sw / (float)w, D.cam_share[1] = (float)sh / (float)h;
+    ex->recorded += 4;
+    vk_exec_draw_new_cb();   // a compute pipeline and its set were bound: the next draw binds everything again
 }
 
 void vk_dlaa_hud(VkExec *ex) {

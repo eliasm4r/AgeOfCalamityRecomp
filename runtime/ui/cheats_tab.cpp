@@ -10,6 +10,7 @@
 #include "ui/option_rows.h"
 
 extern "C" {
+#include "achievements.h"
 #include "cheats.h"
 #include "platform/platform.h"
 #include "ui_text.h"
@@ -73,6 +74,35 @@ static void new_cheat_popup(void) {
     ImGui::EndPopup();
 }
 
+// The first cheat asks: from then on the save being played earns no more achievements (achievements.c).
+static int g_ask = -1;   // the cheat that waits for the answer
+static void ask_popup(void) {
+    ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+    if (!ImGui::BeginPopupModal("##cheat_ask", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize))
+        return;
+    g_modal = true;
+    ImGui::TextUnformatted(menu_text(UI_MENU_CHEATS_ASK));
+    ImGui::Spacing();
+    const char *yes = menu_text(UI_MENU_CHEATS_ASK_YES), *no = menu_text(UI_MENU_RESET_NO);
+    const float yw = ImGui::CalcTextSize(yes).x, nw = ImGui::CalcTextSize(no).x;
+    const float bw = (yw > nw ? yw : nw) + ImGui::GetStyle().FramePadding.x * 4;
+    bool close = ImGui::Button(no, ImVec2(bw, 0));
+    if (ImGui::IsWindowAppearing()) ImGui::SetItemDefaultFocus();
+    ImGui::SameLine();
+    if (ImGui::Button(yes, ImVec2(bw, 0))) {
+        cheats_set(g_ask, 1);
+        opt_save_soon();
+        close = true;
+    }
+    if (ImGui::IsKeyPressed(ImGuiKey_Escape, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false))
+        close = true;
+    if (close) {
+        ImGui::CloseCurrentPopup();
+        if (cheats_info(g_ask)) opt_focus_key(cheats_info(g_ask)->key);   // back on the row it came from
+    }
+    ImGui::EndPopup();
+}
+
 static void open_popup(void) {
     if (!cheats_folder()[0]) {
         g_failed = plat_now_ns() + 3000000000ull;
@@ -96,6 +126,8 @@ extern "C" bool tab_cheats(float scale) {
         snprintf(line, sizeof line, menu_text(UI_MENU_CHEATS_NONE), cheats_file()[0] ? cheats_file() : "<build id>.txt");
         opt_text_str(line);
     }
+    if (achievements_locked()) opt_text(UI_MENU_CHEATS_LOCKED);
+    bool ask = false;
     bool rebuild = n && cheats_rebuild_pending() &&
                    opt_button("##restart", UI_MENU_CHEATS_REBUILD, UI_MENU_CHEATS_REBUILD_DESC);
     for (int i = 0; i < n; i++) {
@@ -132,14 +164,20 @@ extern "C" bool tab_cheats(float scale) {
         else
             snprintf(desc, sizeof desc, "%s", menu_text(text));
         if (opt_toggle_text(c->key, c->name, desc, cheats_on(i) != 0)) {
-            cheats_set(i, !cheats_on(i));
-            opt_save_soon();
+            if (!cheats_on(i) && achievements_cheat_asks()) {
+                g_ask = i, ask = true;
+            } else {
+                cheats_set(i, !cheats_on(i));
+                opt_save_soon();
+            }
         }
     }
     bool add = opt_button("##cheats_open", UI_MENU_CHEATS_OPEN, UI_MENU_CHEATS_OPEN_DESC,
                           plat_now_ns() < g_failed ? menu_text(UI_MENU_ACTION_FAILED) : "");
     opt_end();
     if (add) open_popup();   // at the level BeginPopupModal looks it up
+    if (ask) ImGui::OpenPopup("##cheat_ask");
     new_cheat_popup();
+    ask_popup();
     return rebuild;
 }

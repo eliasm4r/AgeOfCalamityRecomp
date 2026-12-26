@@ -13,6 +13,7 @@
 #include "imgui.h"
 #include "ui/amiibo_page.h"
 #include "ui/option_rows.h"
+#include "ui/theme.h"
 
 extern "C" {
 #include "amiibo.h"
@@ -128,13 +129,13 @@ void tab_amiibo(float scale) {
     }
 
     // Two panes: Left (Directory Browser & Tag List), Right (Amiibo Tag Details & Controls)
-    const float content_h = ImGui::GetContentRegionAvail().y - opt_bottom();   // Continue and Quit stay visible
-    const float left_w = ImGui::GetContentRegionAvail().x * 0.58f;
-    const float right_w = ImGui::GetContentRegionAvail().x - left_w - ImGui::GetStyle().ItemSpacing.x;
+    const float content_h = opt_area_size().y;   // Continue and Quit stay visible
+    const float left_w = opt_area_size().x * 0.58f;
+    const float right_w = opt_area_size().x - left_w - ImGui::GetStyle().ItemSpacing.x;
 
     // ---- Left Pane: Explorer & List ----
     ImGui::BeginChild("##amiibo_explorer", ImVec2(left_w, content_h), true);
-    ImGui::TextColored(ImVec4(0.98f, 0.66f, 0.28f, 1), "%s", menu_text(UI_MENU_AMIIBO_DIR));
+    ImGui::TextColored(ImColor(UI_ACCENT).Value, "%s", menu_text(UI_MENU_AMIIBO_DIR));
 
     ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x);
     if (ImGui::InputText("##amiibo_dir_input", g_dir_input, sizeof(g_dir_input), ImGuiInputTextFlags_EnterReturnsTrue)) {
@@ -195,7 +196,7 @@ void tab_amiibo(float scale) {
 
     // ---- Right Pane: Controls & Status ----
     ImGui::BeginChild("##amiibo_controls", ImVec2(right_w, content_h), true);
-    ImGui::TextColored(ImVec4(0.98f, 0.66f, 0.28f, 1), "%s", menu_text(UI_MENU_AMIIBO_READER));
+    ImGui::TextColored(ImColor(UI_ACCENT).Value, "%s", menu_text(UI_MENU_AMIIBO_READER));
     ImGui::Separator();
 
     AmiiboDeviceState state = amiibo_get_device_state();

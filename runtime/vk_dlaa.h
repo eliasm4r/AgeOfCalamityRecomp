@@ -23,6 +23,9 @@ void vk_dlaa_viewport(VkExec *ex, VkViewport *v);
 // DLSS modes), runs DLSS on the picture that draw samples and writes the output; 1 skips the game's draw.
 int vk_dlaa_scale_draw(VkExec *ex);
 int vk_dlaa_ran(void);   // DLAA or DLSS ran in the frame being recorded (vk_fxaa.c then stays off)
+// The frame just presented: its camera motion (mv_pass: back to the last frame, in the scene's pixels), in the top-left
+// share of the image; none: VK_NULL_HANDLE. Followed with DLAA off too while frame_gen = auto runs.
+VkImageView vk_dlaa_motion(float share[2]);
 int vk_dlaa_dlss(void);  // NVIDIA DLSS is the engine: one feature per scene size, so no dynamic resolution (resolution.c)
 // Frame generation (vk_fg.cpp) with DLAA off: vk_dlaa_fg_on is 1 while the scene is followed for it this frame (read
 // per draw). vk_dlaa_hud: vk_exec_draw.c, each draw once its pass is open: copies the picture before the HUD's first

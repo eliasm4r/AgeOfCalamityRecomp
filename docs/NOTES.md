@@ -52,6 +52,30 @@ half comes from nxnative's and MacNativeGames' Age of Calamity profiles.
 - Game specifics: the audio renderer work buffer has the service's size; `oe` copyright framebuffer calls do nothing;
   `HardwareOpusMultiStreamDecoder` becomes a libopus software decoder; videos are VP9, decoded by libvpx.
 - Platform: `runtime/platform/` with `linux.c` and `win32.c`; window, input and audio through **SDL3**.
+- **Saves** (`fs_host.c`): the game commits 10 to 25 times in an evening. Each replaced save goes to `save-backup/`, which keeps
+  the last 10 and the last one of each of the seven days before. F1 > Game > Saves writes a name to `save-tx/go-back`; the
+  next start commits that save like the game would, so the one it replaces joins the list. `--probe-fs` checks all of it.
+- **Achievements** (`achievements.c`, #66): the menu's tab and the popup (`ui/achievements_page.cpp`; texts in `ui_text.c`), and
+  RecompLauncher when it started the game (`RL_SESSION`: its pipe or socket, one JSON object per line; once it says `quiet` it
+  shows its own popup and ours stays away). `<profile>/achievements.txt` keeps those earned, for good, with their date.
+  `ACR_POPUP_TEST=<frame>:<id>,<id>` shows popups for a picture. Read from the save file: the loaded one gives what the player already had (`earlier`), each commit
+  what is new; a session with a cheat on is reported as casual. `achievements.json` is the list the launcher hosts (its
+  developer hub): it gives each event its title and points, and `tests/test_tools.py` checks it against the code.
+  Goals a complete save reaches: 161 challenges (the records 193, 194, 235, 239, 243 and 248 exist but nothing opens them),
+  12 of them with a Divine Beast, 134 Koroks, 153 chests; only the first 1000 quest bytes are quests.
+- **Cheats stop achievements** for the save they are used on. Each save written from then on is marked in
+  `<profile>/achievements.txt` (a `cheated` line with its hash), so a restart changes nothing, while the saves of
+  before stay clean and a new game starts afresh. The Cheats tab asks first. The author's own key file
+  (`~/.acr-owner`, only its hash is in the code) lifts it; RecompLauncher is told of the cheats all the same.
+- **What is being played** (`playing_now`, `discord.c`), for the Discord status and RecompLauncher's line: with
+  `P = [main+0x277ca80]`, the mission's record is `[P]+0x24` (31 on the map; `+0x20` is the battlefield, shared by story
+  missions and challenges) and the hero played is `[[[P+0x10]+8]+4]`, its number + 1. Names come from the game's own
+  text tables, in its language: `[[main+0x277ca38]+0x10]` lists them, `+0x30` of an entry is the first row, a cell is a
+  u32 offset from itself (0: empty). Table 0x5B: name and description of each mission record; 0x77: from row 230, the
+  18 heroes of the base game.
+- **Save file** (`svdt`, 1 MiB, byte 0 = 0x89, no checksum, unaligned fields): missions at 0x2CF34 (400 x 0x84, a best time
+  in seconds per difficulty at +4), heroes at 0x2BCAD (30 bytes: level - 1, playable at +0x1C), quests at 0xB34 (3 = done),
+  Koroks at 0x8DD, chests at 0x2CB4B, materials (u16) at 0x2C14E, rupees (u32) at 0x2C3A4.
 
 ### 4. Graphics: NVN to Vulkan 1.3
 
@@ -87,18 +111,77 @@ half comes from nxnative's and MacNativeGames' Age of Calamity profiles.
 - **Frame generation** (`frame_gen = auto`, `runtime/vk_fgauto.cpp`, `fgauto_time.h`, shaders `fg_*.comp`): Inhale's Auto
   mode for the timing: each display refresh between the last two finished pictures gets a picture at its own time, and a
   display thread submits a set's copies ahead and presents each at its time, one game frame behind. The delay grows by
-  what the GPU needs, a game frame at most, because the pacer's time comes before the hand-over. Off with HDR.
+  what the GPU needs, a game frame at most, because the pacer's time comes before the hand-over. With HDR its pictures
+  hold PQ codes in 10 bits, and the search and the blend work on those.
+  `frame_gen = 120`, `144` or `240` takes that rate in place of the display's when it is lower (`refresh_mhz`).
   The pictures are made another way: the motion as seen from halfway between the two, searched from 1/32 of the size to a
   half (a vector for 8x8 pixels, a vector median after each level), then each pixel blends both pictures along the vector
   around it for which they agree best. `fg_cut.comp` tells a change of scene (the nearer picture is shown then). Inhale's
   shaders matched 16x16 blocks once and showed the nearer picture where the two disagreed: at t 0.25/0.50/0.75 things had
   moved 0.15/0.42/0.84 of the way. Now 0.25/0.50/0.75 (half of the blocks within 0.01), in a cutscene and in a battle. Real frames
-  made again from their two neighbours: 25.7 dB on the moving pixels where Inhale's shaders gave 22.0. The older FSR 3
+  made again from their two neighbours: 25.7 dB on the moving pixels where Inhale's shaders gave 22.0. Each search also
+  tries the vectors of the pair before (battle 24.7 to 25.3 dB, running 26.9 to 27.4), and the final reads are Catmull-Rom,
+  not linear (sharpness against the real frame 0.90 to 0.94, for 0.1 dB less). Tried without a gain: more vectors a pixel,
+  one frame alone where the field opens or closes. The older FSR 3
   generator (`vk_fg.cpp`) is no longer chosen.
+- **HDR** (`hdr = 1`, `runtime/vk_hdr.c`): the end of a frame is the tonemap (fragment shader `29b9b02ff5e9b41f`: the scene in
+  R11G11B10F, light shafts, the exposure in a 2x1 image, a 32x32x32 look-up table at ALEXA LogC coordinates, a second
+  table), the game's FXAA into an RGBA8 sRGB image, a scaling draw into the window texture, then the HUD over it. The
+  table ends at 1.0 for a scene value of about 5, so nothing above white is left in the game's own picture. With HDR the
+  tonemap runs as `shaders/hdr_tonemap.frag`: the same up to a scene luminance of 0.7, and above it the curve goes on in
+  a straight line instead of flattening, with a roll-off to the screen's peak. The RGBA8 sRGB targets are made RGBA16F
+  (`vk_hdr_wide`), so FXAA, DLSS, FSR 3.1, the scaling draw and the HUD's blending work as they are, on linear light. On
+  the present, `hdr_encode.comp` applies the colour profile and writes PQ codes in Rec. 2020. Recomputed from a dump of a
+  battle frame, the picture is right within 0.001 (median), and equal to the SDR one below the 0.7.
+  `ACR_HDR_TEST=1` gives an SDR screen the PQ codes in a 10-bit swapchain, to test without an HDR screen;
+  `ACR_PRESENT_SHOT=<frame>:<file.png>` saves the presented picture turned back to sRGB. The swapchain of a real HDR
+  screen has not been tried yet.
+- **Its camera motion**: the search and the blend also try the camera's own motion for each pixel, which is exact for all
+  that stands in the world (`vk_dlaa.c mv_pass`, made for DLSS; `cam_motion` makes it alone with DLAA off). Running in
+  Death Mountain, every second frame made again: wrong pixels (over 40 of 255) 3.0 to 1.9 % of the moving ones, 28.2 to
+  29.5 dB; a special attack 7.0 to 6.5 %. Where both frames agree, the fine detail comes from the nearer one alone
+  (sharpness 0.94 to 0.96). Tried and worse: a two-way check of the vectors, and one frame alone behind what moves (the
+  hero's outline is eaten, light effects break up).
+- **Its presents have a queue of their own** (`vk.h present_queue`, a compute family that can present; without one, the
+  graphics queue as before). On the graphics queue a present can wait behind the game's next frame, whatever time it was
+  asked for. Four battle runs at DLAA 140 %, the queue switched every second within the run (`ACR_PRESENT_QUEUE=ab
+  ACR_AB=1 ACR_TRACE=present`): 78 to 80 % of the pictures came exactly one refresh after the last on the graphics queue,
+  95 to 97 % on their own (RTX 4070, hidden window). Compare within one run only: another game open changes it all.
+  The rest is mostly the measure: always on its own queue, 99.2 % of the present calls were one refresh apart over a whole
+  run (all of them in the last 8 s, a battle; the others at loads and when the game missed 60), while vkWaitForPresentKHR
+  returned 0.4 to 3.4 ms after them in a hidden window, which counts 3 to 4 % as uneven.
+- An interval between two game frames can hold five refreshes of a 240 Hz display when the frames come unevenly: with four
+  pictures at most, up to 6 % fewer pictures in a simulation with frames up to 2.5 ms off (`tests/fgauto_time_test.cpp`).
+- **Grass distance** (`ACR_DRAW_DISTANCE`, 100 to 200 %, set `distance`): grass, flowers and bushes come from KTGL's
+  ProceduralPlacement, drawn in cells of 5 m up to ViewDistance (`[obj+0x709c]`, 80 m) from the camera. main+0x10f60a0
+  reads that distance; it is multiplied there. In Hyrule Field at 3 times, all the grass goes: the level allows 25,000
+  far clumps of a kind (table at obj+0x6948) and the game draws none past that. Raised to 100,000 the grass is there at 3
+  times, but it costs too much. Same place, limit 120 fps, RTX 4070, DLAA 140 %: about 69 fps at 100 %, 64 at 150, 54 at 200 during the
+  fight. Each kind also has four distances for its three levels of detail (obj+0x5874, 0x44 a kind): no visible gain.
+  Most of that cost was one loop: main+0x10fac30 finds the height range of every kind of plant in every cell, for its test
+  against the camera's view, plant by plant. The runtime does it four plants at a time (`res_grass_box`, set `grassbox`, called
+  by an SVC number the console does not have). Checked in the game against the original loop: 15.8 million calls, 260 million
+  plants, the same two numbers to the bit. Same place, no limit: 49 fps before, 59 after at 200 % (three runs each, in turn).
+- **Distant characters** (`ACR_FAR_UNITS`, off, set `unitfar`): a battle has up to 1200 units but 140 characters at most (120
+  to 140 by the mission). main+0x6df6e0 ranks the units at every update and leaves out those from 30 steps of 512 on, even when
+  characters are free; all four limits are doubled. Units further than 3 steps also need to be in the camera's view: that
+  test follows the picture at 32:9 (100 degrees wide, 61 at 16:9), so nothing is missing at the sides. Death Mountain,
+  runs of 112 s: groups appear at 229 m in the median instead of 88. Hyrule Field uses all 140 already, so the gain there is
+  small. Uncapped, RTX 4070: 98.9 fps against 99.8 over three pairs of runs. Two players: same limits, not tried.
+- **Hidden HUD** (`ACR_HIDE_HUD`, F9; vk_exec_draw.c `hud_hidden`): in a battle frame everything of the HUD is a blended draw
+  without a depth test over the target that got the finished picture (one opaque draw after the bloom's small passes).
+  Those draws are skipped while `[[main+0x277ca80]]+0x58` is 6 (a battle with no outcome yet). The pause menu is known by its
+  blurred background's shaders.
+- **DLSS and FSR 3.1 away from 16:9**: the game's scaling draw covers the 1920x1080 layout and its margins (x -320 to 2240
+  at 2560x1080), which `vk_dlaa_scale_draw` took for a zoom, so that no frame was upscaled ("the game scales that frame" in
+  the log).
+- **Model distance**: KTGL's Model has `ClipDistance` and `ShadowClipDistance` (squared at +0x1a8 and +0x1ac), but the
+  game leaves them unset (-1 in every read: 350,000 in Hyrule Field, 20,000 in Death Mountain). What makes enemies appear
+  late is still to be found.
 - Frame generation measured (RTX 4070, 239.96 Hz, hidden window, Death Mountain): 239-240 pictures a second over half a
   second at 1920x1080, a median of 4.17 ms apart, none the same as the one before; 227-239 at 5120x1440. `ACR_FG_SHOTS=<world seconds>:<count>:<existing folder>` writes
   consecutive pictures and their times (the game stops while it writes them).
-- **Above 60 fps** (no longer offered; the setting stops at 60, the step scan can still force a rate): the vsyncs per update are whole numbers, so above 60 the game gets the frame's real time
+- **Above 60 fps** (120, 144 and 240, experimental; the game runs at 60 in cutscenes and while frame generation is on): the vsyncs per update are whole numbers, so above 60 the game gets the frame's real time
   instead (TotK's real-time step: mean of the last 5 display intervals, restarted after a 0.25 s gap). 159
   instructions read +0x154; the 104 that convert it to a float in a straight line (no branch or branch target between
   load and ucvtf/scvtf) read +0x158 as 16.16 fixed point (`recomp/patches-v130.txt`, set `vsync`; +0x158's one reader
@@ -148,6 +231,7 @@ half comes from nxnative's and MacNativeGames' Age of Calamity profiles.
 | IPC and services | `ipc.c` (CMIF, TIPC, domains), `ov_*.c` (`nn::*` overrides and services: `fsp-srv`, `hid`, `hwopus`, `audren:u`...) |
 | Audio | `audren.c`, `audio_*.c` (SDL3) |
 | RomFS, DLCs, saves | `romfs.c`, `dlc.c`, `fs_host.c` |
+| Achievements, Discord status | `achievements.c`, `ui/achievements_page.cpp`, `discord.c` |
 | NVN front end | `nvn_api_*.c`, `nvn_obj.h`, `nvn_tex.c` |
 | Vulkan back end | `vk_*.c`, `gfx_*.c` |
 | Input, window, menu | `input*.c`, `gfx_window_*.c`, `ui/` (Dear ImGui) |
@@ -206,7 +290,7 @@ and Minus+Plus opens the full menu. B closes it.
 
 | Row | Values | Note |
 |---|---|---|
-| Frame rate | **30** (default) or 60 | 60 needs about twice the processor time; both run at the right speed |
+| Frame rate | **30** (default), 60, 120, 144 or 240 | above 60 experimental: often under 120 on a fast PC, 60 in cutscenes |
 | Console mode | **Handheld** (Deck default) / TV | the Switch operation mode; switched live, like docking a Switch |
 | Performance overlay | off / FPS / full | same as a short L3+R3 press |
 
@@ -446,6 +530,12 @@ Fixes the boot needed in the inherited runtime: `fsp-srv` as a CMIF domain (the 
   job path (`main+0xfeef30`) drops the failure without a word: a lost texture, and a black screen in some runs. 0.7.2 only
   waited (256 ms), which is not enough. The `pace` patch set holds the loader before each file while less than half of the
   heap is free. A 128 MiB heap was tried: it moves all of the game's data by 80 MiB and the game stopped before its menu.
+- The loader of the characters' models (2026-12-26, #67): `main+0x1de670`, state at `[[main+0x277ca68]+0x122020]`: 0 counts 20
+  vsyncs down (`+0x122030`), 1 looks at the team, 2 asks for a job, 3 waits for its end; `main+0x1def50` starts the job. Leaving
+  the map runs it 15 times in a row (`main+0x889a28`, `0x88a018`), enough at 30 fps (2 vsyncs a call) and not at 60. Measured
+  with the count set right before: 14 leaves it in state 2 and the mission's start black for ever (the states `0x88b0b0` and
+  `0x88b180` never start the job), 15 to 20 in state 0 or 1, 13 or less in state 3 as on the console. The `teamload` patch set
+  ends the count first, `transit` makes both states start the job.
 - The held picture: loading after "New game" (among others), a capture node (`main+0x161df30`) copies the current
   colour target into a texture of the scene's size every frame, and the next pass draws that texture over the output.
   The copy is `main+0x17e1880(ctx, source, uv rect, target, position rect)`, called at `main+0x161e894` with one

@@ -245,6 +245,7 @@ static void window_settings_live(void) {
     if (started && v == seen) return;
     seen = v;
     res_fov_live();
+    res_distance_live();
     const char *e = cfg_value("ACR_VK_PRESENT");
     if (!started || strncmp(e, present, sizeof present - 1)) {
         snprintf(present, sizeof present, "%s", e);
@@ -314,9 +315,13 @@ static uint64_t g_pw_id;          // the last present ID handed out (g_pl)
 static uint64_t g_pw_first;       // the first ID presented on the current swapchain (g_pw_mx)
 static int g_pw_thread;
 
+// The queue the swapchain's images are presented on: frame generation's own (vk.h present_queue), else the graphics one
+static VkQueue g_present_q;
+static uint8_t g_pw_ab[1024];     // rt_ab() at each present ID: the counts of the A and B blocks stay apart
+
 static void pw_main(void *arg) {
     (void)arg;
-    uint64_t want = 0, last_t = 0, hist[16] = {0}, n = 0;
+    uint64_t want = 0, last_t = 0, hist[2][16] = {{0}}, n[2] = {0};
     VkSwapchainKHR sc = VK_NULL_HANDLE;
     PFN_vkWaitForPresentKHR wait_present =
         (PFN_vkWaitForPresentKHR)vkGetDeviceProcAddr(vk_ctx()->device, "vkWaitForPresentKHR");
@@ -333,15 +338,16 @@ static void pw_main(void *arg) {
             double hz = gfx_window_refresh_hz();
             if (last_t && hz > 0) {
                 int k = (int)lround((double)(t - last_t) * 1e-9 * hz);
-                hist[k < 0 ? 0 : k > 15 ? 15 : k]++;
-                if (++n == 300) {
+                int b = g_pw_ab[want % 1024];
+                hist[b][k < 0 ? 0 : k > 15 ? 15 : k]++;
+                if (++n[b] == 300) {
                     char line[256];
                     int o = 0;
                     for (int i = 0; i < 16; i++)
-                        if (hist[i]) o += snprintf(line + o, sizeof line - (size_t)o, " %d:%llu", i, (unsigned long long)hist[i]);
-                    rt_log("present: on screen over 300 frames, refreshes of %.2f Hz per frame (count):%s", hz, line);
-                    memset(hist, 0, sizeof hist);
-                    n = 0;
+                        if (hist[b][i]) o += snprintf(line + o, sizeof line - (size_t)o, " %d:%llu", i, (unsigned long long)hist[b][i]);
+                    rt_log("present: on screen over 300 frames, refreshes of %.2f Hz per frame (count):%s%s", hz, line, b ? " (B)" : "");
+                    memset(hist[b], 0, sizeof hist[b]);
+                    n[b] = 0;
                 }
             }
             last_t = t;
@@ -376,8 +382,11 @@ static void flip_one(void) {
             plat_thread_spawn(pw_main, NULL, "acr present wait", 0);
         }
     }
+    static int own_q = -1;   // ACR_PRESENT_QUEUE=ab: its own queue in the B blocks only
+    if (own_q < 0) own_q = rt_knob("PRESENT_QUEUE", "1");
+    if (id) g_pw_ab[id % 1024] = (uint8_t)rt_ab();
     vk_queue_lock();
-    VkResult r = vkQueuePresentKHR(vk_ctx()->gfx_queue, &pi);
+    VkResult r = vkQueuePresentKHR(RT_KNOB_ON(own_q) ? g_present_q : vk_ctx()->gfx_queue, &pi);
     vk_queue_unlock();
     if (id) __atomic_store_n(&g_pw_id, id, __ATOMIC_RELEASE);
     vk_device_fault_report(r);
@@ -425,11 +434,18 @@ static int create_swapchain(void) {
     for (uint32_t i = 0; i < nf && !found; i++)
         if (fmts[i].format == VK_FORMAT_R8G8B8A8_UNORM && fmts[i].colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) { sf = fmts[i]; found = 1; }
     // Frame generation's pair holds two images acquired at once (the generated picture's blit waits while the game's
-    // frame is blitted): one image more. "auto" presents up to four pictures ahead: as many
+    // frame is blitted): one image more. "auto" presents up to five pictures ahead: as many
     g_fg_images = vk_fg_engine();
-    uint32_t count = caps.minImageCount + 1 + (g_fg_images == VK_FG_AUTO ? 4u : g_fg_images != VK_FG_OFF ? 1u : 0u);
+    uint32_t count = caps.minImageCount + 1 + (g_fg_images == VK_FG_AUTO ? 5u : g_fg_images != VK_FG_OFF ? 1u : 0u);
     if (caps.maxImageCount && count > caps.maxImageCount) count = caps.maxImageCount;
     if (count > MAX_IMAGES) count = MAX_IMAGES;
+
+    VkBool32 own = VK_FALSE;   // a queue of its own for the presents
+    if (g_fg_images == VK_FG_AUTO && c->present_queue)
+        vkGetPhysicalDeviceSurfaceSupportKHR(c->phys, c->present_family, g_surface, &own);
+    const uint32_t families[2] = {c->gfx_family, c->present_family};
+    static int said = -1;
+    if (said != (int)own) said = (int)own, rt_log("gfx: presents on %s", own ? "a queue of their own" : "the graphics queue");
 
     plat_mutex_lock(&g_pw_mx);   // the present-wait thread is not waiting on the old swapchain
     g_pw_first = g_pw_id + 1;
@@ -444,6 +460,7 @@ static int create_swapchain(void) {
         .imageSharingMode = VK_SHARING_MODE_EXCLUSIVE, .preTransform = caps.currentTransform,
         .compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR, .presentMode = pick_present_mode(c->phys), .clipped = VK_TRUE,
         .oldSwapchain = old};
+    if (own) ci.imageSharingMode = VK_SHARING_MODE_CONCURRENT, ci.queueFamilyIndexCount = 2, ci.pQueueFamilyIndices = families;
     VkResult r = vkCreateSwapchainKHR(c->device, &ci, NULL, &g_sc);
     if (r != VK_SUCCESS) {
         rt_log("gfx: vkCreateSwapchainKHR failed (%d)", (int)r);
@@ -459,6 +476,7 @@ static int create_swapchain(void) {
     }
     if (old) vkDestroySwapchainKHR(c->device, old, NULL);
     plat_mutex_unlock(&g_pw_mx);
+    g_present_q = own ? c->present_queue : c->gfx_queue;
     g_sc_fmt = sf.format;
     g_sc_hdr = hdr;
     vk_hdr_set_active(hdr);
@@ -634,19 +652,83 @@ int vk_present_captured(const uint8_t **px, int *w, int *h, VkFormat *fmt) {
     return ok;
 }
 
-// The captured swapchain image as a PNG (the menu's test hook), RGBA with opaque alpha.
+// n bytes of a swapchain image as RGBA with opaque alpha.
+static void capture_rgba(const uint8_t *in, uint8_t *px, size_t n, VkFormat fmt, int hdr) {
+    int bgra = fmt == VK_FORMAT_B8G8R8A8_UNORM || fmt == VK_FORMAT_B8G8R8A8_SRGB;
+    if (hdr) vk_hdr_to_srgb8(in, px, n / 4, fmt == VK_FORMAT_A2R10G10B10_UNORM_PACK32);
+    else for (size_t i = 0; i < n; i += 4) {
+        px[i] = in[i + (bgra ? 2 : 0)];
+        px[i + 1] = in[i + 1];
+        px[i + 2] = in[i + (bgra ? 0 : 2)];
+        px[i + 3] = 255;
+    }
+}
+
+// ---- F12 (vk.h vk_shot_request)
+#define SHOT_NOTE_MS 2500
+typedef struct { int w, h, hdr; VkFormat fmt; uint8_t px[]; } Shot;
+static volatile int32_t g_shot_want, g_shot_res;   // g_shot_res: 1 saved, -1 not; written after the two below
+static uint64_t g_shot_ms;
+static char g_shot_name[64];
+
+void vk_shot_request(void) { plat_xchg32(&g_shot_want, 1); }
+
+int vk_shot_note(const char **name) {
+    int r = __atomic_load_n(&g_shot_res, __ATOMIC_ACQUIRE);
+    if (!r || plat_now_ms() - g_shot_ms > SHOT_NOTE_MS) return 0;
+    if (name) *name = g_shot_name;
+    return r;
+}
+
+static void shot_main(void *arg) {
+    Shot *s = arg;
+    size_t n = (size_t)s->w * (size_t)s->h * 4;
+    char dir[2048], path[2200], name[64];
+    uint8_t *px = malloc(n);
+    int ok = px && plat_exe_path(dir, sizeof dir - 16);
+    if (ok) {
+        char *cut = strrchr(dir, '/'), *back = strrchr(dir, '\\');
+        if (back > cut) cut = back;
+        strcpy(cut ? cut + 1 : dir, "screenshots");
+        plat_file_mkdir_p(dir);
+        struct tm t = {0};
+        plat_localtime((int64_t)(plat_unix_time_ns() / 1000000000u), &t);
+        int o = snprintf(name, sizeof name - 8, "%04d-%02d-%02d_%02d-%02d-%02d", t.tm_year + 1900, t.tm_mon + 1, t.tm_mday,
+                         t.tm_hour, t.tm_min, t.tm_sec);
+        for (int k = 1; k < 100; k++) {   // two in the same second: the later ones end in -2, -3...
+            if (k > 1) snprintf(name + o, sizeof name - (size_t)o, "-%d.png", k);
+            else strcpy(name + o, ".png");
+            snprintf(path, sizeof path, "%s/%s", dir, name);
+            if (plat_file_size(path) < 0) break;
+        }
+        capture_rgba(s->px, px, n, s->fmt, s->hdr);
+        ok = flight_write_png_size(path, px, (uint32_t)s->w, (uint32_t)s->h);
+        rt_log(ok ? "gfx: picture saved: %s (%dx%d)" : "gfx: cannot write the picture %s (%dx%d)", path, s->w, s->h);
+        snprintf(g_shot_name, sizeof g_shot_name, "%s", name);
+    }
+    g_shot_ms = plat_now_ms();
+    __atomic_store_n(&g_shot_res, ok ? 1 : -1, __ATOMIC_RELEASE);
+    free(px), free(s);
+}
+
+static void shot_take(const int r[4]) {   // r: the picture in the swapchain image, without the black bars around it
+    size_t row = (size_t)r[2] * 4;
+    Shot *s = malloc(sizeof *s + row * (size_t)r[3]);
+    if (!s) return;
+    *s = (Shot){r[2], r[3], g_sc_hdr, g_sc_fmt};
+    for (int y = 0; y < r[3]; y++)
+        memcpy(s->px + (size_t)y * row, g_cap_ptr + ((size_t)(r[1] + y) * (size_t)g_cap_w + (size_t)r[0]) * 4, row);
+    PlatThread *t = plat_thread_new(shot_main, s, "screenshot");
+    if (t) plat_thread_detach(t);
+    else free(s);
+}
+
+// The captured swapchain image as a PNG (the menu's test hook).
 static void save_capture(const char *path) {
     size_t n = (size_t)g_cap_w * (size_t)g_cap_h * 4;
     uint8_t *px = malloc(n);
     if (!px) return;
-    int bgra = g_sc_fmt == VK_FORMAT_B8G8R8A8_UNORM || g_sc_fmt == VK_FORMAT_B8G8R8A8_SRGB;
-    if (g_sc_hdr) vk_hdr_to_srgb8(g_cap_ptr, px, n / 4, g_sc_fmt == VK_FORMAT_A2R10G10B10_UNORM_PACK32);
-    else for (size_t i = 0; i < n; i += 4) {
-        px[i] = g_cap_ptr[i + (bgra ? 2 : 0)];
-        px[i + 1] = g_cap_ptr[i + 1];
-        px[i + 2] = g_cap_ptr[i + (bgra ? 0 : 2)];
-        px[i + 3] = 255;
-    }
+    capture_rgba(g_cap_ptr, px, n, g_sc_fmt, g_sc_hdr);
     rt_write_png(path, px, (uint32_t)g_cap_w, (uint32_t)g_cap_h);
     free(px);
     rt_log("gfx: menu test shot %s (%dx%d)", path, g_cap_w, g_cap_h);
@@ -736,6 +818,8 @@ static int present_image(VkImage src, VkImageLayout layout, VkFormat fmt, int w,
     MenuTarget mt = {c->instance, c->phys, c->device, c->gfx_family, c->gfx_queue,
                      g_sc_hdr ? VK_FORMAT_R8G8B8A8_UNORM : g_sc_fmt, g_sc_ext.width,
                      g_sc_ext.height, cw, ch, g_scaler};
+    int shot = !(how & PR_MADE) && plat_xchg32(&g_shot_want, 0);   // F12, on a picture of the game's
+    if (shot) __atomic_store_n(&g_shot_res, 0, __ATOMIC_RELEASE);   // the last one's note stays out of it
     int overlay;
     if (how & PR_REUSE) {
         overlay = g_sc_view[idx] && g_overlay_on;
@@ -767,7 +851,7 @@ static int present_image(VkImage src, VkImageLayout layout, VkFormat fmt, int w,
         ps_state = 2;
         menu_shot = ps_path;
     }
-    int cap = (g_capture || menu_shot) && ensure_capture_buffer();
+    int cap = (g_capture || menu_shot || shot) && ensure_capture_buffer();
     int thumb = !(how & PR_MADE) && g_th_n && ensure_thumbs();   // the flight recorder keeps the game's frames
 
     VkCommandBuffer cb = g_cb[slot];
@@ -786,11 +870,17 @@ static int present_image(VkImage src, VkImageLayout layout, VkFormat fmt, int w,
     // colour space shows them so. Reading it as sRGB (a blit, a view of its own format) decoded it to linear values,
     // which the swapchain then showed as if encoded: grass at 163, 203, 155 in the game's image came out 92, 162, 81.
     VkFormat vfmt = unorm_view_format(fmt);
-    // Colour adjustment (ACR_COLOR_*, vk_color.c), or on an HDR10 swapchain the PQ encode (vk_hdr.c; the adjustment is
-    // for SDR; the encode wants light, so it reads the picture in its own format): a copy of the crop takes the game
-    // image's place below
-    VkImage graded = !general ? VK_NULL_HANDLE : g_sc_hdr ? vk_hdr_encode(cb, slot, src, fmt, rect)
-                                                         : vk_color_record(cb, slot, src, vfmt, rect);
+    // Colour adjustment (ACR_COLOR_*, vk_color.c), or on an HDR10 swapchain the PQ encode (vk_hdr.c; it adjusts the
+    // colours itself, and wants light, so it reads the picture in its own format): a copy of the crop takes the game
+    // image's place below. Frame generation's 10-bit pictures hold PQ codes already (vk_fgauto.cpp).
+    int from[4] = {cx, cy, cw, ch};
+    if (general && !g_sc_hdr && fmt == VK_FORMAT_R16G16B16A16_SFLOAT) {   // ACR_HDR on a display without: sRGB codes first
+        VkImage codes = vk_hdr_encode(cb, slot, src, fmt, rect);
+        if (codes) src = codes, w = cw, h = ch, cx = cy = from[0] = from[1] = 0;
+    }
+    VkImage graded = !general || fmt == VK_FORMAT_A2B10G10R10_UNORM_PACK32 ? VK_NULL_HANDLE
+                     : g_sc_hdr                                            ? vk_hdr_encode(cb, slot, src, fmt, rect)
+                                                                           : vk_color_record(cb, slot, src, vfmt, from);
     VkImage psrc = graded ? graded : src;
     VkFormat pfmt = graded ? VK_FORMAT_R16G16B16A16_SFLOAT : vfmt;
     int pw = graded ? cw : w, ph = graded ? ch : h;
@@ -915,6 +1005,7 @@ static int present_image(VkImage src, VkImageLayout layout, VkFormat fmt, int w,
         g_cap_h = (int)g_sc_ext.height;
         g_cap_valid = 1;
         if (menu_shot) save_capture(menu_shot);
+        if (shot) shot_take(to);
     }
 out:
     plat_rmutex_unlock(&g_pl);
@@ -951,10 +1042,10 @@ void vk_present_flip(void) {   // the oldest only: both of a pair at once left t
     plat_rmutex_unlock(&g_pl);
 }
 
-uint64_t vk_present_ahead(VkImage src, int w, int h, int made, int first) {
+uint64_t vk_present_ahead(VkImage src, VkFormat fmt, int w, int h, int made, int first) {
     plat_rmutex_lock(&g_pl);
     uint64_t ticket = 0;
-    if (present_image(src, VK_IMAGE_LAYOUT_GENERAL, VK_FORMAT_R8G8B8A8_UNORM, w, h, NULL, 1,
+    if (present_image(src, VK_IMAGE_LAYOUT_GENERAL, fmt, w, h, NULL, 1,
                       PR_AHEAD | (made ? PR_MADE : 0) | (first ? 0 : PR_REUSE)))
         ticket = g_flip_done + (uint64_t)g_flip_n;
     plat_rmutex_unlock(&g_pl);

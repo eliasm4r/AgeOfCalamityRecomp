@@ -224,7 +224,8 @@ void ov_operation_mode_changed(void) {
 // Diagnosis, at every present (cheat finding, #47): ACR_MEMDUMP=<main offset>[><offset>...]:<bytes> follows a pointer
 // chain as an Atmosphere cheat does (58000000 <main offset>, then 58001000 <offset> for each ">"): p = [main + first],
 // then p = [p + offset], and writes the bytes at p to <log dir>/memdump-<present>.bin every ACR_MEMDUMP_EVERY presents
-// (default 300), the address in the log. Compare two dumps around a change seen in game (rupees spent, a level up).
+// (default 300), the address in the log; ACR_MEMDUMP=@<main offset>:<bytes> dumps main's own memory. Compare two dumps
+// around a change seen in game (rupees spent, a level up).
 static void ov_memdump_tick(void) {
     static int state = -1;
     static uint64_t frames, every = 300, bytes;
@@ -244,7 +245,8 @@ static void ov_memdump_tick(void) {
     char tmp[128], *save = NULL;
     snprintf(tmp, sizeof tmp, "%s", chain);
     uint64_t p = ldr_module(0)->base;
-    for (char *t = strtok_r(tmp, ">", &save); t; t = strtok_r(NULL, ">", &save)) {
+    if (*tmp == '@') p += strtoull(tmp + 1, NULL, 16);
+    for (char *t = *tmp == '@' ? NULL : strtok_r(tmp, ">", &save); t; t = strtok_r(NULL, ">", &save)) {
         uint64_t at = p + strtoull(t, NULL, 16);
         if (!plat_mem_readable(at, 8)) {
             rt_log("memdump frame %llu: %s: %#llx is not readable", (unsigned long long)frames, chain,

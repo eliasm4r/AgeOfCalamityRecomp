@@ -140,8 +140,11 @@ static void barrier(VkCommandBuffer cb, VkImage img, VkImageLayout from, VkImage
 
 static int fill;   // the shader's: 0 none, 1 the dark sides, 2 the sides whole
 
+static int cut;   // presents left of an in-engine cutscene (0: none)
+int vk_blit_cutscene(void) { return __atomic_load_n(&cut, __ATOMIC_RELAXED) != 0; }
+
 void vk_blit_frame(void) {
-    static int hold, hero, cut;
+    static int hold, hero;
     uint8_t *pg = rt_patch_page();
     if (!pg) return;
     int32_t v = plat_xchg32((volatile int32_t *)(pg + 384), 0);
@@ -150,11 +153,11 @@ void vk_blit_frame(void) {
     else if (hold) hold--;
     if (v & 8) hero = 1;   // a hero's 3D model (vk_exec_draw.c map_clip): no fill until the picture behind it goes, so
     if (!hold) hero = 0;   // that the hero's other pages, without the model, keep the same sides
-    int was = cut;
-    if (plat_xchg32((volatile int32_t *)(pg + 456), 0)) cut = 3;   // a cutscene's script ran (patch set event)
-    else if (cut) cut--;
-    if (!was != !cut) rt_log("cutscene: %s", cut ? "starts" : "ends");
-    __atomic_store_n(&fill, cut && cfg_bool("ACR_CUTSCENE_16_9") ? 2 : hold > 1 && !hero, __ATOMIC_RELAXED);
+    int was = cut, now = was ? was - 1 : 0;
+    if (plat_xchg32((volatile int32_t *)(pg + 456), 0)) now = 3;   // a cutscene's script ran (patch set event)
+    __atomic_store_n(&cut, now, __ATOMIC_RELAXED);
+    if (!was != !now) rt_log("cutscene: %s", now ? "starts" : "ends");
+    __atomic_store_n(&fill, now && cfg_bool("ACR_CUTSCENE_16_9") ? 2 : hold > 1 && !hero, __ATOMIC_RELAXED);
 }
 
 int vk_blit_record(VkCommandBuffer cb, unsigned slot, VkImage src, VkFormat fmt, int sw, int sh, const int crop[4],

@@ -61,8 +61,10 @@ No emulator, sharper resolutions, keyboard, mouse and modern controllers.
 - **Built-in problem reports**: one button makes a zip with the logs and your PC's details, nothing of the game.
 
 The game runs at its own **30 fps** or at **60 fps** (Frame rate, in the quick menu or the full menu, applied at
-once), at the right speed in both. **Frame generation** makes pictures between the game's own, up to your screen's
-refresh rate: 240 shown on a 240 Hz screen with the game at 60.
+once), at the right speed in both. **120, 144 and 240 fps are experimental**: the game was not made for them, often
+stays under 120 even on a fast PC, and its camera jumps more near walls; cutscenes stay at 60. **Frame generation**
+makes pictures between the game's own instead, up to your screen's refresh rate: 240 shown on a 240 Hz screen with the
+game at 60.
 
 <br>
 
@@ -184,8 +186,10 @@ one does.
 |---|---|
 | <kbd>F1</kbd> or <kbd>Esc</kbd> | Options menu |
 | <kbd>F8</kbd> | Mark this moment in the logs (for a report) |
+| <kbd>F9</kbd> | Hide or show the HUD in battle |
 | <kbd>F10</kbd> | Performance overlay |
 | <kbd>F11</kbd> | Full screen |
+| <kbd>F12</kbd> | Save a picture in the `screenshots` folder |
 
 **Two players:** connect a second controller, then press the left stick on the Hyrule map (**Two players**). The
 first controller (and the keyboard and mouse) plays player 1, the second one player 2, on a split screen. Each
@@ -208,6 +212,8 @@ file or a piece of code two mods replace.
 - **Cheats of a mod**: `cheats/C3CF52BF2B05D731.txt` (game version 1.3.0), switched in **F1 > Cheats**. Cheats that change the
   game's code are built into the game: after you add or change a cheat file, the game rebuilds itself once at its next
   start (the setup opens, builds, then starts the game again).
+- **Cheats and achievements**: from the first save made with a cheat on, that save earns no more achievements. The game asks
+  before; go back to an earlier save in **F1 > Game > Saves** to earn them again.
 - **ExeFS patches** (`exefs/*.ips`, `*.pchtxt`): built in the same way. Mods with code plugins (`subsdk*`), and the rare
   patch that changes constants the recompiled code has built in, are not supported; the Mods tab says why.
 
@@ -249,9 +255,22 @@ ships only this project's own code and turns your files into the game on your PC
 <summary><b>Can it run at 120 or 144 fps on my 144 Hz screen?</b></summary>
 <br>
 
-Yes, with **Frame generation** set to Automatic in the Screen tab: the game runs at 60 and pictures are made between its
+Yes, with **Frame generation** in the Game tab or the quick menu (Automatic for your
+screen's rate, or 120, 144 or 240 shown): the game runs at 60 and pictures are made between its
 own, up to four shown for each of the game's. The controls answer about one frame later, and fast edges can shimmer a
-little. It is off while HDR is on. The game itself runs at 30 or 60: its main thread cannot hold more in busy battles.
+little.
+
+Frame rate also offers real 120, 144 and 240 fps, as experimental: the game answers faster, but it was not made for them. Its
+main thread is the limit, so it often stays under 120 whatever the graphics card (85 to 110 in a busy battle on a Ryzen 7
+5800X), and the camera jumps more near walls. In cutscenes and with frame generation on, the game stays at 60.
+</details>
+
+<details>
+<summary><b>Can I go back to an earlier save?</b></summary>
+<br>
+
+Yes: **F1 > Game > Saves** lists your last 10 saves and the last one of each day for a week. Choose one and the game restarts
+with it. The save you leave joins the list. The files are in `dist/<platform>/profile/save-backup`.
 </details>
 
 <details>
@@ -332,6 +351,8 @@ How the port works and everything measured on the game is in [`docs/NOTES.md`](d
   the game-specific knowledge comes from **[nxnative](https://github.com/seedds/nxnative)** and
   **[MacNativeGames](https://github.com/ly05010419/MacNativeGames)**; shaders are translated by
   **[Ryujinx](https://github.com/Ryubing)**'s translator.
+- The layout of the save file, which the achievements read, comes from the notes of
+  **[aoc-archipelago](https://github.com/DrPuffball/aoc-archipelago)** by DrPuffball.
 - The Brazilian Portuguese fan translation is the work of **[Triforce Heroes](https://triforce-heroes.com.br)**; the
   port only recognizes it, it does not ship it.
 - Third-party code and libraries are listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

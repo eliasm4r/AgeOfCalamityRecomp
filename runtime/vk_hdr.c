@@ -3,22 +3,17 @@
 // picture's white, "paper white") and ACR_HDR_UI_NITS (the HUD's and this menu's white), the three read when the
 // settings change. With ACR_HDR=0 nothing here runs and the present is what it was.
 //
-// The game's picture (docs/architecture.md, "HDR"). The game tonemaps its scene into an r11g11b10f target, upscales it
-// and draws the HUD into a second one (float, nothing in these passes clamps), and one last draw copies that into the
-// 8-bit sRGB window texture it presents. So:
+// The game's picture. The game tonemaps its scene into an r11g11b10f target, runs its FXAA from there into an RGBA8 sRGB
+// one, scales that into the window texture, RGBA8 sRGB too, and draws the HUD over it. So:
 // 1. vk_hdr_shader_swap: the tonemap's fragment shader becomes shaders/hdr_tonemap.frag, which keeps values above 1
 //    (relative to the HUD's white) and rolls off at the peak. It is recognised by its constants and resources, not by
 //    a hash, so another game version or translator still finds it; its SPIR-V is replaced in memory only.
-// 2. vk_hdr_draw / vk_hdr_present_source: a draw into a presented window texture that samples one float texture of
-//    its size is that copy; the present then reads the float texture instead of the window texture. Any other last
-//    draw into it leaves the window texture, decoded from sRGB: menus and movies stay SDR at the HUD's white.
-//    The present is queued before the next frame's work (vk_backend.c), so the float target is read before the game
-//    draws into it again.
+// 2. vk_hdr_wide: the RGBA8 sRGB targets are made as RGBA16F images (vk_texture.c create_tex): linear light, as an sRGB
+//    target blends and reads, without its end at 1.
 // 3. vk_hdr_encode: on the present, the crop rectangle goes to PQ code values in an RGBA16F image (shaders/hdr_encode.comp)
-//    that FSR 1 or the blit scale into the swapchain. vk_hdr_ui_*: the in-game menu draws into an RGBA8 image and
-//    shaders/hdr_ui.frag blends it onto the swapchain at the HUD's white.
-// The tonemap's approach is RenoDX's Astral Chain mod by souperman9 and Musa on ShortFuse's RenoDX (github.com/clshortfuse/renodx,
-// src/games/totk, MIT); the code is ours.
+//    that FSR 1 or the blit scale into the swapchain; to sRGB codes when the display takes no HDR10 (the tonemap then
+//    ends at 1). vk_hdr_ui_*: the in-game menu draws into an RGBA8 image and shaders/hdr_ui.frag blends it onto the
+//    swapchain at the HUD's white.
 #include "vk.h"
 
 #include <math.h>
@@ -50,7 +45,7 @@ void vk_hdr_off(void) { g_wanted = 0; }
 
 // The three nits, read again when the settings change. The replay (every draw's support buffer) and the present
 // thread read them: an update fills the snapshot not in use and then publishes it.
-typedef struct { float peak, game, ui; } Nits;
+typedef struct { float peak, game, ui, adj[4]; } Nits;   // adj: the colour adjustment (vk_color.c)
 static struct { unsigned seen; int cur; Nits snap[2]; PlatMutex lock; } N = {.seen = ~0u, .lock = PLAT_MUTEX_INIT};
 
 static Nits nits(void) {
@@ -62,6 +57,7 @@ static Nits nits(void) {
             n->peak = fmaxf((float)cfg_double("ACR_HDR_PEAK_NITS"), 80.0f);
             n->game = fmaxf((float)cfg_double("ACR_HDR_GAME_NITS"), 80.0f);
             n->ui = fmaxf((float)cfg_double("ACR_HDR_UI_NITS"), 80.0f);
+            vk_color_adjust(n->adj);
             __atomic_store_n(&N.cur, !N.cur, __ATOMIC_RELEASE);
             __atomic_store_n(&N.seen, v, __ATOMIC_RELEASE);
         }
@@ -71,6 +67,10 @@ static Nits nits(void) {
 }
 
 void vk_hdr_support(float out[4]) {
+    if (!vk_hdr_active()) {   // the display takes no HDR10: the game's own picture, which ends at 1
+        out[0] = out[1] = 1.0f, out[2] = out[3] = 0;
+        return;
+    }
     Nits n = nits();
     out[0] = n.game / n.ui;                              // the picture's white against the HUD's
     out[1] = n.peak > n.game ? n.peak / n.game : 1.0f;   // the peak against the picture's white
@@ -82,8 +82,10 @@ void vk_hdr_support(float out[4]) {
 enum { SPV_OP_NAME = 5, SPV_OP_TYPE_FLOAT = 22, SPV_OP_CONSTANT = 43, SPV_OP_DECORATE = 71, SPV_DEC_BINDING = 33,
        SPV_DEC_SET = 34 };
 
-// The variables of the game's shader, in the order of hdr_tonemap.frag's bindings 0..4.
-static const char *const tm_names[5] = {"support_buffer", "fp_t_tcb_8", "fp_t_tcb_A", "fp_c1", "fp_c3"};
+// The variables of the game's shader, in the order of hdr_tonemap.frag's bindings.
+#define TM_N 8
+static const char *const tm_names[TM_N] = {"support_buffer", "fp_t_tcb_C", "fp_t_tcb_8",  "fp_t_tcb_A",
+                                           "fp_t_tcb_E",     "fp_t_tcb_10", "fp_c1",      "fp_c5"};
 
 static int name_is(const uint32_t *a, uint32_t len, const char *s) {   // OpName operands after the id
     size_t n = strlen(s);
@@ -94,10 +96,11 @@ void vk_hdr_shader_swap(uint32_t **spirv, uint64_t *words) {
     if (!vk_hdr_wanted() || !*spirv || *words < 5) return;
     const uint32_t *w = *spirv;
     uint64_t n = *words;
-    // the game's constants: the BT.601 red weight, -1/ln 2 (e^-x as exp2), 2/3 (the grade's red weight), the bloom clamp
-    static const float want[4] = {0.298900008f, -1.44269502f, 0.666666687f, 10000.0f};
-    uint32_t float_type = 0, found = 0, ids[5] = {0}, bind[5], set[5];
-    int has_bind[5] = {0};
+    // the game's constants: the two offsets of ALEXA LogC (the grading table's coordinates), the red weight of its luma
+    // and 1 / 2.2
+    static const float want[4] = {0.386036009f, 0.0479959995f, 0.222014993f, 0.454545438f};
+    uint32_t float_type = 0, found = 0, ids[TM_N] = {0}, bind[TM_N], set[TM_N];
+    int has_bind[TM_N] = {0};
     for (uint64_t i = 5; i < n;) {
         uint32_t op = w[i] & 0xffff, len = w[i] >> 16;
         if (!len || i + len > n) return;
@@ -110,25 +113,25 @@ void vk_hdr_shader_swap(uint32_t **spirv, uint64_t *words) {
                 if (f == want[k]) found |= 1u << k;
             }
         else if (op == SPV_OP_NAME && len >= 3)
-            for (int k = 0; k < 5; k++)
+            for (int k = 0; k < TM_N; k++)
                 if (name_is(a, len, tm_names[k])) ids[k] = a[0];
         i += len;
     }
     if (found != 15) return;
-    for (int k = 0; k < 5; k++)
+    for (int k = 0; k < TM_N; k++)
         if (!ids[k]) return;
     for (uint64_t i = 5; i < n;) {   // the bindings and sets of those variables
         uint32_t op = w[i] & 0xffff, len = w[i] >> 16;
         const uint32_t *a = w + i + 1;
         if (op == SPV_OP_DECORATE && len == 4)
-            for (int k = 0; k < 5; k++)
+            for (int k = 0; k < TM_N; k++)
                 if (a[0] == ids[k]) {
                     if (a[1] == SPV_DEC_BINDING) bind[k] = a[2], has_bind[k] |= 1;
                     else if (a[1] == SPV_DEC_SET) set[k] = a[2], has_bind[k] |= 2;
                 }
         i += len;
     }
-    for (int k = 0; k < 5; k++)
+    for (int k = 0; k < TM_N; k++)
         if (has_bind[k] != 3) return;
     uint64_t m = sizeof hdr_tonemap_spv / 4;
     uint32_t *out = malloc(sizeof hdr_tonemap_spv);
@@ -143,7 +146,7 @@ void vk_hdr_shader_swap(uint32_t **spirv, uint64_t *words) {
     for (uint64_t i = 5; i < m;) {
         uint32_t op = out[i] & 0xffff, len = out[i] >> 16;
         uint32_t *a = out + i + 1;
-        if (op == SPV_OP_DECORATE && len == 4 && a[1] == SPV_DEC_BINDING && a[2] < 5) {
+        if (op == SPV_OP_DECORATE && len == 4 && a[1] == SPV_DEC_BINDING && a[2] < TM_N) {
             if (a[0] < bound) ours[a[0]] = a[2] + 1;
             a[2] = bind[a[2]];
         }
@@ -163,72 +166,22 @@ void vk_hdr_shader_swap(uint32_t **spirv, uint64_t *words) {
     rt_log("hdr: the game's tonemap shader runs as shaders/hdr_tonemap.frag (%d so far)", plat_inc32(&swaps));
 }
 
-// ---- 2. the picture the window texture is copied from
+// ---- 2. the game's 8-bit pictures
 
-int vk_hdr_track;                 // vk_exec_draw.c calls vk_hdr_draw: set at the first present with ACR_HDR=1
 static volatile int32_t g_active;   // the swapchain is HDR10 (gfx_present.c vk_hdr_set_active)
-static PlatMutex rec_lock = PLAT_MUTEX_INIT;
-static struct { VkImage win, src; VkFormat fmt; } recs[4];   // per presented window image: what the last draw copied
-static int nrecs;
 
 void vk_hdr_set_active(int on) { plat_xchg32(&g_active, on); }
 int vk_hdr_active(void) { return plat_cas32(&g_active, 0, 0); }
 
-static int is_float(VkFormat f) {
-    return f == VK_FORMAT_B10G11R11_UFLOAT_PACK32 || f == VK_FORMAT_R16G16B16A16_SFLOAT ||
-           f == VK_FORMAT_R32G32B32A32_SFLOAT;
+// The G-buffer's albedo has the same descriptor and is made wide with the rest.
+int vk_hdr_wide(const nvn_texdesc *d) {
+    return vk_hdr_wanted() && d->format == NVN_FORMAT_RGBA8_SRGB && d->target == NVN_TEXTURE_TARGET_2D && d->levels <= 1 &&
+           d->samples <= 1 && d->width >= 640 && (d->flags & NVN_TEXTURE_FLAGS_COMPRESSIBLE);
 }
 
-void vk_hdr_draw(VkExec *ex, const VkPipeInfo *info) {
-    const VkExecTarget *t = &ex->color[0];
-    if (!t->image) return;
-    int known = 0;
-    for (int i = 0; i < 4; i++)   // unlocked first look: most draws go elsewhere (a stale slot only costs the lock below)
-        known |= __atomic_load_n(&recs[i].win, __ATOMIC_RELAXED) == t->image;
-    if (!known) return;
-    VkImage src = VK_NULL_HANDLE;
-    VkFormat fmt = VK_FORMAT_UNDEFINED;
-    int ntex = 0, slot = -1;
-    for (uint32_t i = 0; i < info->n_bindings; i++) {
-        const VkPipeBinding *bd = &info->bindings[i];
-        if (bd->kind != GFX_RES_TEX || bd->stage != GFX_STAGE_FS || !bd->res) continue;
-        ntex += bd->count ? bd->count : 1;
-        if ((bd->res->type & 0x7ff) == 3 && !bd->res->separate) slot = bd->res->slot;   // a plain 2D texture
-    }
-    if (ntex == 1 && slot >= 0 && slot < 128 && ex->tex[1][slot]) {
-        const VkTexImage *s = vk_texture_by_id(NVN_HANDLE_TEX(ex->tex[1][slot]), NULL, NULL);
-        if (s && is_float(s->format) && s->width == t->width && s->height == t->height && s->samples == 1)
-            src = s->image, fmt = s->format;
-    }
-    plat_mutex_lock(&rec_lock);
-    for (int i = 0; i < nrecs; i++)
-        if (recs[i].win == t->image) recs[i].src = src, recs[i].fmt = fmt;
-    plat_mutex_unlock(&rec_lock);
-}
-
-void vk_hdr_present_source(const VkTexImage *win, VkImage *image, VkFormat *format) {
-    if (!vk_hdr_wanted()) return;
-    vk_hdr_track = 1;
-    plat_mutex_lock(&rec_lock);
-    int r = -1;
-    for (int i = 0; i < nrecs; i++)
-        if (recs[i].win == win->image) r = i;
-    if (r < 0 && nrecs < 4) r = nrecs++, recs[r].win = win->image, recs[r].src = VK_NULL_HANDLE;
-    // kept until the next draw into the window texture: a present again without a new copy shows the same picture
-    if (r >= 0 && recs[r].src && vk_hdr_active()) *image = recs[r].src, *format = recs[r].fmt;
-    plat_mutex_unlock(&rec_lock);
-    static int logged;
-    if (!logged && *image != win->image) logged = 1, rt_log("hdr: the present reads the game's float picture");
-}
-
-void vk_hdr_image_gone(VkImage image) {   // a texture image went away: forget it as window or source
-    if (!vk_hdr_track) return;   // no records before the first HDR present (vk_hdr_present_source): no lock per image
-    plat_mutex_lock(&rec_lock);
-    for (int i = 0; i < nrecs; i++) {
-        if (recs[i].src == image) recs[i].src = VK_NULL_HANDLE;
-        if (recs[i].win == image) recs[i] = recs[--nrecs], recs[nrecs] = (typeof(recs[0])){0}, i--;
-    }
-    plat_mutex_unlock(&rec_lock);
+int vk_hdr_picture(VkFormat f) {
+    return f == VK_FORMAT_R8G8B8A8_SRGB || f == VK_FORMAT_B8G8R8A8_SRGB ||
+           (f == VK_FORMAT_R16G16B16A16_SFLOAT && vk_hdr_wanted());
 }
 
 // ---- swapchain
@@ -237,6 +190,7 @@ void vk_hdr_image_gone(VkImage image) {   // a texture image went away: forget i
 // reason logged once.
 int vk_hdr_surface_format(const VkSurfaceFormatKHR *f, uint32_t n, VkSurfaceFormatKHR *out) {
     if (!vk_hdr_wanted()) return 0;
+    const int test = cfg_get("ACR_HDR_TEST") != NULL;   // without an HDR display: the PQ codes in a 10-bit SDR swapchain
     static int logged;
     if (!logged) {
         char b[1024];
@@ -247,7 +201,7 @@ int vk_hdr_surface_format(const VkSurfaceFormatKHR *f, uint32_t n, VkSurfaceForm
     }
     for (int pass = 0; pass < 2; pass++)
         for (uint32_t i = 0; i < n; i++)
-            if (f[i].colorSpace == VK_COLOR_SPACE_HDR10_ST2084_EXT &&
+            if ((f[i].colorSpace == VK_COLOR_SPACE_HDR10_ST2084_EXT || test) &&
                 f[i].format == (pass ? VK_FORMAT_A2R10G10B10_UNORM_PACK32 : VK_FORMAT_A2B10G10R10_UNORM_PACK32)) {
                 *out = f[i];
                 if (!logged) rt_log("hdr: HDR10 swapchain (format %d)", (int)f[i].format);
@@ -382,7 +336,7 @@ static int init(VkCtx *c) {
                               .addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, .maxLod = 0};
     if (!H.push || vkCreateSampler(c->device, &si, NULL, &H.sampler) != VK_SUCCESS ||
         !(H.dsl_enc = set_layout(c, enc, 2)) || !(H.dsl_ui = set_layout(c, &ui, 1)) ||
-        !(H.enc_layout = pipe_layout(c, &H.dsl_enc, VK_SHADER_STAGE_COMPUTE_BIT, 32)) ||
+        !(H.enc_layout = pipe_layout(c, &H.dsl_enc, VK_SHADER_STAGE_COMPUTE_BIT, 48)) ||
         !(H.ui_layout = pipe_layout(c, &H.dsl_ui, VK_SHADER_STAGE_FRAGMENT_BIT, 16))) {
         rt_log("hdr: the present passes could not be created; the picture goes out unconverted");
         return 0;
@@ -401,6 +355,16 @@ static int init(VkCtx *c) {
     return H.ok = 1;
 }
 
+// The encode's parameters for a picture in fmt (hdr_encode.comp's P.p and P.adj). For an SDR display the colour
+// adjustment comes after (vk_color_record).
+void vk_hdr_encode_params(VkFormat fmt, float p[8]) {
+    Nits n = nits();
+    // an sRGB format decodes itself through the view; 8-bit UNORM holds sRGB codes the shader decodes
+    int decode = fmt == VK_FORMAT_R8G8B8A8_UNORM || fmt == VK_FORMAT_B8G8R8A8_UNORM;
+    p[0] = n.ui, p[1] = n.peak, p[2] = decode ? 1.0f : 0.0f, p[3] = vk_hdr_active() ? 0.0f : 1.0f;
+    memcpy(p + 4, n.adj, sizeof n.adj);
+}
+
 VkImage vk_hdr_encode(VkCommandBuffer cb, unsigned slot, VkImage src, VkFormat fmt, const int crop[4]) {
     VkCtx *c = vk_ctx();
     if (!H.tried) init(c);
@@ -416,9 +380,6 @@ VkImage vk_hdr_encode(VkCommandBuffer cb, unsigned slot, VkImage src, VkFormat f
         H.src_view[slot] = VK_NULL_HANDLE;
         return VK_NULL_HANDLE;
     }
-    Nits n = nits();
-    // an sRGB format decodes itself through the view; 8-bit UNORM holds sRGB codes the shader decodes
-    int decode = fmt == VK_FORMAT_R8G8B8A8_UNORM || fmt == VK_FORMAT_B8G8R8A8_UNORM;
     const VkPipelineStageFlags2 CS = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, ALL = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
     barrier(cb, src, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_GENERAL, ALL, VK_ACCESS_2_MEMORY_WRITE_BIT, CS,
             VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
@@ -433,8 +394,8 @@ VkImage vk_hdr_encode(VkCommandBuffer cb, unsigned slot, VkImage src, VkFormat f
          .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, .pImageInfo = &oi}};
     vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, H.enc);
     rec_push(H.push, cb, VK_PIPELINE_BIND_POINT_COMPUTE, H.enc_layout, 0, 2, w);
-    struct { int32_t offset[2], size[2]; float p[4]; } pc = {{crop[0], crop[1]}, {crop[2], crop[3]},
-                                                            {n.ui, n.peak, decode ? 1.0f : 0.0f, 0}};
+    struct { int32_t offset[2], size[2]; float p[8]; } pc = {{crop[0], crop[1]}, {crop[2], crop[3]}, {0}};
+    vk_hdr_encode_params(fmt, pc.p);
     vkCmdPushConstants(cb, H.enc_layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof pc, &pc);
     vkCmdDispatch(cb, ((uint32_t)crop[2] + 7) / 8, ((uint32_t)crop[3] + 7) / 8, 1);
     barrier(cb, src, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_GENERAL, CS, 0, ALL, 0);

@@ -49,7 +49,8 @@
 
 #define WEAK __attribute__((weak))
 
-typedef struct { VkImage image, gen; VkFormat format; int w, h, has_crop, crop[4]; uint64_t frame, at, queued, value; } PresentJob;   // gen: its generated picture (vk_fg_present_gen)
+typedef struct { VkImage image, gen; VkFormat format; int w, h, has_crop, crop[4]; uint64_t frame, at, queued, value;
+               VkImageView motion; float share[2]; } PresentJob;   // gen: its generated picture (vk_fg_present_gen); motion: vk_dlaa_motion
 
 static PlatMutex pl = PLAT_MUTEX_INIT;
 static PlatCond pcv = PLAT_COND_INIT;   // job queued, job taken, job submitted
@@ -188,7 +189,8 @@ static void present_main(void *arg) {
         uint64_t drawn = j.gen ? vk_sync_issued() : 0;
         int pair = j.gen && vk_present_blit_pair(j.gen, j.image, j.format, j.w, j.h, j.has_crop ? j.crop : NULL);
         // frame_gen = auto: the picture is copied and others made from it; the display thread presents them all
-        int fgauto = !j.gen && vk_fgauto_record(j.image, j.format, j.w, j.h, j.has_crop ? j.crop : NULL, j.at);
+        int fgauto = !j.gen && vk_fgauto_record(j.image, j.format, j.w, j.h, j.has_crop ? j.crop : NULL, j.at, j.motion,
+                                                   j.share);
         if (!j.gen && !fgauto) vk_present_blit(j.image, VK_IMAGE_LAYOUT_GENERAL, j.format, j.w, j.h, j.has_crop ? j.crop : NULL);
         uint64_t f = vk_sync_submit(NULL, 0);   // a timeline value after the blit: deferred destruction waits for the blit too
         if (j.value && f != j.value)
@@ -256,7 +258,7 @@ static void present_image(const tex_t *t, const int crop[4], uint64_t at_ns, uin
     }
     PresentJob j = {.image = img->image, .format = img->format, .w = (int)img->width, .h = (int)img->height, .frame = frame,
                     .at = at_ns, .queued = queued, .value = value};
-    vk_hdr_present_source(img, &j.image, &j.format);   // ACR_HDR: the float picture the game copied into it, same size
+    j.motion = vk_dlaa_motion(j.share);
     vk_fg_present_swap(&j.image, &j.format);   // ACR_FG_TEST (frame generation checks): another picture in its place
     j.gen = vk_fg_present_gen(j.image);
     if (__atomic_load_n(&fg_live, __ATOMIC_RELAXED) != (j.gen != VK_NULL_HANDLE))

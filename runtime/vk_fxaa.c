@@ -190,8 +190,6 @@ static void barrier(VkCommandBuffer cb, VkImage img, VkImageLayout from, VkPipel
     vkCmdPipelineBarrier2(cb, &d);
 }
 
-static int srgb8(VkFormat f) { return f == VK_FORMAT_R8G8B8A8_SRGB || f == VK_FORMAT_B8G8R8A8_SRGB; }
-
 // The source image can take a view of the target's format: the same, or its UNORM twin.
 static int same_kind(VkFormat img, VkFormat target) {
     if (img == target) return 1;
@@ -199,12 +197,12 @@ static int same_kind(VkFormat img, VkFormat target) {
            (target == VK_FORMAT_B8G8R8A8_SRGB && img == VK_FORMAT_B8G8R8A8_UNORM);
 }
 
-// A pass that can be the tonemap: one sRGB 8-bit colour target (a whole 2D level, never in the feedback-loop layout), its
+// A pass that can be the tonemap: one sRGB 8-bit colour target (RGBA16F with HDR output) (a whole 2D level, never in the feedback-loop layout), its
 // first draw full-screen.
 static int candidate(const VkExec *ex, int32_t count) {
     const VkExecTarget *t = &ex->color[0];
     return ex->pass_ncolor == 1 && ex->pass_samples <= 1 && !ex->fbl_mask && t->image && t->img &&
-           t->img->image == t->image && !t->img->fb_learned && srgb8(t->format) && !t->is3d && !t->blocks &&
+           t->img->image == t->image && !t->img->fb_learned && vk_hdr_picture(t->format) && !t->is3d && !t->blocks &&
            t->layers == 1 && t->samples <= 1 && t->width == ex->pass_w && t->height == ex->pass_h && count >= 3 &&
            count <= 6;
 }

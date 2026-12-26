@@ -23,6 +23,7 @@
 #include <string.h>
 #include <strings.h>
 
+#include "achievements.h"
 #include "cfg.h"
 #include "cheats.h"
 #include "host.h"
@@ -446,7 +447,7 @@ static const char kBuiltin[] =
     "58001000 00000000\n" "78000000 000002C2\n" "300A0000 000000C8\n"
     "C0262200 00000000\n" "62000000 00000000 0000270F\n" "20000000\n" "78000000 00000002\n" "310A0000\n"
     "[Triple Damage]\n" "20000000\n" "[Faster Movement]\n" "20000000\n" "[Unlimited Mission Time]\n" "20000000\n"
-    "[Fast Leveling]\n" "20000000\n";
+    "[Fast Leveling]\n" "20000000\n" "[Infinite Rods and Apples]\n" "20000000\n";
 
 // ---- the file
 
@@ -805,6 +806,7 @@ void cheats_set(int i, int on) {
     plat_xchg32(&c->on, on != 0);
     c->runs = c->stores = c->changed = c->broken = 0;   // (the counts start over: cheats_frame logs them again)
     if (c->info.kind == CHEAT_CODE) rt_patch_switch(c->set, on);   // CHEAT_KEY: cheats_frame follows the buttons
+    if (on) achievements_cheat();
     cfg_set(c->info.key, on ? "1" : "0");
     rt_log("cheats: %s/%s %s", c->info.mod, c->info.name, on ? "on" : "off");
 }

@@ -123,6 +123,8 @@ void gfx_window_request_close(void) {
 }
 
 // ---- the display's refresh rate and size
+int64_t gfx_window_vblank_ns(void) { return 0; }   // SDL does not tell
+
 static void refresh_rate_update(void) {
     const SDL_DisplayMode *m = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(g_win));
     double hz = 0;

@@ -1,5 +1,54 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **The experimental 120, 144 and 240 FPS limits are back** (#61, #55), for those who prefer real frames. The game
+  was not made for them: it often stays under 120, even on a fast PC, and its camera jumps more near walls.
+- **Cutscenes stay at 60** when the limit is higher, so that an unsteady frame rate no longer shakes them. With frame
+  generation on, the whole game runs at 60 at most.
+- **Frame generation can aim for 120, 144 or 240 FPS**, besides Automatic (your screen's rate).
+- **Grass distance** (F1 > Screen): grass, flowers and bushes can be drawn up to twice as far. It is heavy on the
+  processor: try 150 % first.
+- **Distant characters** (#19, F1 > Screen): enemies and allies appear from up to twice as far, so fewer of them pop in
+  while you run. It costs very little; off by default.
+- **Hide the HUD in battle** (**F9**, or F1 > Screen): no hearts, map or messages while you fight. The pause menu keeps its own.
+- **Go back to an earlier save** (F1 > Game > Saves): the game now keeps your last 10 saves and the last one of each day for a
+  week. Your current save stays in the list, so you can return to it.
+- **Take a picture** with **F12**: saved at the size of the window in the `screenshots` folder next to the game, without
+  the black bars.
+- **Real HDR** (F1 > Screen > HDR): lava, fire, magic and the sun now go as bright as your HDR screen can, up to 1000 nits by
+  default, with their own colours. Until now the option only sent the normal picture to the HDR screen. The colour profiles work with
+  it too, and so does frame generation. HDR must also be on in Windows; applies after a restart.
+- **Infinite Rods and Apples** (#47, F1 > Cheats > Built-in): the fire, ice and lightning rods and the apples you carry
+  no longer run out in battle.
+- **Achievements** (#66): 35 for the story, the warriors, the challenges, the quests, the Koroks and the chests, plus 5 for
+  the Expansion Pass. **F1 > Achievements** lists them with your progress, and a notice appears over the game when you earn
+  one. What your save already has is recognized. RecompLauncher shows them too: nothing to set up, start the game from it.
+- **Your Discord status shows the mission and the character you are playing**, in the game's language. RecompLauncher gets
+  the same line.
+
+### Changed
+- **Cheats now stop achievements** for the save you use them on; those it has stay. The Cheats tab asks first, and going back to
+  a save from before (F1 > Game > Saves) earns them again.
+- **New F1 menu**, in the style of the Sheikah Slate: tabs along the top, a search over all the settings, sections that
+  fold, help for the selected setting, and the same look for the quick menu.
+- **Frame generation is now next to the frame rate**, in the Game tab and in the quick menu.
+- **Generated frames follow the screen's refresh** (Windows), so that 240 FPS on a 240 Hz screen is more even.
+- **Generated frames are sharper and follow fast motion better**, most of all in battles and when you run: they now
+  use the game camera's exact motion.
+- **Generated frames reach the screen more evenly when the graphics card is busy.** Some used to arrive together, so 240 FPS
+  could look like less.
+
+### Fixed
+- **The screen that stays black when a mission starts, with the music playing** (#67): at 60 FPS, a change made in the team
+  screen right before could leave the game waiting for characters that nobody was loading. The game now always finishes
+  loading your team before it leaves the map.
+- **DLSS and FSR 3.1 upscaling did nothing on 21:9, 32:9 and 16:10 pictures**, the Steam Deck's included: Quality, Balanced
+  and Performance only showed the smaller picture, stretched by the game. They now work there as at 16:9.
+- **Invisible ground, characters and enemies on the AMD BC-250** (Linux): only the sky, the smoke and the interface were
+  drawn. The game now turns off the part of the graphics driver that hides them (`RADV_DEBUG=nohiz`) on this board.
+
 ## 0.7.3
 
 ### Fixed

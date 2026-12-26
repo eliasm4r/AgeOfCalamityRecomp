@@ -592,7 +592,12 @@ static VkImageView get_view(VkExec *ex, const VkTexImage *img, const view_t *v, 
                                 .subresourceRange = {aspect, l0, nl, y0, ny}};
     VkImageViewUsageCreateInfo use = {.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_CREATE_INFO,
                                       .usage = VK_IMAGE_USAGE_SAMPLED_BIT};
-    if (img->block_views) ci.pNext = &use;   // the image's COLOR_ATTACHMENT usage is its block views' (vk_texture.c)
+    int srgb;
+    tex_srgb_twin(vf, &srgb);
+    if (!img->block_views) use.usage = img->usage & ~(VkImageUsageFlags)VK_IMAGE_USAGE_STORAGE_BIT;
+    // the image's COLOR_ATTACHMENT usage is its block views' (vk_texture.c); sRGB takes no storage (the other formats' views
+    // serve both, as the key does not tell them apart)
+    if (img->block_views || srgb) ci.pNext = &use;
     VkImageView view;
     if (vkCreateImageView(vk_ctx()->device, &ci, NULL, &view) != VK_SUCCESS) return VK_NULL_HANDLE;
     ViewNode *n = malloc(sizeof *n);
@@ -618,7 +623,10 @@ VkImageView vk_exec_target_view(const VkTexImage *img, VkFormat format, VkImageV
                                     .viewType = type, .format = format, .subresourceRange = {aspect, level, 1, base, layers}};
         VkImageViewUsageCreateInfo use = {.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_CREATE_INFO,
                                           .usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT};
-        if (blocks) ci.pNext = &use;   // not the BC image's sampling and transfer usages
+        int srgb;
+        tex_srgb_twin(format, &srgb);
+        if (!blocks) use.usage = img->usage & ~(VkImageUsageFlags)VK_IMAGE_USAGE_STORAGE_BIT;
+        if (blocks || srgb) ci.pNext = &use;   // not the BC image's sampling and transfer usages; sRGB takes no storage
         if (vkCreateImageView(vk_ctx()->device, &ci, NULL, &view) != VK_SUCCESS)
             rt_fatal("vk: render target view (format %d) could not be created", (int)format);
         ViewNode *n = malloc(sizeof *n);
@@ -633,7 +641,6 @@ VkImageView vk_exec_target_view(const VkTexImage *img, VkFormat format, VkImageV
 
 void vk_exec_image_gone(VkImage image) {
     vk_exec_bc_gone(image);
-    vk_hdr_image_gone(image);
     if (!views_by_image.klen) return;
     for (ViewNode *n = nvn_hm_del(&views_by_image, &image), *next; n; n = next) {
         next = n->next;
@@ -2515,6 +2522,44 @@ static int frame_strip_shaders(const GfxShader *vs, const GfxShader *fs) {
     return (margin > 0 || vm > 0) && spirv_hash(vs) == 0xbc173f451ae46a51ull && spirv_hash(fs) == 0x8047005488161400ull;
 }
 
+// ACR_HIDE_HUD (F9): no HUD while a battle is played. Measured (ACR_DUMP, Hyrule Field): the scene ends with the bloom's
+// small passes, one opaque draw then puts the finished picture into a target of the output's size, and the HUD's pieces
+// are blended over that target without a depth test. Those draws are skipped. The pause menu, which starts with its
+// blurred background, and the cutscenes, with their subtitles, keep theirs. Followed as vk_dlaa_pass follows the scene.
+static int hud_hidden(const VkExec *ex, const GfxShader *vs, const GfxShader *fs) {
+    static struct { uint32_t present, scene_w; unsigned cfg; int want, on, stage, menu; VkImage pic; } H = {.cfg = ~0u};
+    if (H.present != vk_exec_presents + 1) {
+        unsigned v = cfg_version();
+        if (v != H.cfg) H.cfg = v, H.want = cfg_bool("ACR_HIDE_HUD");
+        int was = H.on;
+        H.present = vk_exec_presents + 1, H.stage = H.menu = 0, H.pic = VK_NULL_HANDLE;
+        H.on = H.want && !vk_blit_cutscene() && battle_playing();
+        if (H.on != was) rt_log("hud: %s", H.on ? "hidden" : "shown");
+    }
+    if (!H.on) return 0;
+    const VkExecTarget *c = &ex->color[0], *z = &ex->depth;
+    int scene_z = z->image && z->width >= 640 && (z->format == VK_FORMAT_D32_SFLOAT || z->format == VK_FORMAT_D32_SFLOAT_S8_UINT);
+    if (ex->pass_ncolor >= 3 && scene_z) {   // the G-buffer
+        H.stage = 1;
+    } else if (H.stage == 1) {               // the light target
+        if (ex->pass_ncolor == 1 && scene_z && c->width == z->width && c->height == z->height &&
+            c->format == VK_FORMAT_B10G11R11_UFLOAT_PACK32)
+            H.stage = 2, H.scene_w = c->width;
+    } else if (H.stage == 2) {               // the bloom
+        if (ex->pass_w && ex->pass_w * 4 <= H.scene_w) H.stage = 3;
+    } else if (H.stage == 3 && ex->pass_ncolor == 1 && c->image) {
+        unsigned out[2], scene[2];
+        res_sizes(out, scene);
+        if (c->width != out[0] || c->height != out[1]) return 0;
+        if (!(ex->pipe.color.blend_en & 1)) H.pic = c->image;
+        else if (c->image == H.pic && !ex->pipe.ds.dt) {
+            if (vs && fs && spirv_hash(vs) == 0x4175f05f9fa69ab8ull && spirv_hash(fs) == 0x8937593748e0e04dull) H.menu = 1;
+            return !H.menu;
+        }
+    }
+    return 0;
+}
+
 static int prepare_draw(VkExec *ex, int prim, int32_t count, int restart) {
     if (ex->render_disabled) SKIP("rendering disabled");
     cb_res(ex);
@@ -2567,6 +2612,7 @@ static int prepare_draw(VkExec *ex, int prim, int32_t count, int restart) {
         if (fs_wait) fs = shader_for(ex, NVN_STAGE_FS, &has_fs, NULL, 1);
     }
     if (!vs || (has_fs && !fs)) SKIP(!vs ? "vertex shader failed" : "fragment shader failed");
+    if (hud_hidden(ex, vs, has_fs ? fs : NULL)) SKIP("HUD hidden");
     if (vk_dlaa_scale_draw(ex)) SKIP("dlss");       // the game's scaling draw replaced by DLSS (vk_dlaa.c)
     if (vk_fxaa_draw(ex, count)) return 0;          // FXAA drawn in place of the game's copy back (vk_fxaa.c)
     uint32_t fbl = feedback_prepare(ex, fs);
@@ -2680,7 +2726,6 @@ static int prepare_draw(VkExec *ex, int prim, int32_t count, int restart) {
     bind_vertex_buffers(ex);
     if (vk_dump_armed) vk_dump_draw(ex, &s, p, info);
     crumb_mark(ex, s.vs, s.fs ? s.fs : s.vs);
-    if (vk_hdr_track) vk_hdr_draw(ex, info);
     vk_exec_oq_draw(ex);
     return 1;
 }

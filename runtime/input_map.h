@@ -134,6 +134,7 @@ double input_stick_percent(int32_t x, int32_t y);
 
 // ---- the remapping rows' edits, on a copy of input_map. Pure.
 // action's keys (table order) / its gamepad buttons in layout, at most max; returns how many.
+int input_map_key_used(int key);   // the player bound key to an action of the game
 int input_map_keys_of(const InputMap *m, int action, uint8_t *out, int max);
 int input_map_pads_of(const InputMap *m, int action, int layout, uint8_t *out, int max);
 // Key slot (0 or 1) of action becomes key; KEY_NONE clears the slot. A key another action has moves here: returns that

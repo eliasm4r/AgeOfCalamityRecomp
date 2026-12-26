@@ -1881,6 +1881,9 @@ int kern_svc(Cpu *c, uint32_t imm) {
     case 0x7F:   // not the console's: a patch of ours asks (set pace)
         upload_room(c);
         return 1;
+    case 0x7E:   // likewise (set grassbox)
+        res_grass_box(c);
+        return 1;
     case 0x0B: {   // SleepThread(x0 ns); 0, -1, -2 yield
         int64_t ns = (int64_t)x[0];
         RtThread *t = cur(imm);

@@ -5,7 +5,9 @@ layout(local_size_x = 8, local_size_y = 8) in;
 layout(binding = 0) uniform sampler2D la;       // this level of the last frame
 layout(binding = 1) uniform sampler2D lb;       // and of the new one
 layout(binding = 2) uniform sampler2D coarse;   // the vectors of the level above (twice as coarse)
-layout(binding = 3, rgba16f) uniform writeonly image2D dst;
+layout(binding = 3) uniform sampler2D last;     // the finest vectors of the pair of frames before (in pixels)
+layout(binding = 4) uniform sampler2D cam;      // the camera's motion for each pixel of the new frame (in pixels)
+layout(binding = 5, rgba16f) uniform writeonly image2D dst;
 layout(push_constant) uniform P { float scale; int top; } pc;   // pixels in a texel of this level; 1: no level above
 vec2 inv;
 float cost(vec2 c, vec2 v) {   // v in texels of this level
@@ -24,6 +26,10 @@ void main() {
     const vec2 c = vec2(g) * 4.0 + 2.0;
     vec2 best = vec2(0.0), mean = vec2(0.0);
     float e = cost(c, best) - 0.0006;     // still first: what stands still (the HUD, a wall) stays so
+    if (e <= 0.0) {     // nothing can be better
+        imageStore(dst, g, vec4(0.0, 0.0, 0.0, 1.0));
+        return;
+    }
     if (pc.top != 0) {
         for (int y = -4; y <= 4; y++)
             for (int x = -4; x <= 4; x++) {
@@ -45,7 +51,26 @@ void main() {
             if (k < e) e = k, best = v;
         }
     }
-    for (float st = 1.0; st > 0.12; st *= 0.5) {    // then closer and closer around it
+    {
+        const vec2 u = (vec2(g) + 0.5) / vec2(imageSize(dst)), w = textureLod(last, u, 0.0).xy;
+        for (int i = 0; i < 2; i++) {   // what was here, and what has come here since
+            const vec2 v = textureLod(last, u - (i == 0 ? vec2(0.0) : w / vec2(textureSize(la, 0)) / pc.scale), 0.0).xy / pc.scale;
+            const float k = cost(c, v) + (pc.top != 0 ? 0.0003 * length(v) : 0.0006 * min(length(v - mean), 4.0));
+            if (k < e) e = k, best = v;
+        }
+    }
+    {
+        const vec2 u = (vec2(g) + 0.5) / vec2(imageSize(dst)), z = vec2(textureSize(cam, 0));
+        vec2 v = textureLod(cam, u, 0.0).xy;
+        v = textureLod(cam, u + 0.5 * v / z, 0.0).xy / pc.scale;
+        const float k = cost(c, v);     // what stands in the world moves exactly so
+        if (k < e) {
+            imageStore(dst, g, vec4(v * pc.scale, k, 1.0));
+            if (k < 0.006) return;
+            e = k, best = v;
+        }
+    }
+    for (float st = 1.0; st > 0.12 && e > 0.0; st *= 0.5) {    // then closer and closer around it
         const vec2 m = best;
         for (int i = 0; i < 8; i++) {
             const vec2 v = m + st * vec2(ivec2(int[8](1, -1, 0, 0, 1, 1, -1, -1)[i], int[8](0, 0, 1, -1, 1, -1, 1, -1)[i]));

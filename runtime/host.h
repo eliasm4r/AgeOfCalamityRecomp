@@ -298,11 +298,16 @@ uint64_t res_texpool_extra_bytes(void);                    // the game's texture
 uint64_t res_buffer_pool_extra_bytes(void);                // the game's GPU buffer pool growth (set texpool), added to the pool
 void census_start(void);                                   // census.c: the anonymous player count (ACR_SHARE_INFO)
 void discord_start(void);                                  // discord.c: the Discord profile status (ACR_DISCORD)
+void achievements_start(void);                             // achievements.c: RecompLauncher's achievements (RL_SESSION)
+// The save folder the game loads (loading) or just wrote, and the profile's.
+void achievements_save(const char *dir, const char *profile, int loading);
 void res_init(void);                                       // after rt_patches_init: the patch page and the sets
 float res_dlss_lod_bias(void);                             // ACR_DLSS upscaling: texture LOD bias (<= 0)
 void res_sizes(unsigned out[2], unsigned scene[2]);      // the output and scene sizes in effect (the game's own
                                                            // until res_init switched the sets on)
 void res_wanted(unsigned out[2]);                          // the output size ACR_OUTPUT_RES asks for
+void res_distance_live(void);                              // ACR_DRAW_DISTANCE to the game (set distance), likewise
+void res_grass_box(Cpu *c);                               // the plants' height range in a cell (set grassbox)
 void res_fov_live(void);                                   // ACR_FOV to the camera (set fov); on a settings change
 void res_present(void);                                    // at every present: ACR_DYNAMIC_RES=off keeps the scene whole
 // ---- code patches (patches.c) and the frame step (frame_rate.c)
@@ -322,7 +327,7 @@ int frame_step_interval(void);                             // vsyncs per game fr
 uint64_t frame_step_period_ns(void);                       // the time between two presents the setting asks for
 void frame_step_force_hz(int hz);                          // hold this rate over the setting (step scan), 0 releases it
 void stepscan_present(void);                               // stepscan.c: ACR_STEPSCAN diagnosis, at every present
-int frame_step_setting_hz(void);                         // the rate the setting asks for (60 while frame generation runs aside)
+int frame_step_setting_hz(void);                         // the rate the setting asks for
 double frame_step_limit_hz(void);                         // the frame rate set, 30 to 240 (overlay); 0 unknown
 int64_t frame_step_world_us(void);                         // game time since the loaded save's first frame, -1 before
                                                            // (ACR_FPS_LIMIT, live)
@@ -336,6 +341,12 @@ uint64_t frame_step_ticks(void);                           // game time since th
 int rt_ab(void);
 int rt_knob(const char *name, const char *def);
 #define RT_KNOB_ON(mode) ((mode) == 2 ? rt_ab() : (mode))
+int vk_blit_cutscene(void);   // vk_blit.c: an in-engine cutscene is playing
+int battle_playing(void);   // frame_rate.c: in a battle that is not won or lost yet
+#define PLAYING_MAX 256
+// discord.c: the names of the mission and the hero being played in the game's language, escaped for a JSON string; "" on
+// the map and in menus
+void playing_now(char mission[PLAYING_MAX], char hero[PLAYING_MAX]);
 void vk_blit_frame(void);   // vk_blit.c, each present of the game: whether the sides of a 16:9 picture are filled
 void frame_step_present(uint64_t display_ns, int interval); // nvnQueuePresentTexture: the frame's display time and
                                                            // present interval (60 Hz ticks)

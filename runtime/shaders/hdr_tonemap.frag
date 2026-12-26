@@ -1,61 +1,80 @@
 #version 450
-// The game's tonemap pass for HDR output (runtime/vk_hdr.c vk_hdr_shader_swap puts it in place of the translated
-// shader when ACR_HDR=1). Same inputs as the game's: fp_t_tcb_8 (bloom, clamped to 10000 as the game does) plus
-// fp_t_tcb_A (the scene), weights in c1[0] and the saturation grade in c3[0]. The game maps luminance and each channel
-// with 1 - e^-x, blends the two by the luminance curve squared, clamps to 0..1 and grades saturation. Here the curve is
-// the game's up to PIVOT and a straight line with its slope above, so mid-greys look as in SDR and highlights keep
-// going; the grade works on the colour divided by its largest channel above 1; a roll-off on the largest channel stops
-// at the display's peak. The output is relative to the HUD's white (1.0), which the present maps to ACR_HDR_UI_NITS.
-// Approach after RenoDX's TotK mod by souperman9 and Musa (github.com/clshortfuse/renodx, src/games/totk, MIT): its
-// "extended vanilla" curve.
-// Bindings are those of the game's translated shader: vk_hdr.c rewrites them from the original's names.
-layout(location = 0) in vec4 uv;
+// The game's tonemap pass for HDR output (runtime/vk_hdr.c vk_hdr_shader_swap puts it in place of the translated shader
+// when ACR_HDR=1). The same picture as the game's: exposure, colour fringe, light shafts, vignette, the grading table
+// (a 32x32x32 LUT read at ALEXA LogC coordinates, which holds the film curve: grey 0.7 gives 0.48, 5 and more give 1) and
+// the second table. The table ends at 1, so what is brighter than white is lost there. Here a colour brighter than PIVOT
+// is multiplied by the ratio of a straight line, with the table's own slope at PIVOT, to the table's grey: up to PIVOT
+// the picture is the game's, above it the lights keep going, in every grade. The largest channel rolls off to the
+// display's peak. The output is relative to the HUD's white (1.0), which the present maps to ACR_HDR_UI_NITS.
+// Bindings: vk_hdr.c rewrites them to the game's from the names in the original.
+layout(location = 0) in vec4 at;
 layout(location = 0) out vec4 color;
 
 layout(set = 0, binding = 0, std140) uniform SupportBuffer {
     vec4 pad[90];
-    vec4 hdr;   // byte 1440 (vk_exec_draw.c support_fill): game white / HUD white, peak / game white
+    vec4 hdr;   // byte 1440 (vk_exec_draw.c support_fill): game white / HUD white, peak / game white (1: SDR)
 } support_buffer;
-layout(set = 0, binding = 1) uniform sampler2D fp_t_tcb_8;
-layout(set = 0, binding = 2) uniform sampler2D fp_t_tcb_A;
-layout(set = 0, binding = 3, std140) uniform C1 { vec4 v[4096]; } fp_c1;
-layout(set = 0, binding = 4, std140) uniform C3 { vec4 v[4096]; } fp_c3;
+layout(set = 0, binding = 1) uniform sampler2D exposure_tex;   // fp_t_tcb_C
+layout(set = 0, binding = 2) uniform sampler2D scene;          // fp_t_tcb_8
+layout(set = 0, binding = 3) uniform sampler2D shafts;         // fp_t_tcb_A
+layout(set = 0, binding = 4) uniform sampler3D grade;          // fp_t_tcb_E
+layout(set = 0, binding = 5) uniform sampler3D grade2;         // fp_t_tcb_10
+layout(set = 0, binding = 6, std140) uniform C1 { vec4 v[4096]; } c1;   // the shader's constants
+layout(set = 0, binding = 7, std140) uniform C5 { vec4 v[4096]; } c5;   // the pass's parameters
 
-const float PIVOT = 0.18;
+const float PIVOT = 0.7;
 
-float curve(float x) {   // the game's 1 - e^-x below PIVOT, its tangent there above
-    float y0 = 1.0 - exp(-PIVOT);
-    return x <= PIVOT ? 1.0 - exp(-x) : y0 + exp(-PIVOT) * (x - PIVOT);
+float luma(vec3 c) { return c.r * 0.222014993 + c.g * c1.v[12].x + c.b * c1.v[12].y; }
+
+vec3 graded(vec3 c) {
+    return textureLod(grade, clamp(log2(c * c1.v[12].z + 0.0479959995) * c1.v[12].w + 0.386036009, 0.0, 1.0), 0.0).rgb;
 }
 
-vec3 curve3(vec3 x) { return vec3(curve(x.r), curve(x.g), curve(x.b)); }
-
-float maxc(vec3 c) { return max(c.r, max(c.g, c.b)); }
+float grey(float x) { return luma(graded(vec3(x))); }
 
 void main() {
-    vec3 x = min(texture(fp_t_tcb_8, uv.xy).rgb, vec3(10000.0)) + texture(fp_t_tcb_A, uv.xy).rgb;
-    vec4 w = fp_c1.v[0], g = fp_c3.v[0];
-    float game = support_buffer.hdr.x > 0.0 ? support_buffer.hdr.x : 1.0;
-    float peak = support_buffer.hdr.y > 1.0 ? support_buffer.hdr.y : 1.0;
+    vec2 uv = at.xy * c5.v[11].zw + c5.v[11].xy;
+    float exposure = c5.v[1].z < 0.0 ? texelFetch(exposure_tex, ivec2(0), 0).x : c5.v[1].z > 0.0 ? c5.v[1].z : 1.0;
+    vec3 c = textureLod(scene, uv, 0.0).rgb;
 
-    float lum = max(x.r * 0.2989 + x.g * w.x + x.b * w.y, 0.0);
-    float sdr = 1.0 - exp(-lum);
-    vec3 by_lum = lum > 0.0 ? x * (curve(lum) / lum) : x;
-    vec3 c = max(mix(by_lum, curve3(x), sdr * sdr), vec3(0.0));
-
-    // the game's saturation grade, on the colour scaled into 0..1 by its largest channel
-    float s = max(maxc(c), 1.0);
-    vec3 n = c / s;
-    float m = maxc(n);
-    float d = n.r * 0.6666667 + (n.g + n.b) * w.z - 1.0;
-    float grade = g.y * (1.0 - d * d) + g.x;
-    c = s * ((n - m) * grade + m);
-
-    // roll-off of the largest channel from half the peak to the peak
-    float top = maxc(c), knee = 0.5 * peak;
-    if (top > knee) {
-        float r = peak - knee;
-        c *= (knee + r * (1.0 - exp(-(top - knee) / r))) / top;
+    if (c5.v[3].x > 0.0) {   // colour fringe towards the corners: 3 to 16 reads weighted by a spectrum of three colours
+        vec2 d = uv * 2.0 - 1.0, far = d * dot(d, d) * c5.v[3].x;
+        int row = int(max(c5.v[3].y, 0.0)), n = clamp(int(length(far * 0.5 * c5.v[0].xy)), 3, 16);
+        vec3 sum = vec3(0.0), all = vec3(0.0);
+        for (int i = 0; i < n; i++) {
+            float t = float(i) / float(n);
+            vec3 w = t < 0.5 ? mix(c1.v[row].rgb, c1.v[row + 1].rgb, t * 2.0)
+                             : mix(c1.v[row + 1].rgb, c1.v[row + 2].rgb, t * 2.0 - 1.0);
+            sum += textureLod(scene, uv - far * t, 0.0).rgb * w, all += w;
+        }
+        c = sum / all;
     }
-    color = vec4(max(c, vec3(0.0)) * game, 0.0);
+    c *= exposure;
+    if (c5.v[2].z > 0.0) {   // light shafts, while the sun's place in the picture is bright
+        vec3 sun = textureLod(scene, c5.v[2].xy, 0.0).rgb * exposure;
+        if (luma(sun) > c5.v[3].w) c += sun * textureLod(shafts, uv, 0.0).rgb * c5.v[3].z;
+    }
+    if (c5.v[5].w > 0.0) {   // vignette
+        vec2 d = (uv - 0.5) * vec2(c5.v[1].x, 1.0);
+        float r = length(d), t = r > c5.v[5].y ? clamp(1.0 - (r - c5.v[5].y) * c5.v[5].z, 0.0, 1.0) : 1.0;
+        float k = t > 0.0 ? c5.v[5].x / (r * r + c5.v[5].x) : 1.0;
+        c *= 1.0 + (t * k * k - 1.0) * c5.v[5].w;
+    }
+
+    vec3 o = graded(c);
+    if (c5.v[1].y > 0.0) o = mix(o, textureLod(grade2, pow(clamp(o, 0.0, 1.0), vec3(0.454545438)), 0.0).rgb, c5.v[1].y);
+
+    float peak = support_buffer.hdr.y;
+    if (peak > 1.0) {
+        float x = luma(c);
+        if (x > PIVOT) {
+            const float S = 1.35;   // a step of the table
+            float slope = max((grey(PIVOT * S) - grey(PIVOT / S)) / (PIVOT * (S - 1.0 / S)), 0.0);
+            o *= max((grey(PIVOT) + slope * (x - PIVOT)) / max(grey(x), 1e-4), 1.0);
+        }
+        float top = max(o.r, max(o.g, o.b)), knee = 0.5 * peak;   // roll-off from half the peak to the peak
+        if (top > knee) o *= (knee + (peak - knee) * (1.0 - exp((knee - top) / (peak - knee)))) / top;
+    }
+    if (c5.v[7].x != 1.0) o = pow(abs(o), vec3(c5.v[7].x));
+    color = vec4(o * c5.v[8].z * support_buffer.hdr.x, 1.0);
 }

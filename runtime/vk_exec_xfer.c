@@ -390,6 +390,10 @@ static VkExtent3D sub_extent(const Sub *s) {
 // has one).
 static int buffer_side(const VkExec *ex, const Sub *s, uint64_t addr, uint64_t *size, VkBufferImageCopy *c,
                        VkMemSpan *span) {
+    if (s->bpb == 4 && s->img->format == VK_FORMAT_R16G16B16A16_SFLOAT) {   // made wide for HDR output (vk_hdr.c)
+        warn_once(W_FORMAT, "copy between a buffer and an HDR picture: skipped");
+        return 0;
+    }
     uint32_t wb = (s->w + (uint32_t)s->bw - 1) / (uint32_t)s->bw, hb = (s->h + (uint32_t)s->bh - 1) / (uint32_t)s->bh;
     uint64_t row = ex->copy_stride > 0 ? (uint64_t)ex->copy_stride : (uint64_t)wb * (uint64_t)s->bpb;
     if (row % (uint64_t)s->bpb || row < (uint64_t)wb * (uint64_t)s->bpb) {

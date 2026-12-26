@@ -1,5 +1,5 @@
-// Settings pages in two panes (ui/option_rows.cpp): option rows on the left, the selected (controller) or hovered (mouse)
-// row's description on the right. Each row shows a setting of the cfg table (cfg.h) and changes it through cfg_set: A or
+// Settings pages (ui/option_rows.cpp): option rows in a card, and the description of the row under the cursor in a small
+// card beside it. Each row shows a setting of the cfg table (cfg.h) and changes it through cfg_set: A or
 // a click steps it (toggle, next value), left and right step it. A row marks the default value, says "after restart" when
 // the setting is read at start, and is greyed out with a note when an environment variable fixes it.
 //
@@ -17,19 +17,32 @@ extern "C" {
 
 void opt_begin(const char *id, float scale);
 void opt_end(void);
-// The height the next pages leave free under their panes (the menu's bottom row).
-void opt_reserve_bottom(float h);
-// The height opt_reserve_bottom keeps free, for a tab that lays out its own panes (ui/amiibo_page.cpp).
-float opt_bottom(void);
+// Where the next pages go, in pixels of the screen: the rows' place, and the corner the description's card grows up from
+// (x, bottom) with its widest and tallest.
+void opt_area(ImVec2 pos, ImVec2 size, ImVec2 help, ImVec2 help_max);
+// The rows' size, for a tab that lays out its own panes (ui/amiibo_page.cpp).
+ImVec2 opt_area_size(void);
 // The next page's first row takes the controller's cursor (opening the menu, switching tabs).
 void opt_focus_first(void);
 // The row of key (or button id) takes the cursor, scrolled into view, when it is next drawn.
 void opt_focus_key(const char *key);
+// For a page that draws its own items between opt_begin and opt_end, after each one: whether it has the cursor, which it takes
+// as a row does (the page's first, opt_focus_key, the mouse).
+bool opt_take_cursor(const char *key);
 // The next row is greyed out like one the environment fixes, with note under its label and in its description.
 void opt_disable_next(UiTextId note);
 void opt_disable_next_text(const char *note);   // note must outlive the frame
 
-// Page text that is not a row: a group heading in the accent colour, a wrapped paragraph (warn: the warning colour).
+// The search: every page drawn between these two gives the rows whose name or description has query in it (capitals and
+// accents do not count), and nothing else: no heading, text, action ("##" ids) or binding row. End says none when there is
+// none, and returns how many there are. A page must not open its popups while opt_searching.
+void opt_search_begin(const char *query, float scale);
+bool opt_searching(void);
+int opt_search_end(UiTextId none);
+int opt_search_check(void);   // 1: names compare without their capitals and accents (--probe-window)
+
+// Page text that is not a row: a heading, which folds the rows up to the next one, and a wrapped paragraph (warn: the
+// warning colour).
 void opt_group(UiTextId title);
 void opt_text(UiTextId text, bool warn = false);
 
@@ -38,7 +51,7 @@ void opt_text(UiTextId text, bool warn = false);
 bool opt_toggle(const char *key, UiTextId label, UiTextId desc, bool inverted = false);
 // One name per value of the key's cfg_meta values list, in its order. When the key has no fixed default (an empty
 // def), names[0] is the automatic choice (the key unset) and names[1..] follow the values. note: a short line under
-// the value in place of the "default" mark (NULL: none).
+// the label (NULL: none).
 bool opt_choice(const char *key, UiTextId label, const UiTextId *names, int n, UiTextId desc,
                 const char *note = nullptr);
 // A choice over a list the caller builds (devices, window sizes): values[i] is written, names[i] shown; "" means the key
@@ -48,7 +61,9 @@ bool opt_choice_list(const char *key, UiTextId label, const char *const *values,
 // A row that runs an action: true on A or a click. id: unique on the page and not a setting ("##copy_info"); value:
 // shown on the right ("" none).
 bool opt_button(const char *id, UiTextId label, UiTextId desc, const char *value = "");
-// A row whose label, value, note (under the value) and description are text, not catalog ids: a mod's folder name.
+// A row that leads to a page of its own, with what is set there: true when it is chosen.
+bool opt_link(const char *id, UiTextId label, UiTextId desc, const char *value);
+// A row whose label, value, note (under the label) and description are text, not catalog ids: a mod's folder name.
 // Returns 2 (A / click), -1 / +1 (left / right), 3 / 4 (move up / down: the top / left face buttons, Ctrl+Up /
 // Ctrl+Down, the drawn arrows; movable rows only) or 0.
 int opt_text_row(const char *id, const char *label, const char *value, const char *note, const char *desc,
@@ -60,7 +75,7 @@ bool opt_toggle_text(const char *id, const char *label, const char *desc, bool o
 void opt_group_text(const char *title);
 void opt_text_str(const char *text, bool warn = false);
 // lo..hi in steps of step (left and right held for a second go ten times as fast); fmt formats the value ("%.0f %%").
-// note: a short line under the value in place of the "default" mark (NULL: none). fallback: the setting that applies
+// note: a short line under the label (NULL: none). fallback: the setting that applies
 // while key is unset; the row shows its value then, and a change sets key.
 bool opt_slider(const char *key, UiTextId label, float lo, float hi, UiTextId desc, float step = 1,
                 const char *fmt = "%g", const char *note = nullptr, const char *fallback = nullptr);

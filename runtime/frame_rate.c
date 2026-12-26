@@ -48,16 +48,18 @@ static uint64_t last_ns;
 // camera snaps in most runs above 60 fps whichever way the step is given (issue #10), and never at 60.
 #define TITLE_STATE 0x7002756220ull
 
-// ACR_FPS_LIMIT: 30 or 60. The 120, 144 and 240 of older versions and "display" give 60 (frame generation shows more:
-// vk_fgauto.cpp), other rates below 60 give 30.
+// ACR_FPS_LIMIT: 30, or 60 to 240 (one game update per frame). "display" gives 60, other rates below
+// 60 give 30.
+#define FPS_MAX 240
 static int fps_hz = -1;
 static unsigned fps_seen;
 static int fps_forced;   // frame_step_force_hz: a rate the step scan (stepscan.c) holds over the setting, 0 none
-// Frame generation (vk_fg.cpp) shows pictures made between its own frames: while it does, a rate set above 60 runs
-// the game at 60 (its own whole step, which every mission script and timer is made for: issue #35) and 120 are shown.
-// Held FG_HOLD presents after the last generated picture, so a frame without one (a load) does not flip the rate.
-#define FG_HOLD 30
-static int fg_on;
+// Frame generation (vk_fgauto.cpp) shows pictures made between its own frames: while it does, a rate set above 60 runs
+// the game at 60 (its own whole step, which every mission script and timer is made for: issue #35).
+// The same in an in-engine cutscene (vk_blit.c): its animations shook when a higher rate was not held (#55, #61).
+// Held HOLD_60 presents after the last of either, so a frame without one (a load) does not flip the rate.
+#define HOLD_60 30
+static int at_60;
 
 static int fps_setting(void) {
     if (fps_forced) return fps_forced;
@@ -70,12 +72,12 @@ static int fps_setting(void) {
         rt_log("frame rate: ACR_FPS_LIMIT=%s is not a frame rate; 30", e);
         return 30;
     }
-    return n >= 60 ? 60 : 30;
+    return n >= FPS_MAX ? FPS_MAX : n >= 60 ? (int)n : 30;
 }
 
 static int fps_parse(void) {
     int n = fps_setting();
-    return fg_on && n > 60 ? 60 : n;
+    return at_60 && n > 60 ? 60 : n;
 }
 
 int frame_step_setting_hz(void) { return fps_setting(); }
@@ -140,14 +142,15 @@ static int follow_rate(int fps, unsigned count, double sum, uint32_t ups, unsign
 
 // The battle is won (1.3.0): the battle's state, [[main + 0x277ca80]], holds its outcome at +0x58, which the mission
 // script sets: 6 none yet, 2 won, 0 and 1 lost. Its results screen lists the loot with the pause menu's Loot tab pieces.
-static int battle_won(void) {
+static uint32_t battle_outcome(void) {   // ~0u outside a battle
     uint64_t p = ldr_module(0)->base + 0x277ca80;
-    for (int i = 0; i < 2; i++) {
-        if (!plat_mem_readable(p, 8)) return 0;
-        p = *(const volatile uint64_t *)(uintptr_t)p;
-    }
-    return plat_mem_readable(p + 0x58, 4) && *(const volatile uint32_t *)(uintptr_t)(p + 0x58) == 2;
+    uint32_t v;
+    if (!plat_mem_read_safe(p, &p, 8) || !p || !plat_mem_read_safe(p, &p, 8) || !p || !plat_mem_read_safe(p + 0x58, &v, 4))
+        return ~0u;
+    return v;
 }
+static int battle_won(void) { return battle_outcome() == 2; }
+int battle_playing(void) { return battle_outcome() == 6; }
 
 // The block to the setting's rate, at every present. 30 and 60: the game's own whole steps, {30, 2} or {60, 1}. Above
 // 60, as TotK's real-time step: the game steps by the frame's real time, in 60 Hz vsyncs (the last frame's, clamped).
@@ -191,7 +194,7 @@ static void fps_block(double dt) {
         }
         vs = sum * 60.0 / (by_present ? use : ups ? ups : use);
         fps = follow_rate(fps, count, use == count ? sum : 0, ups, use);
-        if (vs < 0.25) vs = 0.25;   // (240 a second, the step scan's most)
+        if (vs < 60.0 / FPS_MAX) vs = 60.0 / FPS_MAX;
         if (vs > STEP_MAX_S * 60.0) vs = STEP_MAX_S * 60.0;
         acc += vs;
         n = (int)acc;
@@ -360,13 +363,15 @@ static void fps_at(void) {
 }
 
 void frame_step_present(uint64_t display_ns, int interval) {
-    static int fg_hold;
-    fg_hold = gfx_frame_gen_live() ? FG_HOLD : fg_hold ? fg_hold - 1 : 0;
-    if ((fg_hold > 0) != fg_on) {
-        fg_on = fg_hold > 0;
+    static int hold;
+    int fg = gfx_frame_gen_live();
+    hold = fg || vk_blit_cutscene() ? HOLD_60 : hold ? hold - 1 : 0;
+    if ((hold > 0) != at_60) {
+        at_60 = hold > 0;
         fps_hz = -1;   // fps_live reads the rate again
-        rt_log("frame rate: %s", fg_on ? "frame generation on: the game at 60, pictures made between its own"
-                                       : "frame generation off: the setting's rate");
+        if (fps_setting() > 60)
+            rt_log("frame rate: %s", !at_60 ? "the setting's rate again" : fg ? "frame generation: the game at 60"
+                                                                              : "cutscene: the game at 60");
     }
     stepscan_present();
     fps_at();

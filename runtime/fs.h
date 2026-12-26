@@ -79,5 +79,10 @@ int fs_logo_open(void);                                    // a boot logo movie 
 int fs_save_busy(void);                                    // a save is being written: a save file open for writing,
                                                            // or save data changed in the last 3 s and not committed
 int fs_save_failed(void);                                  // the last save Commit failed less than 15 s ago (menu notice)
+// The saves to go back to (F1 > Game > Saves), newest first, and when the game wrote each (POSIX time). How many.
+typedef struct { char name[48]; int64_t time; } FsSave;
+int fs_save_list(FsSave *out, int max);
+int fs_save_go_back(const char *name);                    // the next start loads that one, and the current save joins
+                                                           // the list; 0 when the request cannot be written
 void fs_save_flush(void);                                  // wait for a save Commit still running in the background;
                                                            // every exit path calls it before the process ends

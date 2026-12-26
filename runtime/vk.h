@@ -30,6 +30,10 @@ typedef struct VkCtx {
     uint32_t xfer_family;                   // a transfer-only family when the GPU has one, else gfx_family
     VkQueue gfx_queue;                      // graphics + present
     VkQueue xfer_queue;                     // equals gfx_queue when xfer_shared
+    // Presents of frame generation: a compute family that can present, or VK_NULL_HANDLE. On gfx_queue a present waits
+    // behind the game's next frame, whatever time it was asked for (gfx_present.c flip_one).
+    uint32_t present_family;
+    VkQueue present_queue;
     int xfer_shared;                        // 1: no separate queue; serialise with gfx_queue
     VmaAllocator vma;
     VkSemaphore timeline;                   // one timeline semaphore; values are issued by vk_sync.c
@@ -131,6 +135,7 @@ void vk_blit_release(void);   // before the device goes away
 // scales that one instead, crop {0, 0, w, h}); VK_NULL_HANDLE = nothing recorded. src is in GENERAL, read through a
 // view of fmt.
 VkImage vk_color_record(VkCommandBuffer cb, unsigned slot, VkImage src, VkFormat fmt, const int crop[4]);
+int vk_color_adjust(float a[4]);   // brightness (added), contrast, saturation, gamma from the settings; 0: all unchanged
 void vk_color_release(void);   // before the device goes away
 // HDR output (vk_hdr.c). vk_hdr_wanted: ACR_HDR, read once. vk_hdr_surface_format: the HDR10 surface format when wanted
 // and offered (1). vk_hdr_set_active: gfx_present.c says whether the swapchain is HDR10 (vk_hdr_active). vk_hdr_encode:
@@ -143,6 +148,7 @@ void vk_hdr_metadata(VkSwapchainKHR sc, int new_sc);
 void vk_hdr_set_active(int on);
 int vk_hdr_active(void);
 VkImage vk_hdr_encode(VkCommandBuffer cb, unsigned slot, VkImage src, VkFormat fmt, const int crop[4]);
+void vk_hdr_encode_params(VkFormat fmt, float p[8]);   // hdr_encode.comp's, for frame generation's own pass (vk_fgauto.cpp)
 VkImageView vk_hdr_ui_target(VkCommandBuffer cb, uint32_t w, uint32_t h);
 void vk_hdr_ui_compose(VkCommandBuffer cb, VkImageView dst_view, VkFormat fmt, uint32_t w, uint32_t h);
 void vk_hdr_to_srgb8(const uint8_t *in, uint8_t *out, size_t px, int a2r);
@@ -156,7 +162,7 @@ void vk_present_flip(void);
 // Frame generation "auto" (vk_fgauto.cpp): submits the blit of src (RGBA8 UNORM, GENERAL, w x h) and leaves its present
 // waiting beside the ones before it; made: not the game's frame, first: the menu overlay is laid out for it (the set's
 // next pictures show the same). Returns its ticket for vk_present_flip_to, which presents up to it; 0: no blit went out.
-uint64_t vk_present_ahead(VkImage src, int w, int h, int made, int first);
+uint64_t vk_present_ahead(VkImage src, VkFormat fmt, int w, int h, int made, int first);
 void vk_present_flip_to(uint64_t ticket);
 int vk_present_spare(void);      // how many pictures can wait at once without blocking
 void vk_present_forget(void);    // the last picture's image goes away: vk_present_again has none
@@ -364,10 +370,8 @@ typedef struct {
                                    // shadow_scale_of): width and height above are the larger ones, the game's regions
                                    // are multiplied by it
 } VkTexImage;
-// The window texture the backend presents (vk_backend.c): *image and *format become the float picture the game copied
-// into it, when the last draw into it was that copy and the swapchain is HDR10.
-void vk_hdr_present_source(const VkTexImage *win, VkImage *image, VkFormat *format);
-void vk_hdr_image_gone(VkImage image);
+int vk_hdr_wide(const nvn_texdesc *d);   // 1: a colour target of the game's made RGBA16F for HDR output (vk_hdr.c)
+int vk_hdr_picture(VkFormat f);          // 1: a format of the game's tonemapped picture: 8-bit sRGB, or its wide one
 const VkTexImage *vk_texture_get(const tex_t *t);   // created and made current; NULL for BUFFER or unmapped formats
 // A texture slot; a slot whose texture was finalized follows the live texture at the same storage (hle_nvn.c).
 const VkTexImage *vk_texture_by_id(int id, view_t *view, int *has_view);

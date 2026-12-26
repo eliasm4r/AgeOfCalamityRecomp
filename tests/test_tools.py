@@ -5,6 +5,7 @@ import argparse
 import importlib.util
 import io
 import json
+import re
 import shlex
 import shutil
 import struct
@@ -947,6 +948,22 @@ class MakePromptsTest(unittest.TestCase):
             self.assertLessEqual(ys.max(), 30, word)
             self.assertGreater(xs.min(), 0, word)
             self.assertLess(xs.max(), 59, word)
+
+
+class AchievementsTest(unittest.TestCase):
+    """achievements.json, hosted by RecompLauncher, against the names runtime/achievements.c sends."""
+
+    def test_list_matches_the_code(self):
+        rows = json.loads((ROOT / "achievements.json").read_text(encoding="utf-8"))["achievements"]
+        code = (ROOT / "runtime" / "achievements.c").read_text(encoding="utf-8")
+        self.assertEqual([(r["event"], (5, 10, 25, 50).index(r["points"])) for r in rows],
+                         [(name, int(tier)) for name, tier in re.findall(r'^        \{"(\w+)", (\d), ', code, re.M)])
+        # the game's own English titles are the launcher's
+        english = (ROOT / "runtime" / "ui_text.c").read_text(encoding="utf-8").split("[UI_ACH_TITLE] =")[1].split("};")[0]
+        self.assertEqual([r["title"] for r in rows], re.findall(r'"([^"]*)"', english))
+        self.assertEqual([r["id"] for r in rows], list(range(1, len(rows) + 1)))
+        self.assertTrue(all(r["points"] in (5, 10, 25, 50) and r["title"] and r["description"] for r in rows))
+        self.assertEqual([r["event"] for r in rows if r.get("type") == "win"], ["story_complete"])
 
 
 if __name__ == "__main__":

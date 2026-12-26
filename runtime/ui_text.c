@@ -28,11 +28,18 @@ typedef struct { const char *lang; const char *const *text; } Row;
     [UI_SWKBD_CANCEL] = cancel, [UI_SWKBD_PAD_HINT] = hint, LANG_NAMES
 
 static const char *const text_en[UI_TEXT_COUNT] = {
+    [UI_MENU_SEARCH] = "Search for a setting", [UI_MENU_SEARCH_NONE] = "No setting found.",
+    [UI_MENU_KEY_CHOOSE] = "Choose", [UI_MENU_KEY_CHANGE] = "Change",
+    [UI_MENU_KEY_SELECT] = "Select", [UI_MENU_KEY_TABS] = "Tabs",
+    [UI_MENU_KEY_BACK] = "Back", [UI_MENU_GROUP_CAMERA] = "Camera and console",
+    [UI_MENU_GROUP_OTHER] = "Other settings", [UI_MENU_GROUP_KEYS] = "Keyboard and mouse",
+    [UI_MENU_GROUP_STICKS] = "Sticks", [UI_MENU_GROUP_RUMBLE] = "Vibration",
     [UI_MENU_QUICK_TITLE] = "Age of Calamity Recomp  ·  quick menu",
     [UI_MENU_QUICK_HINT] = "Hold L3+R3 to open or close. B closes.",
     [UI_MENU_QUICK_FPS] = "Frame rate",
     [UI_MENU_QUICK_FPS_DESC] = "Images per second. 30 is the original game, 60 is smoother and uses about twice the "
-                               "CPU.",
+                               "CPU. 120 and up are experimental: the game was not made for them and often stays "
+                               "under 120, even on a fast PC. Cutscenes and frame generation keep the game at 60.",
     [UI_MENU_QUICK_RES] = "Console mode",
     [UI_MENU_QUICK_RES_DESC] = "Makes the game act as if the Switch is on TV or in handheld. Does not change the "
                                "picture size.",
@@ -40,6 +47,8 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_MENU_QUICK_RES_DOCKED] = "TV (docked)",
     [UI_MENU_QUICK_FULL] = "Full menu",
     [UI_MENU_QUICK_MARK] = "Mark this moment",
+    [UI_MENU_SHOT_SAVED] = "Picture saved in the screenshots folder",
+    [UI_MENU_SHOT_FAILED] = "The picture could not be saved",
     [UI_MENU_GAME_SAVE_FAILED] = "The game could not be saved",
     [UI_MENU_GAME_SAVE_FAILED_HINT] = "Check the free space on your disk. Your previous save is kept.",
     [UI_MENU_PAD_LOST] = "Controller disconnected",
@@ -67,6 +76,8 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_MENU_PRESENT_IN_USE] = "in use: %s",
     [UI_MENU_GPU] = "Graphics card", [UI_MENU_GPU_DESC] = "Which graphics card runs the game. Useful on a PC with two.",
     [UI_MENU_GPU_AUTO] = "Automatic",
+    [UI_MENU_HIDE_HUD] = "Hide the HUD in battle",
+    [UI_MENU_HIDE_HUD_DESC] = "No hearts, map or messages while you fight. Menus and cutscenes keep theirs. F9 switches it, F12 saves a picture.",
     [UI_MENU_PERF_OVERLAY] = "Performance overlay",
     [UI_MENU_PERF_OVERLAY_DESC] = "Shows the frame rate in the corner. Full adds CPU, GPU, memory and temperatures. F10"
                                   " changes the mode.",
@@ -131,6 +142,14 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_MENU_SHADOW_SCALE_DESC] = "Higher values make shadow edges sharper and use more GPU. Applies after a restart.",
     [UI_MENU_FOV] = "Field of view",
     [UI_MENU_FOV_DESC] = "How much of the world the camera shows, in percent of the game's own. Higher shows more around you.",
+    [UI_MENU_DISTANCE] = "Grass distance",
+    [UI_MENU_DISTANCE_DESC] = "How far grass, flowers and bushes are drawn, in percent of the game's own. Higher needs a much faster PC.",
+    [UI_MENU_FAR_UNITS] = "Distant characters",
+    [UI_MENU_FAR_UNITS_DESC] = "Enemies and allies appear from up to twice as far, so fewer of them pop in while you run.",
+    [UI_MENU_GROUP_SAVES] = "Saves", [UI_MENU_SAVES_NONE] = "No earlier save yet.",
+    [UI_MENU_SAVES_BACK] = "Go back",
+    [UI_MENU_SAVES_DESC] = "Goes back to this save. The game keeps the last 10 saves and the last one of each day. Your current save joins this list, so you can return to it.",
+    [UI_MENU_SAVES_CONFIRM] = "Go back to this save? The game restarts. Your current save stays in the list.",
     [UI_MENU_PCSS] = "Soft shadows",
     [UI_MENU_PCSS_DESC] = "Shadows stay sharp near objects and get softer further away. 0 keeps the game's original shadows.",
     [UI_MENU_DLAA] = "DLSS / FSR 3.1",
@@ -156,17 +175,21 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_MENU_FRAME_GEN] = "Frame generation",
     [UI_MENU_FRAME_GEN_DESC] = "Makes pictures between the game's own, up to your screen's refresh rate: a game at "
                                "60 shows 240 on a 240 Hz screen. The motion looks smoother; the controls answer "
-                               "about one frame later, and fast edges can shimmer a little. Off while HDR is on.",
+                               "about one frame later, and fast edges can shimmer a little."
+                               " Automatic follows the screen; 120, 144 or 240 shows that many at most.",
     [UI_MENU_FRAME_GEN_OFF] = "Off",
     [UI_MENU_FRAME_GEN_AUTO] = "Automatic",
-    [UI_MENU_FRAME_GEN_NO] = "Off while HDR is on",
     [UI_MENU_FXAA] = "Anti-aliasing (FXAA)",
     [UI_MENU_FXAA_DESC] = "Smooths jagged edges and slightly softens detail. Not used while DLSS or FSR 3.1 is on.",
 
     [UI_MENU_FPS_LIMIT] = "Frame rate",
     [UI_MENU_FPS_LIMIT_DESC] = "Images per second. 30 is the original game, 60 is smoother and uses about twice the "
-                               "CPU.",
+                               "CPU. 120 and up are experimental: the game was not made for them and often stays "
+                               "under 120, even on a fast PC. Cutscenes and frame generation keep the game at 60.",
     [UI_MENU_FPS_30] = "30 FPS", [UI_MENU_FPS_60] = "60 FPS",
+    [UI_MENU_FPS_120] = "120 FPS (experimental)",
+    [UI_MENU_FPS_144] = "144 FPS (experimental)",
+    [UI_MENU_FPS_240] = "240 FPS (experimental)",
     [UI_MENU_GAME_LANG] = "Game language",
     [UI_MENU_GAME_LANG_DESC] = "The text and voice language a new save starts with. The game keeps it in the save: "
                                "with a save, change it in the game's own Settings. Automatic follows your system.",
@@ -188,6 +211,11 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_OPEN_DESC] = "Opens the folder where mods go.",
     [UI_MENU_CHEATS_OPEN] = "Add a cheat file",
     [UI_MENU_CHEATS_OPEN_DESC] = "Makes a .txt file with the name you choose in the cheats folder next to the game and opens that folder: paste the cheats into it, or put other cheat files there (any name). Restart the game to read them.",
+    [UI_MENU_CHEATS_ASK] = "Turn on cheats?\n"
+        "The game you are playing stops earning achievements from its next save on. It keeps those it has.\n"
+        "To earn more again, go back to a save from before: F1 > Game > Saves.",
+    [UI_MENU_CHEATS_ASK_YES] = "Use cheats",
+    [UI_MENU_CHEATS_LOCKED] = "Cheats were used on this save: it earns no new achievements.",
     [UI_MENU_CHEATS_NEW_NAME] = "Name of the new cheat file:",
     [UI_MENU_CHEATS_NEW_OK] = "Create and open",
     [UI_MENU_CHEATS_NEW_BAD] = "Use a name without \\ / : * ? \" < > | and not ending with a dot or a space.",
@@ -363,7 +391,7 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_VULKAN] = "Vulkan", [UI_MENU_GROUP_DIAG] = "Diagnostics",
     [UI_RP_PLAY] = "Play it on PC", [UI_RP_JOIN] = "Join the Discord",
     [UI_MENU_DISCORD] = "Discord status",
-    [UI_MENU_DISCORD_DESC] = "Shows on your Discord profile that you are playing, and for how long. Discord must be open on this PC.",
+    [UI_MENU_DISCORD_DESC] = "Shows on your Discord profile that you are playing, the mission, your character and for how long. Discord must be open on this PC.",
     [UI_MENU_GROUP_SHARE] = "Help the project", [UI_MENU_SHARE_INFO] = "Share info",
     [UI_MENU_SHARE_INFO_DESC] = "Every 5 minutes the game sends a few anonymous numbers: system, game version, average fps, resolution and country. They show me how the game runs on players' PCs, so I know what to fix first. No name, no account, no file, no hardware id, and no IP address is kept. It costs no performance.",
     [UI_MENU_ASYNC_PREEMPT] = "Virtual core preemption",
@@ -504,15 +532,45 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_EXEFS_ON] = "Code patches in use: %d files.",
     [UI_MENU_MODS_REPLACES_BUILTIN] = "Code patches in use: %d files. They replace the port's own patch %s, which "
                                       "stays off while this mod is on.",
+    [UI_MENU_TAB_ACH] = "Achievements", "Achievement unlocked", "points", "Unlocked",
+        "Still to unlock, the closest first", "Bronze", "Silver", "Gold", "Diamond",
+    [UI_ACH_DESC] = "Finish chapter %d", "Finish the story", "Clear a story mission on Very Hard or above",
+        "Clear every story mission on Very Hard or above", "Unlock the Great Fairies", "Unlock Monk Maz Koshia",
+        "Unlock King Rhoam", "Unlock Terrako", "Unlock Calamity Ganon", "Unlock all %d warriors of the base game",
+        "Reach level %d with a warrior", "Clear %d challenges", "Clear all %d challenges of the base game",
+        "Clear a Divine Beast challenge", "Clear all %d Divine Beast challenges", "Complete %d quests",
+        "Find a Korok", "Find %d Koroks", "Find all %d Koroks", "Open %d treasure chests in story missions",
+        "Open all %d treasure chests in story missions", "Hold 100,000 rupees",
+        "Expansion Pass: unlock the Battle-Tested Guardian", "Expansion Pass: unlock Purah and Robbie",
+        "Expansion Pass: unlock Sooga", "Expansion Pass: clear the %d added story missions",
+        "Expansion Pass: clear %d EX challenges",
+    [UI_ACH_TITLE] = "Before the Storm", "Four Champions", "The Sword in the Woods", "No Room for the Yiga",
+        "The Longest Night", "The Counterattack", "A Different Ending", "Asking for Trouble",
+        "Nothing Left to Fear", "Four Sisters, One Fighter", "Ten Thousand Years of Practice",
+        "The King Takes the Field", "Every Last Part", "The Other Side", "Full Roster", "Getting Stronger",
+        "Seasoned Warrior", "As Far as It Goes", "Side Work", "Never at Rest", "Hyrule Can Count on You",
+        "Nothing Left on the Map", "At the Controls", "Four Giants", "Happy to Help", "Everyone's Friend",
+        "The Whole Kingdom Says Thanks", "Yahaha!", "Sharp Eyes", "Friend of the Forest", "No More Hiding",
+        "What's Inside?", "Off the Beaten Path", "Not One Left Closed", "Deep Pockets",
+        "One of Theirs, One of Ours", "Science Takes the Wheel", "Two Blades, One Loyalty", "The Untold Part",
+        "Lab Partner",
 };
 
 // French: the keyboard, and the whole menu and overlay (menu language "fr").
 static const char *const text_fr[UI_TEXT_COUNT] = {
+    [UI_MENU_SEARCH] = "Rechercher un réglage", [UI_MENU_SEARCH_NONE] = "Aucun réglage trouvé.",
+    [UI_MENU_KEY_CHOOSE] = "Choisir", [UI_MENU_KEY_CHANGE] = "Changer",
+    [UI_MENU_KEY_SELECT] = "Valider", [UI_MENU_KEY_TABS] = "Onglets",
+    [UI_MENU_KEY_BACK] = "Retour", [UI_MENU_GROUP_CAMERA] = "Caméra et console",
+    [UI_MENU_GROUP_OTHER] = "Autres réglages", [UI_MENU_GROUP_KEYS] = "Clavier et souris",
+    [UI_MENU_GROUP_STICKS] = "Sticks", [UI_MENU_GROUP_RUMBLE] = "Vibrations",
     [UI_MENU_QUICK_TITLE] = "Age of Calamity Recomp  ·  menu rapide",
     [UI_MENU_QUICK_HINT] = "Maintenez L3+R3 pour ouvrir ou fermer. B ferme.",
     [UI_MENU_QUICK_FPS] = "Images par seconde",
     [UI_MENU_QUICK_FPS_DESC] = "Nombre d'images par seconde. 30 est le jeu d'origine, 60 est plus fluide et demande "
-                               "environ deux fois plus de processeur.",
+                               "environ deux fois plus de processeur. 120 et plus sont expérimentaux : le jeu n'est "
+                               "pas fait pour et reste souvent sous 120, même sur un PC rapide. Les cinématiques et "
+                               "la génération d'images gardent le jeu à 60.",
     [UI_MENU_QUICK_RES] = "Mode de la console",
     [UI_MENU_QUICK_RES_DESC] = "Le jeu se comporte comme une Switch sur TV ou en portable. Ne change pas la taille de "
                                "l'image.",
@@ -520,6 +578,8 @@ static const char *const text_fr[UI_TEXT_COUNT] = {
     [UI_MENU_QUICK_RES_DOCKED] = "TV (station)",
     [UI_MENU_QUICK_FULL] = "Menu complet",
     [UI_MENU_QUICK_MARK] = "Marquer ce moment",
+    [UI_MENU_SHOT_SAVED] = "Image enregistrée dans le dossier screenshots",
+    [UI_MENU_SHOT_FAILED] = "L'image n'a pas pu être enregistrée",
     [UI_MENU_GAME_SAVE_FAILED] = "La partie n'a pas pu être sauvegardée",
     [UI_MENU_GAME_SAVE_FAILED_HINT] = "Vérifiez l'espace libre sur le disque. Votre sauvegarde précédente est conservée.",
     [UI_MENU_PAD_LOST] = "Manette déconnectée",
@@ -551,6 +611,8 @@ static const char *const text_fr[UI_TEXT_COUNT] = {
     [UI_MENU_GPU] = "Carte graphique", [UI_MENU_GPU_DESC] = "La carte graphique qui fait tourner le jeu. Utile sur un "
                                                             "PC qui en a deux.",
     [UI_MENU_GPU_AUTO] = "Automatique",
+    [UI_MENU_HIDE_HUD] = "Cacher l'interface en combat",
+    [UI_MENU_HIDE_HUD_DESC] = "Ni cœurs, ni carte, ni messages pendant le combat. Les menus et les cinématiques gardent les leurs. F9 pour basculer, F12 enregistre une image.",
     [UI_MENU_PERF_OVERLAY] = "Affichage des performances",
     [UI_MENU_PERF_OVERLAY_DESC] = "Affiche les FPS dans le coin. Complet ajoute processeur, carte graphique, mémoire et"
                                   " températures. F10 change de mode.",
@@ -619,6 +681,14 @@ static const char *const text_fr[UI_TEXT_COUNT] = {
                                   "graphique travaille. S'applique après un redémarrage.",
     [UI_MENU_FOV] = "Champ de vision",
     [UI_MENU_FOV_DESC] = "Quelle part du monde la caméra montre, en pourcentage de celle du jeu. Plus haut montre plus autour de vous.",
+    [UI_MENU_DISTANCE] = "Distance de l'herbe",
+    [UI_MENU_DISTANCE_DESC] = "Jusqu'où l'herbe, les fleurs et les buissons s'affichent, en pourcentage de celle du jeu. Plus haut demande un PC bien plus rapide.",
+    [UI_MENU_FAR_UNITS] = "Personnages éloignés",
+    [UI_MENU_FAR_UNITS_DESC] = "Les ennemis et les alliés apparaissent jusqu'à deux fois plus loin : moins d'apparitions soudaines quand vous courez.",
+    [UI_MENU_GROUP_SAVES] = "Sauvegardes", [UI_MENU_SAVES_NONE] = "Pas encore de sauvegarde précédente.",
+    [UI_MENU_SAVES_BACK] = "Y revenir",
+    [UI_MENU_SAVES_DESC] = "Revient à cette sauvegarde. Le jeu garde les 10 dernières et la dernière de chaque jour. Votre sauvegarde actuelle rejoint cette liste : vous pourrez y revenir.",
+    [UI_MENU_SAVES_CONFIRM] = "Revenir à cette sauvegarde ? Le jeu redémarre. Votre sauvegarde actuelle reste dans la liste.",
     [UI_MENU_PCSS] = "Ombres douces",
     [UI_MENU_PCSS_DESC] = "Les ombres restent nettes près des objets et s'adoucissent en s'éloignant. 0 garde les ombres d'orig"
                           "ine.",
@@ -639,18 +709,23 @@ static const char *const text_fr[UI_TEXT_COUNT] = {
     [UI_MENU_FRAME_GEN_DESC] = "Fabrique des images entre celles du jeu, jusqu'à la fréquence de votre écran : un "
                                "jeu à 60 en affiche 240 sur un écran 240 Hz. Les mouvements sont plus fluides ; les "
                                "commandes répondent environ une image plus tard et les bords rapides peuvent "
-                               "scintiller un peu. Inactif avec le HDR.",
+                               "scintiller un peu."
+                               " Automatique suit l'écran ; 120, 144 ou 240 en affiche autant au maximum.",
     [UI_MENU_FRAME_GEN_OFF] = "Désactivée",
     [UI_MENU_FRAME_GEN_AUTO] = "Automatique",
-    [UI_MENU_FRAME_GEN_NO] = "Inactive avec le HDR",
     [UI_MENU_FXAA] = "Anticrénelage (FXAA)",
     [UI_MENU_FXAA_DESC] = "Lisse les contours en escalier et adoucit un peu les détails. Inactif quand DLSS ou FSR 3.1 "
                           "est activé.",
 
     [UI_MENU_FPS_LIMIT] = "Images par seconde",
     [UI_MENU_FPS_LIMIT_DESC] = "Nombre d'images par seconde. 30 est le jeu d'origine, 60 est plus fluide et demande "
-                               "environ deux fois plus de processeur.",
+                               "environ deux fois plus de processeur. 120 et plus sont expérimentaux : le jeu n'est "
+                               "pas fait pour et reste souvent sous 120, même sur un PC rapide. Les cinématiques et "
+                               "la génération d'images gardent le jeu à 60.",
     [UI_MENU_FPS_30] = "30 FPS", [UI_MENU_FPS_60] = "60 FPS",
+    [UI_MENU_FPS_120] = "120 FPS (expérimental)",
+    [UI_MENU_FPS_144] = "144 FPS (expérimental)",
+    [UI_MENU_FPS_240] = "240 FPS (expérimental)",
     [UI_MENU_GAME_LANG] = "Langue du jeu",
     [UI_MENU_GAME_LANG_DESC] = "Langue des textes et des voix d'une nouvelle sauvegarde. Le jeu la garde dans la "
                                "sauvegarde : avec une sauvegarde, changez-la dans les Paramètres du jeu. Automatique "
@@ -675,6 +750,11 @@ static const char *const text_fr[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_OPEN_DESC] = "Ouvre le dossier où placer les mods.",
     [UI_MENU_CHEATS_OPEN] = "Ajouter un fichier de cheats",
     [UI_MENU_CHEATS_OPEN_DESC] = "Crée un fichier .txt du nom choisi dans le dossier cheats à côté du jeu et ouvre ce dossier : collez-y les cheats, ou mettez-y d'autres fichiers de cheats (n'importe quel nom). Relancez le jeu pour les lire.",
+    [UI_MENU_CHEATS_ASK] = "Activer les triches ?\n"
+        "La partie en cours ne gagnera plus de succès dès sa prochaine sauvegarde. Elle garde ceux qu'elle a.\n"
+        "Pour en gagner à nouveau, revenez à une sauvegarde d'avant : F1 > Jeu > Sauvegardes.",
+    [UI_MENU_CHEATS_ASK_YES] = "Utiliser les triches",
+    [UI_MENU_CHEATS_LOCKED] = "Des triches ont servi sur cette sauvegarde : elle ne gagne plus de succès.",
     [UI_MENU_CHEATS_NEW_NAME] = "Nom du nouveau fichier de cheats :",
     [UI_MENU_CHEATS_NEW_OK] = "Créer et ouvrir",
     [UI_MENU_CHEATS_NEW_BAD] = "Choisissez un nom sans \\ / : * ? \" < > |, qui ne finit pas par un point ou un espace.",
@@ -846,7 +926,7 @@ static const char *const text_fr[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_VULKAN] = "Vulkan", [UI_MENU_GROUP_DIAG] = "Diagnostic",
     [UI_RP_PLAY] = "Jouer sur PC", [UI_RP_JOIN] = "Rejoindre le Discord",
     [UI_MENU_DISCORD] = "Statut Discord",
-    [UI_MENU_DISCORD_DESC] = "Affiche sur ton profil Discord que tu joues, et depuis combien de temps. Discord doit être ouvert sur ce PC.",
+    [UI_MENU_DISCORD_DESC] = "Affiche sur ton profil Discord que tu joues, la mission, ton personnage et depuis combien de temps. Discord doit être ouvert sur ce PC.",
     [UI_MENU_GROUP_SHARE] = "Aider le projet", [UI_MENU_SHARE_INFO] = "Partager les infos",
     [UI_MENU_SHARE_INFO_DESC] = "Toutes les 5 minutes, le jeu envoie quelques chiffres anonymes : système, version du jeu, fps moyen, résolution et pays. Ils me montrent comment le jeu tourne chez les joueurs, pour savoir quoi corriger en premier. Aucun nom, aucun compte, aucun fichier, aucun identifiant du PC, et aucune adresse IP n'est gardée. Ça ne coûte aucune performance.",
     [UI_MENU_ASYNC_PREEMPT] = "Préemption des cœurs virtuels",
@@ -1022,20 +1102,54 @@ static const char *const text_fr[UI_TEXT_COUNT] = {
     [UI_MENU_CALIB_DONE] = "calibré",
     [UI_MENU_CALIB_FAILED] = "pas de données du gyroscope",
     [UI_MENU_CALIB_MOVED] = "elle a bougé, recommencez",
+    [UI_MENU_TAB_ACH] = "Succès", "Succès obtenu", "points", "Obtenus", "À obtenir, les plus proches d'abord",
+        "Bronze", "Argent", "Or", "Diamant",
+    [UI_ACH_DESC] = "Terminer le chapitre %d", "Terminer l'histoire",
+        "Réussir une mission d'histoire en Héroïque ou plus",
+        "Réussir toutes les missions d'histoire en Héroïque ou plus", "Débloquer les grandes fées",
+        "Débloquer le guide Miz'Kyosia", "Débloquer le roi Rhoam", "Débloquer Terrako", "Débloquer le Fléau Ganon",
+        "Débloquer les %d guerriers du jeu de base", "Atteindre le niveau %d avec un guerrier", "Réussir %d défis",
+        "Réussir les %d défis du jeu de base", "Réussir un défi de créature divine",
+        "Réussir les %d défis de créature divine", "Terminer %d quêtes", "Trouver un Korogu", "Trouver %d Korogus",
+        "Trouver les %d Korogus", "Ouvrir %d coffres dans les missions d'histoire",
+        "Ouvrir les %d coffres des missions d'histoire", "Posséder 100 000 rubis",
+        "Pass d'extension : débloquer le Gardien aguerri", "Pass d'extension : débloquer Pru'ha et Faras",
+        "Pass d'extension : débloquer Suppa", "Pass d'extension : réussir les %d missions d'histoire ajoutées",
+        "Pass d'extension : réussir %d défis EX",
+    [UI_ACH_TITLE] = "Avant la tempête", "Quatre Prodiges", "L'épée dans les bois", "Pas de place pour les Yigas",
+        "La plus longue nuit", "La contre-attaque", "Une autre fin", "Chercher les ennuis", "Plus rien à craindre",
+        "Quatre sœurs, une guerrière", "Dix mille ans d'entraînement", "Le roi entre au combat",
+        "Jusqu'à la dernière pièce", "L'autre camp", "Au grand complet", "De plus en plus fort",
+        "Une longue expérience", "Au sommet", "Petits boulots", "Jamais au repos", "Hyrule compte sur vous",
+        "Plus rien sur la carte", "Aux commandes", "Quatre géants", "Toujours là pour aider", "L'ami de tous",
+        "Tout le royaume vous dit merci", "Yahaha !", "L'œil vif", "Ami de la forêt", "Fini de se cacher",
+        "Qu'y a-t-il dedans ?", "Hors des sentiers battus", "Plus un seul fermé", "Les poches pleines",
+        "Un des leurs, un des nôtres", "La science prend le volant", "Deux lames, une loyauté",
+        "La partie jamais racontée", "Partenaire de laboratoire",
 };
 
 // Simplified Chinese: the keyboard, and the whole menu and overlay (menu language "zh-Hans", #32).
 static const char *const text_zh_hans[UI_TEXT_COUNT] = {
+    [UI_MENU_SEARCH] = "搜索设置", [UI_MENU_SEARCH_NONE] = "未找到设置。",
+    [UI_MENU_KEY_CHOOSE] = "选择", [UI_MENU_KEY_CHANGE] = "更改",
+    [UI_MENU_KEY_SELECT] = "确定", [UI_MENU_KEY_TABS] = "标签页",
+    [UI_MENU_KEY_BACK] = "返回", [UI_MENU_GROUP_CAMERA] = "镜头和主机",
+    [UI_MENU_GROUP_OTHER] = "其他设置", [UI_MENU_GROUP_KEYS] = "键盘和鼠标",
+    [UI_MENU_GROUP_STICKS] = "摇杆", [UI_MENU_GROUP_RUMBLE] = "振动",
     [UI_MENU_QUICK_TITLE] = "Age of Calamity Recomp  ·  快捷菜单",
     [UI_MENU_QUICK_HINT] = "按住 L3+R3 打开或关闭。按 B 关闭。",
     [UI_MENU_QUICK_FPS] = "帧率",
-    [UI_MENU_QUICK_FPS_DESC] = "每秒显示的画面数。30 为原版游戏，60 更流畅，CPU 占用约为两倍。",
+    [UI_MENU_QUICK_FPS_DESC] = "每秒显示的画面数。30 为原版游戏，60 更流畅，CPU 占用约为两倍。120 及以上为实验性功能"
+                               "：游戏并非为此设计，即使是高性能电脑也常常达不到 120。过场动画和帧生成时，游戏保持 "
+                               "60 帧。",
     [UI_MENU_QUICK_RES] = "主机模式",
     [UI_MENU_QUICK_RES_DESC] = "让游戏以为 Switch 处于电视模式或掌机模式。不会改变画面尺寸。",
     [UI_MENU_QUICK_RES_HANDHELD] = "掌机模式",
     [UI_MENU_QUICK_RES_DOCKED] = "电视模式（底座）",
     [UI_MENU_QUICK_FULL] = "完整菜单",
     [UI_MENU_QUICK_MARK] = "标记此刻",
+    [UI_MENU_SHOT_SAVED] = "截图已保存到 screenshots 文件夹",
+    [UI_MENU_SHOT_FAILED] = "无法保存截图",
     [UI_MENU_GAME_SAVE_FAILED] = "游戏保存失败",
     [UI_MENU_GAME_SAVE_FAILED_HINT] = "请检查磁盘剩余空间。之前的存档已保留。",
     [UI_MENU_PAD_LOST] = "手柄已断开",
@@ -1061,6 +1175,8 @@ static const char *const text_zh_hans[UI_TEXT_COUNT] = {
     [UI_MENU_PRESENT_IN_USE] = "当前使用：%s",
     [UI_MENU_GPU] = "显卡", [UI_MENU_GPU_DESC] = "运行游戏的显卡。适用于装有两块显卡的电脑。",
     [UI_MENU_GPU_AUTO] = "自动",
+    [UI_MENU_HIDE_HUD] = "战斗中隐藏 HUD",
+    [UI_MENU_HIDE_HUD_DESC] = "战斗时不显示心形、地图和消息。菜单和过场动画不受影响。按 F9 切换，按 F12 保存截图。",
     [UI_MENU_PERF_OVERLAY] = "性能信息",
     [UI_MENU_PERF_OVERLAY_DESC] = "在角落显示帧率。完整模式还会显示 CPU、GPU、内存和温度。按 F10 切换模式。",
     [UI_MENU_PERF_OFF] = "关", [UI_MENU_PERF_FPS] = "FPS", [UI_MENU_PERF_FULL] = "完整",
@@ -1117,6 +1233,14 @@ static const char *const text_zh_hans[UI_TEXT_COUNT] = {
     [UI_MENU_SHADOW_SCALE_DESC] = "数值越高阴影边缘越清晰，GPU 占用越高。重启后生效。",
     [UI_MENU_FOV] = "视野",
     [UI_MENU_FOV_DESC] = "镜头显示的范围，相对游戏原版的百分比。数值越高，看到的周围越多。",
+    [UI_MENU_DISTANCE] = "草地距离",
+    [UI_MENU_DISTANCE_DESC] = "草、花和灌木的显示距离，相对游戏原版的百分比。数值越高，对电脑性能要求越高。",
+    [UI_MENU_FAR_UNITS] = "远处角色",
+    [UI_MENU_FAR_UNITS_DESC] = "敌人和同伴最远可在两倍距离处出现，奔跑时突然冒出的情况更少。",
+    [UI_MENU_GROUP_SAVES] = "存档", [UI_MENU_SAVES_NONE] = "还没有更早的存档。",
+    [UI_MENU_SAVES_BACK] = "恢复",
+    [UI_MENU_SAVES_DESC] = "恢复到此存档。游戏会保留最近 10 个存档以及每天的最后一个。当前存档会加入此列表，之后仍可恢复。",
+    [UI_MENU_SAVES_CONFIRM] = "恢复到此存档？游戏将重启。当前存档会保留在列表中。",
     [UI_MENU_PCSS] = "柔和阴影",
     [UI_MENU_PCSS_DESC] = "阴影在靠近物体处清晰，远离处变柔和。0 保留游戏原版阴影。",
     [UI_MENU_DLAA] = "DLSS / FSR 3.1",
@@ -1137,16 +1261,21 @@ static const char *const text_zh_hans[UI_TEXT_COUNT] = {
     [UI_MENU_DLSS_PRESET_J] = "J（拖影更少）",
     [UI_MENU_FRAME_GEN] = "帧生成",
     [UI_MENU_FRAME_GEN_DESC] = "在游戏画面之间生成新画面，直到显示器的刷新率：60 帧的游戏在 240 Hz 显示器上显示 240 "
-                               "帧。动作更流畅；操作响应约慢一帧，快速移动的边缘可能略有闪烁。开启 HDR 时不可用。",
+                               "帧。动作更流畅；操作响应约慢一帧，快速移动的边缘可能略有闪烁。"
+                               "“自动”跟随显示器；120、144 或 240 为显示帧数的上限。",
     [UI_MENU_FRAME_GEN_OFF] = "关",
     [UI_MENU_FRAME_GEN_AUTO] = "自动",
-    [UI_MENU_FRAME_GEN_NO] = "开启 HDR 时不可用",
     [UI_MENU_FXAA] = "抗锯齿（FXAA）",
     [UI_MENU_FXAA_DESC] = "平滑锯齿边缘，细节会稍微变软。开启 DLSS 或 FSR 3.1 时不使用。",
 
     [UI_MENU_FPS_LIMIT] = "帧率",
-    [UI_MENU_FPS_LIMIT_DESC] = "每秒显示的画面数。30 为原版游戏，60 更流畅，CPU 占用约为两倍。",
+    [UI_MENU_FPS_LIMIT_DESC] = "每秒显示的画面数。30 为原版游戏，60 更流畅，CPU 占用约为两倍。120 及以上为实验性功能"
+                               "：游戏并非为此设计，即使是高性能电脑也常常达不到 120。过场动画和帧生成时，游戏保持 "
+                               "60 帧。",
     [UI_MENU_FPS_30] = "30 FPS", [UI_MENU_FPS_60] = "60 FPS",
+    [UI_MENU_FPS_120] = "120 FPS（实验性）",
+    [UI_MENU_FPS_144] = "144 FPS（实验性）",
+    [UI_MENU_FPS_240] = "240 FPS（实验性）",
     [UI_MENU_GAME_LANG] = "游戏语言",
     [UI_MENU_GAME_LANG_DESC] = "新存档开始时的文字和语音语言。游戏把它保存在存档里：已有存档时，请在游戏自己的设置中更改。自动：跟随系统。",
     [UI_MENU_GAME_LANG_AUTO] = "自动",
@@ -1166,6 +1295,11 @@ static const char *const text_zh_hans[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_OPEN_DESC] = "打开存放模组的文件夹。",
     [UI_MENU_CHEATS_OPEN] = "添加金手指文件",
     [UI_MENU_CHEATS_OPEN_DESC] = "在游戏旁的 cheats 文件夹中用你选的名字创建一个 .txt 文件并打开该文件夹：把金手指粘贴进去，或放入其他金手指文件（任意名称）。重启游戏以读取。",
+    [UI_MENU_CHEATS_ASK] = "要开启金手指吗？\n"
+        "当前游戏从下一次保存起将不再获得成就，已获得的会保留。\n"
+        "想再次获得成就，请回到之前的存档：F1 > 游戏 > 存档。",
+    [UI_MENU_CHEATS_ASK_YES] = "使用金手指",
+    [UI_MENU_CHEATS_LOCKED] = "此存档使用过金手指：不再获得新成就。",
     [UI_MENU_CHEATS_NEW_NAME] = "新金手指文件的名称：",
     [UI_MENU_CHEATS_NEW_OK] = "创建并打开",
     [UI_MENU_CHEATS_NEW_BAD] = "名称不能包含 \\ / : * ? \" < > |，也不能以点或空格结尾。",
@@ -1332,7 +1466,7 @@ static const char *const text_zh_hans[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_VULKAN] = "Vulkan", [UI_MENU_GROUP_DIAG] = "诊断",
     [UI_RP_PLAY] = "在电脑上玩", [UI_RP_JOIN] = "加入 Discord",
     [UI_MENU_DISCORD] = "Discord 状态",
-    [UI_MENU_DISCORD_DESC] = "在你的 Discord 个人资料上显示你正在玩，以及玩了多久。这台电脑上必须开着 Discord。",
+    [UI_MENU_DISCORD_DESC] = "在你的 Discord 个人资料上显示你正在玩、当前任务、使用的角色，以及玩了多久。这台电脑上必须开着 Discord。",
     [UI_MENU_GROUP_SHARE] = "帮助本项目", [UI_MENU_SHARE_INFO] = "分享信息",
     [UI_MENU_SHARE_INFO_DESC] = "游戏每 5 分钟发送几项匿名数据：系统、游戏版本、平均帧率、分辨率和国家。它们让我了解游戏在"
                                 "玩家电脑上的运行情况，以决定优先修复什么。不含名字、账号、文件或硬件 ID，也不保存 IP 地址。"
@@ -1453,21 +1587,40 @@ static const char *const text_zh_hans[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_EXEFS_OTHER] = "其代码补丁（exefs）是为其他游戏版本制作的。",
     [UI_MENU_MODS_EXEFS_ON] = "使用中的代码补丁：%d 个文件。",
     [UI_MENU_MODS_REPLACES_BUILTIN] = "使用中的代码补丁：%d 个文件。它们替换本移植自带的补丁 %s，该补丁在此模组开启时保持关闭。",
+    [UI_MENU_TAB_ACH] = "成就", "获得成就", "分", "已获得", "未获得（由近到远）", "青铜", "白银", "黄金", "钻石",
+    [UI_ACH_DESC] = "完成第%d章", "完成剧情", "以非常困难或更高难度完成一个剧情任务", "以非常困难或更高难度完成所有剧情任务", "解锁大妖精", "解锁导师米兹·乔西亚", "解锁海拉鲁国王",
+        "解锁特拉扣", "解锁灾厄加侬", "解锁本篇的全部%d名战士", "任意一名战士达到%d级", "完成%d个挑战", "完成本篇的全部%d个挑战", "完成一个神兽挑战", "完成全部%d个神兽挑战",
+        "完成%d个任务委托", "找到一个克洛格", "找到%d个克洛格", "找到全部%d个克洛格", "在剧情任务中打开%d个宝箱", "打开剧情任务中的全部%d个宝箱", "持有100,000卢比",
+        "扩充票：解锁身经百战的守护者", "扩充票：解锁普尔亚＆洛贝利", "扩充票：解锁斯帕", "扩充票：完成追加的%d个剧情任务", "扩充票：完成%d个Ex挑战",
+    [UI_ACH_TITLE] = "暴风雨前", "四位英杰", "林中之剑", "没有依盖队的容身之处", "最漫长的夜晚", "反击", "另一个结局", "自讨苦吃", "再无可惧", "四姐妹，一位战士",
+        "一万年的修行", "国王出阵", "直到最后一个零件", "另一边", "全员到齐", "越来越强", "身经百战", "已到顶峰", "小差事", "从不停歇", "海拉鲁信赖着你", "地图上已空无一物",
+        "坐上驾驶席", "四头巨兽", "乐于助人", "大家的朋友", "整个王国感谢你", "呀哈哈！", "目光敏锐", "森林之友", "不用再躲了", "里面有什么？", "另辟蹊径", "一个不留",
+        "腰包鼓鼓", "敌方一员，我方一员", "科学掌握方向盘", "双刃一心", "未曾讲述的故事", "研究所搭档",
 };
 
 // Traditional Chinese: the keyboard, and the whole menu and overlay (menu language "zh-Hant").
 static const char *const text_zh_hant[UI_TEXT_COUNT] = {
+    [UI_MENU_SEARCH] = "搜尋設定", [UI_MENU_SEARCH_NONE] = "找不到設定。",
+    [UI_MENU_KEY_CHOOSE] = "選擇", [UI_MENU_KEY_CHANGE] = "變更",
+    [UI_MENU_KEY_SELECT] = "確定", [UI_MENU_KEY_TABS] = "分頁",
+    [UI_MENU_KEY_BACK] = "返回", [UI_MENU_GROUP_CAMERA] = "鏡頭與主機",
+    [UI_MENU_GROUP_OTHER] = "其他設定", [UI_MENU_GROUP_KEYS] = "鍵盤與滑鼠",
+    [UI_MENU_GROUP_STICKS] = "搖桿", [UI_MENU_GROUP_RUMBLE] = "震動",
     SWKBD("文字輸入", "請輸入名字", "馬兒", "確定", "取消", "手把：A 確定，B 取消"),
     [UI_MENU_QUICK_TITLE] = "Age of Calamity Recomp  ·  快速選單",
     [UI_MENU_QUICK_HINT] = "按住 L3+R3 開啟或關閉。按 B 關閉。",
     [UI_MENU_QUICK_FPS] = "影格率",
-    [UI_MENU_QUICK_FPS_DESC] = "每秒顯示的畫面數。30 為原版遊戲，60 更流暢，CPU 負載約為兩倍。",
+    [UI_MENU_QUICK_FPS_DESC] = "每秒顯示的畫面數。30 為原版遊戲，60 更流暢，CPU 負載約為兩倍。120 以上為實驗性功能："
+                               "遊戲並非為此設計，即使是高效能電腦也常常達不到 120。過場動畫和影格生成時，遊戲維持 "
+                               "60 影格。",
     [UI_MENU_QUICK_RES] = "主機模式",
     [UI_MENU_QUICK_RES_DESC] = "讓遊戲以為 Switch 處於 TV 模式或手持模式。不會改變畫面大小。",
     [UI_MENU_QUICK_RES_HANDHELD] = "手持模式",
     [UI_MENU_QUICK_RES_DOCKED] = "TV 模式（底座）",
     [UI_MENU_QUICK_FULL] = "完整選單",
     [UI_MENU_QUICK_MARK] = "標記此刻",
+    [UI_MENU_SHOT_SAVED] = "截圖已儲存到 screenshots 資料夾",
+    [UI_MENU_SHOT_FAILED] = "無法儲存截圖",
     [UI_MENU_GAME_SAVE_FAILED] = "遊戲儲存失敗",
     [UI_MENU_GAME_SAVE_FAILED_HINT] = "請檢查磁碟剩餘空間。先前的存檔已保留。",
     [UI_MENU_PAD_LOST] = "手把已中斷連線",
@@ -1505,6 +1658,8 @@ static const char *const text_zh_hant[UI_TEXT_COUNT] = {
     [UI_MENU_GPU] = "顯示卡",
     [UI_MENU_GPU_DESC] = "執行遊戲的顯示卡。適用於裝有兩張顯示卡的電腦。",
     [UI_MENU_GPU_AUTO] = "自動",
+    [UI_MENU_HIDE_HUD] = "戰鬥中隱藏 HUD",
+    [UI_MENU_HIDE_HUD_DESC] = "戰鬥時不顯示心形、地圖和訊息。選單和過場動畫不受影響。按 F9 切換，按 F12 儲存截圖。",
     [UI_MENU_PERF_OVERLAY] = "效能資訊",
     [UI_MENU_PERF_OVERLAY_DESC] = "在角落顯示影格率。完整模式還會顯示 CPU、GPU、記憶體和溫度。按 F10 切換模式。",
     [UI_MENU_PERF_OFF] = "關",
@@ -1566,6 +1721,14 @@ static const char *const text_zh_hant[UI_TEXT_COUNT] = {
     [UI_MENU_SHADOW_SCALE_DESC] = "數值越高陰影邊緣越清晰，GPU 負載越高。重新啟動後生效。",
     [UI_MENU_FOV] = "視野",
     [UI_MENU_FOV_DESC] = "鏡頭顯示的範圍，相對遊戲原版的百分比。數值越高，看到的周圍越多。",
+    [UI_MENU_DISTANCE] = "草地距離",
+    [UI_MENU_DISTANCE_DESC] = "草、花和灌木的顯示距離，相對遊戲原版的百分比。數值越高，對電腦效能要求越高。",
+    [UI_MENU_FAR_UNITS] = "遠處角色",
+    [UI_MENU_FAR_UNITS_DESC] = "敵人和同伴最遠可在兩倍距離處出現，奔跑時突然冒出的情況更少。",
+    [UI_MENU_GROUP_SAVES] = "存檔", [UI_MENU_SAVES_NONE] = "還沒有更早的存檔。",
+    [UI_MENU_SAVES_BACK] = "恢復",
+    [UI_MENU_SAVES_DESC] = "恢復到此存檔。遊戲會保留最近 10 個存檔以及每天的最後一個。目前的存檔會加入此列表，之後仍可恢復。",
+    [UI_MENU_SAVES_CONFIRM] = "恢復到此存檔？遊戲將重新啟動。目前的存檔會保留在列表中。",
     [UI_MENU_PCSS] = "柔和陰影",
     [UI_MENU_PCSS_DESC] = "陰影在靠近物體處清晰，遠離處變柔和。0 保留遊戲原版陰影。",
     [UI_MENU_DLAA] = "DLSS / FSR 3.1",
@@ -1590,16 +1753,21 @@ static const char *const text_zh_hant[UI_TEXT_COUNT] = {
     [UI_MENU_DLSS_PRESET_J] = "J（殘影更少）",
     [UI_MENU_FRAME_GEN] = "影格生成",
     [UI_MENU_FRAME_GEN_DESC] = "在遊戲畫面之間生成新畫面，直到螢幕的更新率：60 格的遊戲在 240 Hz 螢幕上顯示 240 "
-                               "格。動作更流暢；操作回應約慢一格，快速移動的邊緣可能略有閃爍。開啟 HDR 時無法使用。",
+                               "格。動作更流暢；操作回應約慢一格，快速移動的邊緣可能略有閃爍。"
+                               "「自動」會跟隨螢幕；120、144 或 240 為顯示格數的上限。",
     [UI_MENU_FRAME_GEN_OFF] = "關",
     [UI_MENU_FRAME_GEN_AUTO] = "自動",
-    [UI_MENU_FRAME_GEN_NO] = "開啟 HDR 時無法使用",
     [UI_MENU_FXAA] = "反鋸齒（FXAA）",
     [UI_MENU_FXAA_DESC] = "平滑鋸齒邊緣，細節會稍微變軟。開啟 DLSS 或 FSR 3.1 時不使用。",
     [UI_MENU_FPS_LIMIT] = "影格率",
-    [UI_MENU_FPS_LIMIT_DESC] = "每秒顯示的畫面數。30 為原版遊戲，60 更流暢，CPU 負載約為兩倍。",
+    [UI_MENU_FPS_LIMIT_DESC] = "每秒顯示的畫面數。30 為原版遊戲，60 更流暢，CPU 負載約為兩倍。120 以上為實驗性功能："
+                               "遊戲並非為此設計，即使是高效能電腦也常常達不到 120。過場動畫和影格生成時，遊戲維持 "
+                               "60 影格。",
     [UI_MENU_FPS_30] = "30 FPS",
     [UI_MENU_FPS_60] = "60 FPS",
+    [UI_MENU_FPS_120] = "120 FPS（實驗性）",
+    [UI_MENU_FPS_144] = "144 FPS（實驗性）",
+    [UI_MENU_FPS_240] = "240 FPS（實驗性）",
     [UI_MENU_GAME_LANG] = "遊戲語言",
     [UI_MENU_GAME_LANG_DESC] = "新存檔開始時的文字和語音語言。遊戲把它保存在存檔裡：已有存檔時，請在遊戲本身的設定中更改。自動：跟隨系統。",
     [UI_MENU_GAME_LANG_AUTO] = "自動",
@@ -1618,6 +1786,11 @@ static const char *const text_zh_hant[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_OPEN_DESC] = "開啟存放模組的資料夾。",
     [UI_MENU_CHEATS_OPEN] = "新增金手指檔案",
     [UI_MENU_CHEATS_OPEN_DESC] = "在遊戲旁的 cheats 資料夾中用你選的名稱建立一個 .txt 檔案並開啟該資料夾：把金手指貼進去，或放入其他金手指檔案（任意名稱）。重新啟動遊戲以讀取。",
+    [UI_MENU_CHEATS_ASK] = "要開啟金手指嗎？\n"
+        "目前的遊戲從下一次存檔起將不再獲得成就，已獲得的會保留。\n"
+        "想再次獲得成就，請回到之前的存檔：F1 > 遊戲 > 存檔。",
+    [UI_MENU_CHEATS_ASK_YES] = "使用金手指",
+    [UI_MENU_CHEATS_LOCKED] = "此存檔使用過金手指：不再獲得新成就。",
     [UI_MENU_CHEATS_NEW_NAME] = "新金手指檔案的名稱：",
     [UI_MENU_CHEATS_NEW_OK] = "建立並開啟",
     [UI_MENU_CHEATS_NEW_BAD] = "名稱不能包含 \\ / : * ? \" < > |，也不能以點或空格結尾。",
@@ -1850,7 +2023,7 @@ static const char *const text_zh_hant[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_SHARE] = "協助本專案",
     [UI_RP_PLAY] = "在電腦上玩", [UI_RP_JOIN] = "加入 Discord",
     [UI_MENU_DISCORD] = "Discord 狀態",
-    [UI_MENU_DISCORD_DESC] = "在你的 Discord 個人檔案上顯示你正在玩，以及玩了多久。這台電腦上必須開著 Discord。",
+    [UI_MENU_DISCORD_DESC] = "在你的 Discord 個人檔案上顯示你正在玩、目前的任務、使用的角色，以及玩了多久。這台電腦上必須開著 Discord。",
     [UI_MENU_SHARE_INFO] = "分享資訊",
     [UI_MENU_SHARE_INFO_DESC] = "遊戲每 5 分鐘傳送幾項匿名資料：系統、遊戲版本、平均影格率、解析度和國家。它們讓我了解遊戲在玩家電腦上的執行情況，"
                                 "以決定優先修正什麼。不含名字、帳號、檔案或硬體 ID，也不保存 IP 位址。不影響效能。",
@@ -2006,16 +2179,33 @@ static const char *const text_zh_hant[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_EXEFS_OTHER] = "其程式碼修補（exefs）是為其他遊戲版本製作的。",
     [UI_MENU_MODS_EXEFS_ON] = "使用中的程式碼修補：%d 個檔案。",
     [UI_MENU_MODS_REPLACES_BUILTIN] = "使用中的程式碼修補：%d 個檔案。它們取代本移植內建的修補 %s，該修補在此模組開啟時保持關閉。",
+    [UI_MENU_TAB_ACH] = "成就", "獲得成就", "分", "已獲得", "未獲得（由近到遠）", "青銅", "白銀", "黃金", "鑽石",
+    [UI_ACH_DESC] = "完成第%d章", "完成劇情", "以非常困難或更高難度完成一個劇情任務", "以非常困難或更高難度完成所有劇情任務", "解鎖大妖精", "解鎖導師米茲‧喬西亞", "解鎖海拉魯國王",
+        "解鎖特拉扣", "解鎖災厄加儂", "解鎖本篇的全部%d名戰士", "任意一名戰士達到%d級", "完成%d個挑戰", "完成本篇的全部%d個挑戰", "完成一個神獸挑戰", "完成全部%d個神獸挑戰",
+        "完成%d個任務委託", "找到一個克洛格", "找到%d個克洛格", "找到全部%d個克洛格", "在劇情任務中打開%d個寶箱", "打開劇情任務中的全部%d個寶箱", "持有100,000盧比",
+        "擴充票：解鎖身經百戰的守護者", "擴充票：解鎖普爾亞＆洛貝利", "擴充票：解鎖斯帕", "擴充票：完成追加的%d個劇情任務", "擴充票：完成%d個Ex挑戰",
+    [UI_ACH_TITLE] = "暴風雨前", "四位英傑", "林中之劍", "沒有依蓋隊的容身之處", "最漫長的夜晚", "反擊", "另一個結局", "自討苦吃", "再無可懼", "四姐妹，一位戰士",
+        "一萬年的修行", "國王出陣", "直到最後一個零件", "另一邊", "全員到齊", "越來越強", "身經百戰", "已到頂峰", "小差事", "從不停歇", "海拉魯信賴著你", "地圖上已空無一物",
+        "坐上駕駛席", "四頭巨獸", "樂於助人", "大家的朋友", "整個王國感謝你", "呀哈哈！", "目光敏銳", "森林之友", "不用再躲了", "裡面有什麼？", "另闢蹊徑", "一個不留",
+        "腰包鼓鼓", "敵方一員，我方一員", "科學掌握方向盤", "雙刃一心", "未曾講述的故事", "研究所搭檔",
 };
 
 // Spanish: the keyboard, and the whole menu and overlay (menu language "es").
 static const char *const text_es[UI_TEXT_COUNT] = {
+    [UI_MENU_SEARCH] = "Buscar un ajuste", [UI_MENU_SEARCH_NONE] = "No se encontró ningún ajuste.",
+    [UI_MENU_KEY_CHOOSE] = "Elegir", [UI_MENU_KEY_CHANGE] = "Cambiar",
+    [UI_MENU_KEY_SELECT] = "Aceptar", [UI_MENU_KEY_TABS] = "Pestañas",
+    [UI_MENU_KEY_BACK] = "Volver", [UI_MENU_GROUP_CAMERA] = "Cámara y consola",
+    [UI_MENU_GROUP_OTHER] = "Otros ajustes", [UI_MENU_GROUP_KEYS] = "Teclado y ratón",
+    [UI_MENU_GROUP_STICKS] = "Palancas", [UI_MENU_GROUP_RUMBLE] = "Vibración",
     SWKBD("Introducir texto", "Introduce un nombre", "Caballo", "Aceptar", "Cancelar", "Mando: A = Aceptar, B = Cancelar"),
     [UI_MENU_QUICK_TITLE] = "Age of Calamity Recomp  ·  menú rápido",
     [UI_MENU_QUICK_HINT] = "Mantén L3+R3 para abrir o cerrar. B cierra.",
     [UI_MENU_QUICK_FPS] = "Fotogramas por segundo",
     [UI_MENU_QUICK_FPS_DESC] = "Imágenes por segundo. 30 es el juego original, 60 es más fluido y usa el doble de "
-                               "CPU.",
+                               "CPU. 120 o más es experimental: el juego no está hecho para ello y suele quedarse "
+                               "por debajo de 120, incluso en un PC rápido. Las cinemáticas y la generación de "
+                               "fotogramas mantienen el juego a 60.",
     [UI_MENU_QUICK_RES] = "Modo de consola",
     [UI_MENU_QUICK_RES_DESC] = "Hace que el juego actúe como si la Switch estuviera en el televisor o en modo portátil"
                                ". No cambia el tamaño de la imagen.",
@@ -2023,6 +2213,8 @@ static const char *const text_es[UI_TEXT_COUNT] = {
     [UI_MENU_QUICK_RES_DOCKED] = "Televisor (base)",
     [UI_MENU_QUICK_FULL] = "Menú completo",
     [UI_MENU_QUICK_MARK] = "Marcar este momento",
+    [UI_MENU_SHOT_SAVED] = "Imagen guardada en la carpeta screenshots",
+    [UI_MENU_SHOT_FAILED] = "No se pudo guardar la imagen",
     [UI_MENU_GAME_SAVE_FAILED] = "No se pudo guardar la partida",
     [UI_MENU_GAME_SAVE_FAILED_HINT] = "Comprueba el espacio libre del disco. Se conserva la partida guardada anterior.",
     [UI_MENU_PAD_LOST] = "Mando desconectado",
@@ -2055,6 +2247,8 @@ static const char *const text_es[UI_TEXT_COUNT] = {
     [UI_MENU_GPU] = "Tarjeta gráfica",
     [UI_MENU_GPU_DESC] = "Qué tarjeta gráfica ejecuta el juego. Útil en un PC con dos.",
     [UI_MENU_GPU_AUTO] = "Automática",
+    [UI_MENU_HIDE_HUD] = "Ocultar el HUD en combate",
+    [UI_MENU_HIDE_HUD_DESC] = "Sin corazones, mapa ni mensajes durante el combate. Los menús y las escenas conservan los suyos. F9 lo cambia, F12 guarda una imagen.",
     [UI_MENU_PERF_OVERLAY] = "Indicador de rendimiento",
     [UI_MENU_PERF_OVERLAY_DESC] = "Muestra los FPS en la esquina. Completo añade CPU, GPU, memoria y temperaturas. F10"
                                   " cambia el modo.",
@@ -2124,6 +2318,14 @@ static const char *const text_es[UI_TEXT_COUNT] = {
                                   "lica tras reiniciar.",
     [UI_MENU_FOV] = "Campo de visión",
     [UI_MENU_FOV_DESC] = "Cuánto del mundo muestra la cámara, en porcentaje del original. Más alto muestra más a tu alrededor.",
+    [UI_MENU_DISTANCE] = "Distancia de la hierba",
+    [UI_MENU_DISTANCE_DESC] = "Hasta dónde se dibujan la hierba, las flores y los arbustos, en porcentaje del original. Más alto exige un PC mucho más rápido.",
+    [UI_MENU_FAR_UNITS] = "Personajes lejanos",
+    [UI_MENU_FAR_UNITS_DESC] = "Enemigos y aliados aparecen hasta el doble de lejos: surgen menos de repente mientras corres.",
+    [UI_MENU_GROUP_SAVES] = "Partidas guardadas", [UI_MENU_SAVES_NONE] = "Aún no hay partidas anteriores.",
+    [UI_MENU_SAVES_BACK] = "Volver",
+    [UI_MENU_SAVES_DESC] = "Vuelve a esta partida. El juego conserva las 10 últimas y la última de cada día. Tu partida actual se añade a la lista para que puedas volver a ella.",
+    [UI_MENU_SAVES_CONFIRM] = "¿Volver a esta partida? El juego se reinicia. Tu partida actual se queda en la lista.",
     [UI_MENU_PCSS] = "Sombras suaves",
     [UI_MENU_PCSS_DESC] = "Las sombras son nítidas cerca de los objetos y más suaves a lo lejos. 0 mantiene las sombras origina"
                           "les.",
@@ -2152,15 +2354,20 @@ static const char *const text_es[UI_TEXT_COUNT] = {
     [UI_MENU_FRAME_GEN_DESC] = "Crea imágenes entre las del juego, hasta la frecuencia de tu pantalla: un juego a "
                                "60 muestra 240 en una pantalla de 240 Hz. El movimiento es más fluido; los "
                                "controles responden un fotograma más tarde y los bordes rápidos pueden parpadear un "
-                               "poco. Desactivada con HDR.",
+                               "poco."
+                               " Automática sigue la pantalla; 120, 144 o 240 muestra esa cantidad como máximo.",
     [UI_MENU_FRAME_GEN_OFF] = "No",
     [UI_MENU_FRAME_GEN_AUTO] = "Automática",
-    [UI_MENU_FRAME_GEN_NO] = "Desactivada con HDR",
     [UI_MENU_FXAA] = "Antialiasing (FXAA)",
     [UI_MENU_FXAA_DESC] = "Suaviza los bordes dentados y difumina un poco el detalle. No se usa con DLSS o FSR 3.1.",
     [UI_MENU_FPS_LIMIT] = "Fotogramas por segundo",
     [UI_MENU_FPS_LIMIT_DESC] = "Imágenes por segundo. 30 es el juego original, 60 es más fluido y usa el doble de "
-                               "CPU.",
+                               "CPU. 120 o más es experimental: el juego no está hecho para ello y suele quedarse "
+                               "por debajo de 120, incluso en un PC rápido. Las cinemáticas y la generación de "
+                               "fotogramas mantienen el juego a 60.",
+    [UI_MENU_FPS_120] = "120 FPS (experimental)",
+    [UI_MENU_FPS_144] = "144 FPS (experimental)",
+    [UI_MENU_FPS_240] = "240 FPS (experimental)",
     [UI_MENU_GAME_LANG] = "Idioma del juego",
     [UI_MENU_GAME_LANG_DESC] = "Idioma de textos y voces con el que empieza una partida nueva. El juego lo guarda en "
                                "la partida: si ya tienes una, cámbialo en los Ajustes del propio juego. Automático "
@@ -2185,6 +2392,11 @@ static const char *const text_es[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_OPEN_DESC] = "Abre la carpeta donde van los mods.",
     [UI_MENU_CHEATS_OPEN] = "Añadir un archivo de trucos",
     [UI_MENU_CHEATS_OPEN_DESC] = "Crea un archivo .txt con el nombre que elijas en la carpeta cheats junto al juego y abre esa carpeta: pega ahí los trucos o pon otros archivos de trucos (cualquier nombre). Reinicia el juego para leerlos.",
+    [UI_MENU_CHEATS_ASK] = "¿Activar los trucos?\n"
+        "La partida actual dejará de conseguir logros a partir de su próximo guardado. Conserva los que tiene.\n"
+        "Para volver a conseguirlos, regresa a un guardado anterior: F1 > Juego > Partidas guardadas.",
+    [UI_MENU_CHEATS_ASK_YES] = "Usar trucos",
+    [UI_MENU_CHEATS_LOCKED] = "Se han usado trucos en esta partida: no consigue más logros.",
     [UI_MENU_CHEATS_NEW_NAME] = "Nombre del nuevo archivo de trucos:",
     [UI_MENU_CHEATS_NEW_OK] = "Crear y abrir",
     [UI_MENU_CHEATS_NEW_BAD] = "Usa un nombre sin \\ / : * ? \" < > | que no termine en punto ni espacio.",
@@ -2420,7 +2632,7 @@ static const char *const text_es[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_SHARE] = "Ayudar al proyecto",
     [UI_RP_PLAY] = "Juega en PC", [UI_RP_JOIN] = "Únete al Discord",
     [UI_MENU_DISCORD] = "Estado de Discord",
-    [UI_MENU_DISCORD_DESC] = "Muestra en tu perfil de Discord que estás jugando y desde hace cuánto. Discord debe estar abierto en este PC.",
+    [UI_MENU_DISCORD_DESC] = "Muestra en tu perfil de Discord que estás jugando, la misión, tu personaje y desde hace cuánto. Discord debe estar abierto en este PC.",
     [UI_MENU_SHARE_INFO] = "Compartir información",
     [UI_MENU_SHARE_INFO_DESC] = "Cada 5 minutos el juego envía algunos datos anónimos: sistema, versión del juego, FPS"
                                 " medios, resolución y país. Me muestran cómo funciona el juego en los PC de los jugad"
@@ -2585,15 +2797,49 @@ static const char *const text_es[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_EXEFS_ON] = "Parches de código en uso: %d archivos.",
     [UI_MENU_MODS_REPLACES_BUILTIN] = "Parches de código en uso: %d archivos. Reemplazan el parche propio del port %s,"
                                       " que queda desactivado mientras este mod esté activo.",
+    [UI_MENU_TAB_ACH] = "Logros", "Logro conseguido", "puntos", "Conseguidos",
+        "Por conseguir, los más cercanos primero", "Bronce", "Plata", "Oro", "Diamante",
+    [UI_ACH_DESC] = "Termina el capítulo %d", "Termina la historia",
+        "Supera una misión de la historia en Muy difícil o más",
+        "Supera todas las misiones de la historia en Muy difícil o más", "Desbloquea a las grandes hadas",
+        "Desbloquea al monje Makkosh", "Desbloquea al rey Rhoam", "Desbloquea a Terrak",
+        "Desbloquea a Ganon, el Cataclismo", "Desbloquea a los %d guerreros del juego base",
+        "Alcanza el nivel %d con un guerrero", "Supera %d desafíos", "Supera los %d desafíos del juego base",
+        "Supera un desafío de bestia divina", "Supera los %d desafíos de bestias divinas", "Completa %d encargos",
+        "Encuentra un kolog", "Encuentra %d kologs", "Encuentra a los %d kologs",
+        "Abre %d cofres en misiones de la historia", "Abre los %d cofres de las misiones de la historia",
+        "Reúne 100.000 rupias", "Pase de expansión: desbloquea al guardián de batalla",
+        "Pase de expansión: desbloquea a Prunia y Rotver", "Pase de expansión: desbloquea a Sogg",
+        "Pase de expansión: supera las %d misiones de historia añadidas",
+        "Pase de expansión: supera %d desafíos EX",
+    [UI_ACH_TITLE] = "Antes de la tormenta", "Cuatro elegidos", "La espada del bosque",
+        "No hay sitio para los Yiga", "La noche más larga", "El contraataque", "Un final distinto",
+        "Buscando problemas", "Ya nada que temer", "Cuatro hermanas, una guerrera", "Diez mil años de práctica",
+        "El rey entra en batalla", "Hasta la última pieza", "El otro bando", "La plantilla al completo",
+        "Cada vez más fuerte", "Guerrero veterano", "Hasta lo más alto", "Trabajillos", "Sin descanso",
+        "Hyrule cuenta contigo", "Nada más en el mapa", "A los mandos", "Cuatro gigantes",
+        "Siempre dispuesto a ayudar", "Amigo de todos", "Todo el reino te da las gracias", "¡Yahaha!",
+        "Vista de lince", "Amigo del bosque", "Se acabó el escondite", "¿Qué habrá dentro?", "Fuera del camino",
+        "Ni uno cerrado", "Los bolsillos llenos", "Uno de ellos, uno de los nuestros",
+        "La ciencia toma el volante", "Dos espadas, una lealtad", "La parte nunca contada",
+        "Compañero de laboratorio",
 };
 
 // Brazilian Portuguese: the keyboard, and the whole menu and overlay (menu language "pt-BR").
 static const char *const text_pt_br[UI_TEXT_COUNT] = {
+    [UI_MENU_SEARCH] = "Buscar uma opção", [UI_MENU_SEARCH_NONE] = "Nenhuma opção encontrada.",
+    [UI_MENU_KEY_CHOOSE] = "Escolher", [UI_MENU_KEY_CHANGE] = "Alterar",
+    [UI_MENU_KEY_SELECT] = "Confirmar", [UI_MENU_KEY_TABS] = "Abas",
+    [UI_MENU_KEY_BACK] = "Voltar", [UI_MENU_GROUP_CAMERA] = "Câmera e console",
+    [UI_MENU_GROUP_OTHER] = "Outras opções", [UI_MENU_GROUP_KEYS] = "Teclado e mouse",
+    [UI_MENU_GROUP_STICKS] = "Analógicos", [UI_MENU_GROUP_RUMBLE] = "Vibração",
     SWKBD("Entrada de texto", "Digite um nome", "Cavalo", "OK", "Cancelar", "Controle: A = OK, B = Cancelar"),
     [UI_MENU_QUICK_TITLE] = "Age of Calamity Recomp  ·  menu rápido",
     [UI_MENU_QUICK_HINT] = "Segure L3+R3 para abrir ou fechar. B fecha.",
     [UI_MENU_QUICK_FPS] = "Taxa de quadros",
-    [UI_MENU_QUICK_FPS_DESC] = "Imagens por segundo. 30 é o jogo original, 60 é mais fluido e usa o dobro de CPU.",
+    [UI_MENU_QUICK_FPS_DESC] = "Imagens por segundo. 30 é o jogo original, 60 é mais fluido e usa o dobro de CPU. "
+                               "120 ou mais é experimental: o jogo não foi feito para isso e costuma ficar abaixo de "
+                               "120, mesmo em um PC rápido. As cenas e a geração de quadros mantêm o jogo a 60.",
     [UI_MENU_QUICK_RES] = "Modo do console",
     [UI_MENU_QUICK_RES_DESC] = "Faz o jogo agir como se o Switch estivesse na TV ou no modo portátil. Não muda o taman"
                                "ho da imagem.",
@@ -2601,6 +2847,8 @@ static const char *const text_pt_br[UI_TEXT_COUNT] = {
     [UI_MENU_QUICK_RES_DOCKED] = "TV (dock)",
     [UI_MENU_QUICK_FULL] = "Menu completo",
     [UI_MENU_QUICK_MARK] = "Marcar este momento",
+    [UI_MENU_SHOT_SAVED] = "Imagem salva na pasta screenshots",
+    [UI_MENU_SHOT_FAILED] = "Não foi possível salvar a imagem",
     [UI_MENU_GAME_SAVE_FAILED] = "Não foi possível salvar o jogo",
     [UI_MENU_GAME_SAVE_FAILED_HINT] = "Verifique o espaço livre no disco. O save anterior foi mantido.",
     [UI_MENU_PAD_LOST] = "Controle desconectado",
@@ -2633,6 +2881,8 @@ static const char *const text_pt_br[UI_TEXT_COUNT] = {
     [UI_MENU_GPU] = "Placa de vídeo",
     [UI_MENU_GPU_DESC] = "Qual placa de vídeo roda o jogo. Útil em um PC com duas.",
     [UI_MENU_GPU_AUTO] = "Automática",
+    [UI_MENU_HIDE_HUD] = "Ocultar o HUD em batalha",
+    [UI_MENU_HIDE_HUD_DESC] = "Sem corações, mapa ou mensagens durante a luta. Menus e cenas mantêm os seus. F9 alterna, F12 salva uma imagem.",
     [UI_MENU_PERF_OVERLAY] = "Indicador de desempenho",
     [UI_MENU_PERF_OVERLAY_DESC] = "Mostra o FPS no canto. Completo adiciona CPU, GPU, memória e temperaturas. F10 troc"
                                   "a o modo.",
@@ -2699,6 +2949,14 @@ static const char *const text_pt_br[UI_TEXT_COUNT] = {
                                   " após reiniciar.",
     [UI_MENU_FOV] = "Campo de visão",
     [UI_MENU_FOV_DESC] = "Quanto do mundo a câmera mostra, em porcentagem do original. Mais alto mostra mais ao seu redor.",
+    [UI_MENU_DISTANCE] = "Distância da grama",
+    [UI_MENU_DISTANCE_DESC] = "Até onde a grama, as flores e os arbustos aparecem, em porcentagem do original. Mais alto exige um PC bem mais rápido.",
+    [UI_MENU_FAR_UNITS] = "Personagens distantes",
+    [UI_MENU_FAR_UNITS_DESC] = "Inimigos e aliados aparecem até duas vezes mais longe: menos deles surgem do nada enquanto você corre.",
+    [UI_MENU_GROUP_SAVES] = "Saves", [UI_MENU_SAVES_NONE] = "Ainda não há saves anteriores.",
+    [UI_MENU_SAVES_BACK] = "Voltar",
+    [UI_MENU_SAVES_DESC] = "Volta a este save. O jogo guarda os 10 últimos e o último de cada dia. O seu save atual entra nesta lista, para você poder voltar a ele.",
+    [UI_MENU_SAVES_CONFIRM] = "Voltar a este save? O jogo reinicia. O seu save atual fica na lista.",
     [UI_MENU_PCSS] = "Sombras suaves",
     [UI_MENU_PCSS_DESC] = "As sombras ficam nítidas perto dos objetos e mais suaves longe deles. 0 mantém as sombras originais.",
     [UI_MENU_DLAA_DESC] = "Suaviza as bordas e reduz a cintilação da imagem 3D. Usa NVIDIA DLSS em placas RTX e AMD FSR 3.1 nas"
@@ -2725,16 +2983,20 @@ static const char *const text_pt_br[UI_TEXT_COUNT] = {
     [UI_MENU_FRAME_GEN] = "Geração de quadros",
     [UI_MENU_FRAME_GEN_DESC] = "Cria imagens entre as do jogo, até a taxa de atualização da sua tela: um jogo a 60 "
                                "mostra 240 em uma tela de 240 Hz. O movimento fica mais fluido; os controles "
-                               "respondem um quadro mais tarde e bordas rápidas podem cintilar um pouco. Desligada "
-                               "com HDR.",
+                               "respondem um quadro mais tarde e bordas rápidas podem cintilar um pouco."
+                               " Automática segue a tela; 120, 144 ou 240 mostra no máximo essa quantidade.",
     [UI_MENU_FRAME_GEN_OFF] = "Desligada",
     [UI_MENU_FRAME_GEN_AUTO] = "Automática",
-    [UI_MENU_FRAME_GEN_NO] = "Desligada com HDR",
     [UI_MENU_FXAA] = "Antisserrilhamento (FXAA)",
     [UI_MENU_FXAA_DESC] = "Suaviza as bordas serrilhadas e deixa os detalhes um pouco mais suaves. Não é usado com DLS"
                           "S ou FSR 3.1.",
     [UI_MENU_FPS_LIMIT] = "Taxa de quadros",
-    [UI_MENU_FPS_LIMIT_DESC] = "Imagens por segundo. 30 é o jogo original, 60 é mais fluido e usa o dobro de CPU.",
+    [UI_MENU_FPS_LIMIT_DESC] = "Imagens por segundo. 30 é o jogo original, 60 é mais fluido e usa o dobro de CPU. "
+                               "120 ou mais é experimental: o jogo não foi feito para isso e costuma ficar abaixo de "
+                               "120, mesmo em um PC rápido. As cenas e a geração de quadros mantêm o jogo a 60.",
+    [UI_MENU_FPS_120] = "120 FPS (experimental)",
+    [UI_MENU_FPS_144] = "144 FPS (experimental)",
+    [UI_MENU_FPS_240] = "240 FPS (experimental)",
     [UI_MENU_GAME_LANG] = "Idioma do jogo",
     [UI_MENU_GAME_LANG_DESC] = "Idioma dos textos e vozes com que um novo jogo salvo começa. O jogo o guarda no "
                                "salvamento: se você já tem um, mude nas Configurações do próprio jogo. Automático "
@@ -2758,6 +3020,11 @@ static const char *const text_pt_br[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_OPEN_DESC] = "Abre a pasta onde ficam os mods.",
     [UI_MENU_CHEATS_OPEN] = "Adicionar um arquivo de cheats",
     [UI_MENU_CHEATS_OPEN_DESC] = "Cria um arquivo .txt com o nome escolhido na pasta cheats ao lado do jogo e abre essa pasta: cole os cheats nele ou coloque outros arquivos de cheats (qualquer nome). Reinicie o jogo para lê-los.",
+    [UI_MENU_CHEATS_ASK] = "Ativar os cheats?\n"
+        "O jogo atual deixa de ganhar conquistas a partir do próximo salvamento. Ele mantém as que já tem.\n"
+        "Para voltar a ganhar, retorne a um salvamento anterior: F1 > Jogo > Saves.",
+    [UI_MENU_CHEATS_ASK_YES] = "Usar cheats",
+    [UI_MENU_CHEATS_LOCKED] = "Cheats foram usados neste salvamento: ele não ganha novas conquistas.",
     [UI_MENU_CHEATS_NEW_NAME] = "Nome do novo arquivo de cheats:",
     [UI_MENU_CHEATS_NEW_OK] = "Criar e abrir",
     [UI_MENU_CHEATS_NEW_BAD] = "Use um nome sem \\ / : * ? \" < > | que não termine em ponto ou espaço.",
@@ -2980,7 +3247,7 @@ static const char *const text_pt_br[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_SHARE] = "Ajudar o projeto",
     [UI_RP_PLAY] = "Jogue no PC", [UI_RP_JOIN] = "Entre no Discord",
     [UI_MENU_DISCORD] = "Status do Discord",
-    [UI_MENU_DISCORD_DESC] = "Mostra no seu perfil do Discord que você está jogando e há quanto tempo. O Discord precisa estar aberto neste PC.",
+    [UI_MENU_DISCORD_DESC] = "Mostra no seu perfil do Discord que você está jogando, a missão, seu personagem e há quanto tempo. O Discord precisa estar aberto neste PC.",
     [UI_MENU_SHARE_INFO] = "Compartilhar informações",
     [UI_MENU_SHARE_INFO_DESC] = "A cada 5 minutos o jogo envia alguns dados anônimos: sistema, versão do jogo, FPS méd"
                                 "io, resolução e país. Eles me mostram como o jogo roda nos PCs dos jogadores, para eu"
@@ -3140,16 +3407,47 @@ static const char *const text_pt_br[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_EXEFS_ON] = "Patches de código em uso: %d arquivos.",
     [UI_MENU_MODS_REPLACES_BUILTIN] = "Patches de código em uso: %d arquivos. Eles substituem o patch próprio do port "
                                       "%s, que fica desligado enquanto este mod estiver ligado.",
+    [UI_MENU_TAB_ACH] = "Conquistas", "Conquista obtida", "pontos", "Obtidas",
+        "A obter, as mais próximas primeiro", "Bronze", "Prata", "Ouro", "Diamante",
+    [UI_ACH_DESC] = "Termine o capítulo %d", "Termine a história",
+        "Conclua uma missão da história em Muito difícil ou mais",
+        "Conclua todas as missões da história em Muito difícil ou mais", "Desbloqueie as Grandes Fadas",
+        "Desbloqueie o monge Maz Koshia", "Desbloqueie o rei Rhoam", "Desbloqueie Terrako",
+        "Desbloqueie Calamity Ganon", "Desbloqueie os %d guerreiros do jogo base",
+        "Alcance o nível %d com um guerreiro", "Conclua %d desafios", "Conclua os %d desafios do jogo base",
+        "Conclua um desafio de Fera Divina", "Conclua os %d desafios de Feras Divinas", "Conclua %d tarefas",
+        "Encontre um Korok", "Encontre %d Koroks", "Encontre os %d Koroks", "Abra %d baús em missões da história",
+        "Abra os %d baús das missões da história", "Tenha 100.000 rúpias",
+        "Passe de Expansão: desbloqueie o Guardião veterano", "Passe de Expansão: desbloqueie Purah e Robbie",
+        "Passe de Expansão: desbloqueie Sooga", "Passe de Expansão: conclua as %d missões da história adicionadas",
+        "Passe de Expansão: conclua %d desafios EX",
+    [UI_ACH_TITLE] = "Antes da tempestade", "Quatro campeões", "A espada na floresta", "Sem lugar para os Yiga",
+        "A noite mais longa", "O contra-ataque", "Um final diferente", "Procurando encrenca", "Nada mais a temer",
+        "Quatro irmãs, uma guerreira", "Dez mil anos de treino", "O rei entra em campo", "Até a última peça",
+        "O outro lado", "Elenco completo", "Cada vez mais forte", "Guerreiro experiente", "Até o topo", "Bicos",
+        "Sem descanso", "Hyrule conta com você", "Nada mais no mapa", "No comando", "Quatro gigantes",
+        "Sempre pronto para ajudar", "Amigo de todos", "O reino inteiro agradece", "Yahaha!", "Olhos de águia",
+        "Amigo da floresta", "Chega de se esconder", "O que tem dentro?", "Fora do caminho", "Nenhum fechado",
+        "Bolsos cheios", "Um deles, um dos nossos", "A ciência assume o volante", "Duas lâminas, uma lealdade",
+        "A parte nunca contada", "Parceiro de laboratório",
 };
 
 // German: the keyboard, and the whole menu and overlay (menu language "de").
 static const char *const text_de[UI_TEXT_COUNT] = {
+    [UI_MENU_SEARCH] = "Einstellung suchen", [UI_MENU_SEARCH_NONE] = "Keine Einstellung gefunden.",
+    [UI_MENU_KEY_CHOOSE] = "Wählen", [UI_MENU_KEY_CHANGE] = "Ändern",
+    [UI_MENU_KEY_SELECT] = "Bestätigen", [UI_MENU_KEY_TABS] = "Reiter",
+    [UI_MENU_KEY_BACK] = "Zurück", [UI_MENU_GROUP_CAMERA] = "Kamera und Konsole",
+    [UI_MENU_GROUP_OTHER] = "Weitere Einstellungen", [UI_MENU_GROUP_KEYS] = "Tastatur und Maus",
+    [UI_MENU_GROUP_STICKS] = "Sticks", [UI_MENU_GROUP_RUMBLE] = "Vibration",
     SWKBD("Texteingabe", "Gib einen Namen ein", "Pferd", "OK", "Abbrechen", "Controller: A = OK, B = Abbrechen"),
     [UI_MENU_QUICK_TITLE] = "Age of Calamity Recomp  ·  Schnellmenü",
     [UI_MENU_QUICK_HINT] = "L3+R3 halten zum Öffnen oder Schließen. B schließt.",
     [UI_MENU_QUICK_FPS] = "Bildrate",
     [UI_MENU_QUICK_FPS_DESC] = "Bilder pro Sekunde. 30 ist das Originalspiel, 60 ist flüssiger und braucht doppelt "
-                               "so viel CPU.",
+                               "so viel CPU. 120 und mehr ist experimentell: Das Spiel ist nicht dafür gemacht und "
+                               "bleibt oft unter 120, auch auf einem schnellen PC. Zwischensequenzen und Frame "
+                               "Generation halten das Spiel bei 60.",
     [UI_MENU_QUICK_RES] = "Konsolenmodus",
     [UI_MENU_QUICK_RES_DESC] = "Lässt das Spiel glauben, die Switch sei im TV-Modus oder im Handheld-Modus. Ändert nic"
                                "ht die Bildgröße.",
@@ -3157,6 +3455,8 @@ static const char *const text_de[UI_TEXT_COUNT] = {
     [UI_MENU_QUICK_RES_DOCKED] = "TV (Station)",
     [UI_MENU_QUICK_FULL] = "Vollständiges Menü",
     [UI_MENU_QUICK_MARK] = "Diesen Moment markieren",
+    [UI_MENU_SHOT_SAVED] = "Bild im Ordner screenshots gespeichert",
+    [UI_MENU_SHOT_FAILED] = "Das Bild konnte nicht gespeichert werden",
     [UI_MENU_GAME_SAVE_FAILED] = "Das Spiel konnte nicht gespeichert werden",
     [UI_MENU_GAME_SAVE_FAILED_HINT] = "Prüfe den freien Speicherplatz. Der vorherige Spielstand bleibt erhalten.",
     [UI_MENU_PAD_LOST] = "Controller getrennt",
@@ -3191,6 +3491,8 @@ static const char *const text_de[UI_TEXT_COUNT] = {
     [UI_MENU_GPU] = "Grafikkarte",
     [UI_MENU_GPU_DESC] = "Welche Grafikkarte das Spiel ausführt. Nützlich bei einem PC mit zwei.",
     [UI_MENU_GPU_AUTO] = "Automatisch",
+    [UI_MENU_HIDE_HUD] = "HUD im Kampf ausblenden",
+    [UI_MENU_HIDE_HUD_DESC] = "Keine Herzen, Karte oder Meldungen im Kampf. Menüs und Zwischensequenzen behalten ihre. F9 schaltet um, F12 speichert ein Bild.",
     [UI_MENU_PERF_OVERLAY] = "Leistungsanzeige",
     [UI_MENU_PERF_OVERLAY_DESC] = "Zeigt die FPS in der Ecke. Vollständig fügt CPU, GPU, Speicher und Temperaturen hin"
                                   "zu. F10 wechselt den Modus.",
@@ -3259,6 +3561,14 @@ static const char *const text_de[UI_TEXT_COUNT] = {
                                   "Neustart.",
     [UI_MENU_FOV] = "Sichtfeld",
     [UI_MENU_FOV_DESC] = "Wie viel der Welt die Kamera zeigt, in Prozent des Originals. Höher zeigt mehr von der Umgebung.",
+    [UI_MENU_DISTANCE] = "Grasentfernung",
+    [UI_MENU_DISTANCE_DESC] = "Wie weit Gras, Blumen und Büsche gezeigt werden, in Prozent des Originals. Höher braucht einen deutlich schnelleren PC.",
+    [UI_MENU_FAR_UNITS] = "Entfernte Figuren",
+    [UI_MENU_FAR_UNITS_DESC] = "Gegner und Verbündete erscheinen aus bis zu doppelter Entfernung: Beim Laufen tauchen weniger plötzlich auf.",
+    [UI_MENU_GROUP_SAVES] = "Spielstände", [UI_MENU_SAVES_NONE] = "Noch kein früherer Spielstand.",
+    [UI_MENU_SAVES_BACK] = "Zurück",
+    [UI_MENU_SAVES_DESC] = "Kehrt zu diesem Spielstand zurück. Das Spiel behält die letzten 10 und den letzten jedes Tages. Der aktuelle kommt in diese Liste, du kannst also zu ihm zurück.",
+    [UI_MENU_SAVES_CONFIRM] = "Zu diesem Spielstand zurück? Das Spiel startet neu. Der aktuelle bleibt in der Liste.",
     [UI_MENU_PCSS] = "Weiche Schatten",
     [UI_MENU_PCSS_DESC] = "Schatten sind nah am Objekt scharf und weiter weg weicher. 0 behält die Originalschatten.",
     [UI_MENU_DLAA_DESC] = "Glättet Kanten und reduziert Flimmern im 3D-Bild. Nutzt NVIDIA DLSS auf RTX-Karten und AMD FSR 3.1 a"
@@ -3286,16 +3596,21 @@ static const char *const text_de[UI_TEXT_COUNT] = {
     [UI_MENU_FRAME_GEN_DESC] = "Erzeugt Bilder zwischen denen des Spiels, bis zur Bildwiederholrate deines "
                                "Bildschirms: Ein Spiel mit 60 zeigt 240 auf einem 240-Hz-Bildschirm. Bewegungen "
                                "wirken flüssiger; die Steuerung reagiert etwa ein Bild später, schnelle Kanten "
-                               "können leicht flimmern. Aus mit HDR.",
+                               "können leicht flimmern."
+                               " Automatisch folgt dem Bildschirm; 120, 144 oder 240 zeigt höchstens so viele.",
     [UI_MENU_FRAME_GEN_OFF] = "Aus",
     [UI_MENU_FRAME_GEN_AUTO] = "Automatisch",
-    [UI_MENU_FRAME_GEN_NO] = "Aus mit HDR",
     [UI_MENU_FXAA] = "Kantenglättung (FXAA)",
     [UI_MENU_FXAA_DESC] = "Glättet gezackte Kanten und macht Details etwas weicher. Wird mit DLSS oder FSR 3.1 nicht g"
                           "enutzt.",
     [UI_MENU_FPS_LIMIT] = "Bildrate",
     [UI_MENU_FPS_LIMIT_DESC] = "Bilder pro Sekunde. 30 ist das Originalspiel, 60 ist flüssiger und braucht doppelt "
-                               "so viel CPU.",
+                               "so viel CPU. 120 und mehr ist experimentell: Das Spiel ist nicht dafür gemacht und "
+                               "bleibt oft unter 120, auch auf einem schnellen PC. Zwischensequenzen und Frame "
+                               "Generation halten das Spiel bei 60.",
+    [UI_MENU_FPS_120] = "120 FPS (experimentell)",
+    [UI_MENU_FPS_144] = "144 FPS (experimentell)",
+    [UI_MENU_FPS_240] = "240 FPS (experimentell)",
     [UI_MENU_GAME_LANG] = "Spielsprache",
     [UI_MENU_GAME_LANG_DESC] = "Text- und Sprachausgabe, mit der ein neuer Spielstand beginnt. Das Spiel speichert "
                                "sie im Spielstand: Hast du schon einen, ändere sie in den Optionen des Spiels. "
@@ -3321,6 +3636,11 @@ static const char *const text_de[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_OPEN_DESC] = "Öffnet den Ordner, in den die Mods kommen.",
     [UI_MENU_CHEATS_OPEN] = "Cheatdatei hinzufügen",
     [UI_MENU_CHEATS_OPEN_DESC] = "Legt im Ordner cheats neben dem Spiel eine .txt-Datei mit dem gewählten Namen an und öffnet den Ordner: Füge die Cheats dort ein oder lege weitere Cheatdateien ab (beliebiger Name). Starte das Spiel neu, um sie zu lesen.",
+    [UI_MENU_CHEATS_ASK] = "Cheats einschalten?\n"
+        "Der laufende Spielstand erhält ab dem nächsten Speichern keine Erfolge mehr. Die vorhandenen bleiben.\n"
+        "Um wieder welche zu erhalten, kehre zu einem früheren Spielstand zurück: F1 > Spiel > Spielstände.",
+    [UI_MENU_CHEATS_ASK_YES] = "Cheats benutzen",
+    [UI_MENU_CHEATS_LOCKED] = "Mit diesem Spielstand wurden Cheats benutzt: Er erhält keine neuen Erfolge.",
     [UI_MENU_CHEATS_NEW_NAME] = "Name der neuen Cheatdatei:",
     [UI_MENU_CHEATS_NEW_OK] = "Anlegen und öffnen",
     [UI_MENU_CHEATS_NEW_BAD] = "Ein Name ohne \\ / : * ? \" < > |, der nicht mit Punkt oder Leerzeichen endet.",
@@ -3554,7 +3874,7 @@ static const char *const text_de[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_SHARE] = "Das Projekt unterstützen",
     [UI_RP_PLAY] = "Auf dem PC spielen", [UI_RP_JOIN] = "Dem Discord beitreten",
     [UI_MENU_DISCORD] = "Discord-Status",
-    [UI_MENU_DISCORD_DESC] = "Zeigt in deinem Discord-Profil, dass du spielst und wie lange schon. Discord muss auf diesem PC geöffnet sein.",
+    [UI_MENU_DISCORD_DESC] = "Zeigt in deinem Discord-Profil, dass du spielst, die Mission, deine Figur und wie lange schon. Discord muss auf diesem PC geöffnet sein.",
     [UI_MENU_SHARE_INFO] = "Infos teilen",
     [UI_MENU_SHARE_INFO_DESC] = "Alle 5 Minuten sendet das Spiel ein paar anonyme Daten: System, Spielversion, durchsc"
                                 "hnittliche FPS, Auflösung und Land. Sie zeigen mir, wie das Spiel auf den PCs der Spi"
@@ -3718,16 +4038,49 @@ static const char *const text_de[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_EXEFS_ON] = "Aktive Code-Patches: %d Dateien.",
     [UI_MENU_MODS_REPLACES_BUILTIN] = "Aktive Code-Patches: %d Dateien. Sie ersetzen den eigenen Patch des Ports %s, d"
                                       "er aus bleibt, solange dieser Mod an ist.",
+    [UI_MENU_TAB_ACH] = "Erfolge", "Erfolg freigeschaltet", "Punkte", "Freigeschaltet",
+        "Noch offen, die nächsten zuerst", "Bronze", "Silber", "Gold", "Diamant",
+    [UI_ACH_DESC] = "Schließe Kapitel %d ab", "Schließe die Geschichte ab",
+        "Schließe eine Story-Mission auf „Sehr schwierig“ oder höher ab",
+        "Schließe alle Story-Missionen auf „Sehr schwierig“ oder höher ab", "Schalte die Großen Feen frei",
+        "Schalte Priester Miz Kyoshia frei", "Schalte König Rhoam frei", "Schalte Terako frei",
+        "Schalte Verheerung Ganon frei", "Schalte alle %d Krieger des Grundspiels frei",
+        "Erreiche mit einem Krieger Level %d", "Schließe %d Herausforderungen ab",
+        "Schließe alle %d Herausforderungen des Grundspiels ab", "Schließe eine Titanen-Herausforderung ab",
+        "Schließe alle %d Titanen-Herausforderungen ab", "Schließe %d Aufträge ab", "Finde einen Krog",
+        "Finde %d Krogs", "Finde alle %d Krogs", "Öffne %d Schatztruhen in Story-Missionen",
+        "Öffne alle %d Schatztruhen der Story-Missionen", "Besitze 100.000 Rubine",
+        "Erweiterungspass: Schalte den Wächter-Veteranen frei", "Erweiterungspass: Schalte Purah und Robelo frei",
+        "Erweiterungspass: Schalte Supah frei", "Erweiterungspass: Schließe die %d neuen Story-Missionen ab",
+        "Erweiterungspass: Schließe %d EX-Herausforderungen ab",
+    [UI_ACH_TITLE] = "Vor dem Sturm", "Vier Recken", "Das Schwert im Wald", "Kein Platz für die Yiga",
+        "Die längste Nacht", "Der Gegenschlag", "Ein anderes Ende", "Ärger gesucht", "Nichts mehr zu fürchten",
+        "Vier Schwestern, eine Kämpferin", "Zehntausend Jahre Übung", "Der König zieht ins Feld",
+        "Bis zum letzten Teil", "Die andere Seite", "Alle Mann an Bord", "Immer stärker", "Kampferprobt",
+        "Höher geht es nicht", "Nebenbei erledigt", "Niemals Pause", "Hyrule zählt auf dich", "Die Karte ist leer",
+        "An den Hebeln", "Vier Riesen", "Immer hilfsbereit", "Jedermanns Freund", "Das ganze Königreich dankt",
+        "Yahaha!", "Scharfe Augen", "Freund des Waldes", "Schluss mit Verstecken", "Was ist da drin?",
+        "Abseits der Wege", "Keine bleibt zu", "Volle Taschen", "Einer von ihnen, einer von uns",
+        "Die Wissenschaft übernimmt das Steuer", "Zwei Klingen, eine Treue", "Der nie erzählte Teil",
+        "Laborpartner",
 };
 
 // Italian: the keyboard, and the whole menu and overlay (menu language "it").
 static const char *const text_it[UI_TEXT_COUNT] = {
+    [UI_MENU_SEARCH] = "Cerca un'impostazione", [UI_MENU_SEARCH_NONE] = "Nessuna impostazione trovata.",
+    [UI_MENU_KEY_CHOOSE] = "Scegli", [UI_MENU_KEY_CHANGE] = "Cambia",
+    [UI_MENU_KEY_SELECT] = "Conferma", [UI_MENU_KEY_TABS] = "Schede",
+    [UI_MENU_KEY_BACK] = "Indietro", [UI_MENU_GROUP_CAMERA] = "Telecamera e console",
+    [UI_MENU_GROUP_OTHER] = "Altre impostazioni", [UI_MENU_GROUP_KEYS] = "Tastiera e mouse",
+    [UI_MENU_GROUP_STICKS] = "Levette", [UI_MENU_GROUP_RUMBLE] = "Vibrazione",
     SWKBD("Inserimento testo", "Inserisci un nome", "Cavallo", "OK", "Annulla", "Controller: A = OK, B = Annulla"),
     [UI_MENU_QUICK_TITLE] = "Age of Calamity Recomp  ·  menu rapido",
     [UI_MENU_QUICK_HINT] = "Tieni premuti L3+R3 per aprire o chiudere. B chiude.",
     [UI_MENU_QUICK_FPS] = "Frequenza dei fotogrammi",
     [UI_MENU_QUICK_FPS_DESC] = "Immagini al secondo. 30 è il gioco originale, 60 è più fluido e usa il doppio della "
-                               "CPU.",
+                               "CPU. 120 e oltre è sperimentale: il gioco non è fatto per questo e resta spesso "
+                               "sotto i 120, anche su un PC veloce. Le scene d'intermezzo e la generazione "
+                               "fotogrammi tengono il gioco a 60.",
     [UI_MENU_QUICK_RES] = "Modalità console",
     [UI_MENU_QUICK_RES_DESC] = "Fa credere al gioco che la Switch sia in modalità TV o portatile. Non cambia la dimens"
                                "ione dell'immagine.",
@@ -3735,6 +4088,8 @@ static const char *const text_it[UI_TEXT_COUNT] = {
     [UI_MENU_QUICK_RES_DOCKED] = "TV (base)",
     [UI_MENU_QUICK_FULL] = "Menu completo",
     [UI_MENU_QUICK_MARK] = "Segna questo momento",
+    [UI_MENU_SHOT_SAVED] = "Immagine salvata nella cartella screenshots",
+    [UI_MENU_SHOT_FAILED] = "Impossibile salvare l'immagine",
     [UI_MENU_GAME_SAVE_FAILED] = "Impossibile salvare la partita",
     [UI_MENU_GAME_SAVE_FAILED_HINT] = "Controlla lo spazio libero sul disco. Il salvataggio precedente è conservato.",
     [UI_MENU_PAD_LOST] = "Controller scollegato",
@@ -3769,6 +4124,8 @@ static const char *const text_it[UI_TEXT_COUNT] = {
     [UI_MENU_GPU] = "Scheda video",
     [UI_MENU_GPU_DESC] = "Quale scheda video esegue il gioco. Utile su un PC con due schede.",
     [UI_MENU_GPU_AUTO] = "Automatica",
+    [UI_MENU_HIDE_HUD] = "Nascondi l'HUD in battaglia",
+    [UI_MENU_HIDE_HUD_DESC] = "Niente cuori, mappa o messaggi durante la battaglia. Menu e filmati mantengono i loro. F9 lo cambia, F12 salva un'immagine.",
     [UI_MENU_PERF_OVERLAY] = "Indicatore prestazioni",
     [UI_MENU_PERF_OVERLAY_DESC] = "Mostra gli FPS nell'angolo. Completo aggiunge CPU, GPU, memoria e temperature. F10 "
                                   "cambia la modalità.",
@@ -3837,6 +4194,14 @@ static const char *const text_it[UI_TEXT_COUNT] = {
                                   "opo il riavvio.",
     [UI_MENU_FOV] = "Campo visivo",
     [UI_MENU_FOV_DESC] = "Quanto mondo mostra la telecamera, in percentuale dell'originale. Più alto mostra di più attorno a te.",
+    [UI_MENU_DISTANCE] = "Distanza dell'erba",
+    [UI_MENU_DISTANCE_DESC] = "Fin dove si vedono erba, fiori e cespugli, in percentuale dell'originale. Più alto richiede un PC molto più veloce.",
+    [UI_MENU_FAR_UNITS] = "Personaggi lontani",
+    [UI_MENU_FAR_UNITS_DESC] = "Nemici e alleati appaiono fino al doppio della distanza: meno comparse improvvise mentre corri.",
+    [UI_MENU_GROUP_SAVES] = "Salvataggi", [UI_MENU_SAVES_NONE] = "Ancora nessun salvataggio precedente.",
+    [UI_MENU_SAVES_BACK] = "Torna qui",
+    [UI_MENU_SAVES_DESC] = "Torna a questo salvataggio. Il gioco conserva gli ultimi 10 e l'ultimo di ogni giorno. Quello attuale entra in questa lista, così puoi tornarci.",
+    [UI_MENU_SAVES_CONFIRM] = "Tornare a questo salvataggio? Il gioco si riavvia. Quello attuale resta nella lista.",
     [UI_MENU_PCSS] = "Ombre morbide",
     [UI_MENU_PCSS_DESC] = "Le ombre sono nette vicino agli oggetti e più morbide lontano. 0 mantiene le ombre originali.",
     [UI_MENU_DLAA_DESC] = "Smussa i bordi e riduce lo sfarfallio dell'immagine 3D. Usa NVIDIA DLSS sulle schede RTX e AMD FSR 3"
@@ -3862,15 +4227,19 @@ static const char *const text_it[UI_TEXT_COUNT] = {
     [UI_MENU_FRAME_GEN] = "Generazione fotogrammi",
     [UI_MENU_FRAME_GEN_DESC] = "Crea immagini tra quelle del gioco, fino alla frequenza del tuo schermo: un gioco a "
                                "60 ne mostra 240 su uno schermo a 240 Hz. Il movimento è più fluido; i comandi "
-                               "rispondono circa un fotogramma dopo e i bordi veloci possono sfarfallare un po'. "
-                               "Disattivata con HDR.",
+                               "rispondono circa un fotogramma dopo e i bordi veloci possono sfarfallare un po'."
+                               " Automatica segue lo schermo; 120, 144 o 240 ne mostra al massimo altrettante.",
     [UI_MENU_FRAME_GEN_OFF] = "No",
     [UI_MENU_FRAME_GEN_AUTO] = "Automatica",
-    [UI_MENU_FRAME_GEN_NO] = "Disattivata con HDR",
     [UI_MENU_FXAA_DESC] = "Smussa i bordi seghettati e ammorbidisce un po' i dettagli. Non usato con DLSS o FSR 3.1.",
     [UI_MENU_FPS_LIMIT] = "Frequenza dei fotogrammi",
     [UI_MENU_FPS_LIMIT_DESC] = "Immagini al secondo. 30 è il gioco originale, 60 è più fluido e usa il doppio della "
-                               "CPU.",
+                               "CPU. 120 e oltre è sperimentale: il gioco non è fatto per questo e resta spesso "
+                               "sotto i 120, anche su un PC veloce. Le scene d'intermezzo e la generazione "
+                               "fotogrammi tengono il gioco a 60.",
+    [UI_MENU_FPS_120] = "120 FPS (sperimentale)",
+    [UI_MENU_FPS_144] = "144 FPS (sperimentale)",
+    [UI_MENU_FPS_240] = "240 FPS (sperimentale)",
     [UI_MENU_GAME_LANG] = "Lingua del gioco",
     [UI_MENU_GAME_LANG_DESC] = "Lingua di testi e voci con cui inizia un nuovo salvataggio. Il gioco la tiene nel "
                                "salvataggio: se ne hai già uno, cambiala nelle Impostazioni del gioco. Automatico "
@@ -3894,6 +4263,11 @@ static const char *const text_it[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_OPEN_DESC] = "Apre la cartella dove vanno le mod.",
     [UI_MENU_CHEATS_OPEN] = "Aggiungi un file di trucchi",
     [UI_MENU_CHEATS_OPEN_DESC] = "Crea un file .txt con il nome scelto nella cartella cheats accanto al gioco e apre quella cartella: incolla lì i trucchi o mettici altri file di trucchi (qualsiasi nome). Riavvia il gioco per leggerli.",
+    [UI_MENU_CHEATS_ASK] = "Attivare i trucchi?\n"
+        "La partita in corso non otterrà più obiettivi dal prossimo salvataggio. Mantiene quelli che ha.\n"
+        "Per ottenerne ancora, torna a un salvataggio precedente: F1 > Gioco > Salvataggi.",
+    [UI_MENU_CHEATS_ASK_YES] = "Usa i trucchi",
+    [UI_MENU_CHEATS_LOCKED] = "In questo salvataggio sono stati usati trucchi: non ottiene nuovi obiettivi.",
     [UI_MENU_CHEATS_NEW_NAME] = "Nome del nuovo file di trucchi:",
     [UI_MENU_CHEATS_NEW_OK] = "Crea e apri",
     [UI_MENU_CHEATS_NEW_BAD] = "Usa un nome senza \\ / : * ? \" < > | che non finisca con un punto o uno spazio.",
@@ -4128,7 +4502,7 @@ static const char *const text_it[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_SHARE] = "Aiuta il progetto",
     [UI_RP_PLAY] = "Gioca su PC", [UI_RP_JOIN] = "Unisciti al Discord",
     [UI_MENU_DISCORD] = "Stato Discord",
-    [UI_MENU_DISCORD_DESC] = "Mostra sul tuo profilo Discord che stai giocando e da quanto tempo. Discord deve essere aperto su questo PC.",
+    [UI_MENU_DISCORD_DESC] = "Mostra sul tuo profilo Discord che stai giocando, la missione, il tuo personaggio e da quanto tempo. Discord deve essere aperto su questo PC.",
     [UI_MENU_SHARE_INFO] = "Condividi informazioni",
     [UI_MENU_SHARE_INFO_DESC] = "Ogni 5 minuti il gioco invia alcuni dati anonimi: sistema, versione del gioco, FPS me"
                                 "di, risoluzione e paese. Mi mostrano come gira il gioco sui PC dei giocatori, per sap"
@@ -4291,16 +4665,48 @@ static const char *const text_it[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_EXEFS_ON] = "Patch di codice in uso: %d file.",
     [UI_MENU_MODS_REPLACES_BUILTIN] = "Patch di codice in uso: %d file. Sostituiscono la patch del port %s, che resta "
                                       "disattivata finché questa mod è attiva.",
+    [UI_MENU_TAB_ACH] = "Obiettivi", "Obiettivo sbloccato", "punti", "Sbloccati",
+        "Da sbloccare, prima i più vicini", "Bronzo", "Argento", "Oro", "Diamante",
+    [UI_ACH_DESC] = "Completa il capitolo %d", "Completa la storia",
+        "Completa una missione della storia a Molto difficile o più",
+        "Completa tutte le missioni della storia a Molto difficile o più", "Sblocca le Fate radiose",
+        "Sblocca il monaco Myz Kyoshia", "Sblocca re Rhoam", "Sblocca Terrako", "Sblocca la Calamità Ganon",
+        "Sblocca tutti i %d guerrieri del gioco base", "Raggiungi il livello %d con un guerriero",
+        "Completa %d sfide", "Completa tutte le %d sfide del gioco base",
+        "Completa una sfida con un colosso sacro", "Completa tutte le %d sfide dei colossi sacri",
+        "Completa %d incarichi", "Trova un Korogu", "Trova %d Korogu", "Trova tutti i %d Korogu",
+        "Apri %d scrigni nelle missioni della storia", "Apri tutti i %d scrigni delle missioni della storia",
+        "Possiedi 100.000 rupie", "Pass di espansione: sblocca il Guardiano veterano",
+        "Pass di espansione: sblocca Pruna e Rovely", "Pass di espansione: sblocca Supa",
+        "Pass di espansione: completa le %d missioni della storia aggiunte",
+        "Pass di espansione: completa %d sfide EX",
+    [UI_ACH_TITLE] = "Prima della tempesta", "Quattro campioni", "La spada nel bosco", "Niente posto per gli Yiga",
+        "La notte più lunga", "Il contrattacco", "Un altro finale", "In cerca di guai", "Niente più da temere",
+        "Quattro sorelle, una guerriera", "Diecimila anni di pratica", "Il re scende in campo",
+        "Fino all'ultimo pezzo", "L'altra parte", "Al gran completo", "Sempre più forte", "Guerriero esperto",
+        "Fino in cima", "Lavoretti", "Mai fermo", "Hyrule conta su di te", "Più niente sulla mappa", "Ai comandi",
+        "Quattro giganti", "Sempre pronto ad aiutare", "L'amico di tutti", "Tutto il regno ringrazia", "Yahaha!",
+        "Occhio di falco", "Amico della foresta", "Basta nascondersi", "Cosa c'è dentro?",
+        "Fuori dai sentieri battuti", "Nemmeno uno chiuso", "Tasche piene", "Uno di loro, uno di noi",
+        "La scienza al volante", "Due lame, una lealtà", "La parte mai raccontata", "Compagno di laboratorio",
 };
 
 // Dutch: the keyboard, and the whole menu and overlay (menu language "nl").
 static const char *const text_nl[UI_TEXT_COUNT] = {
+    [UI_MENU_SEARCH] = "Zoek een instelling", [UI_MENU_SEARCH_NONE] = "Geen instelling gevonden.",
+    [UI_MENU_KEY_CHOOSE] = "Kiezen", [UI_MENU_KEY_CHANGE] = "Wijzigen",
+    [UI_MENU_KEY_SELECT] = "Bevestigen", [UI_MENU_KEY_TABS] = "Tabbladen",
+    [UI_MENU_KEY_BACK] = "Terug", [UI_MENU_GROUP_CAMERA] = "Camera en console",
+    [UI_MENU_GROUP_OTHER] = "Andere instellingen", [UI_MENU_GROUP_KEYS] = "Toetsenbord en muis",
+    [UI_MENU_GROUP_STICKS] = "Sticks", [UI_MENU_GROUP_RUMBLE] = "Trilling",
     SWKBD("Tekstinvoer", "Voer een naam in", "Paard", "OK", "Annuleren", "Controller: A = OK, B = Annuleren"),
     [UI_MENU_QUICK_TITLE] = "Age of Calamity Recomp  ·  snelmenu",
     [UI_MENU_QUICK_HINT] = "Houd L3+R3 ingedrukt om te openen of te sluiten. B sluit.",
     [UI_MENU_QUICK_FPS] = "Framerate",
     [UI_MENU_QUICK_FPS_DESC] = "Beelden per seconde. 30 is het originele spel, 60 is vloeiender en gebruikt twee "
-                               "keer zoveel CPU.",
+                               "keer zoveel CPU. 120 en hoger is experimenteel: het spel is er niet voor gemaakt en "
+                               "blijft vaak onder 120, ook op een snelle pc. Tussenfilmpjes en framegeneratie houden "
+                               "het spel op 60.",
     [UI_MENU_QUICK_RES] = "Consolemodus",
     [UI_MENU_QUICK_RES_DESC] = "Laat het spel denken dat de Switch in tv-modus of handheldmodus staat. Verandert de be"
                                "eldgrootte niet.",
@@ -4308,6 +4714,8 @@ static const char *const text_nl[UI_TEXT_COUNT] = {
     [UI_MENU_QUICK_RES_DOCKED] = "Tv (dock)",
     [UI_MENU_QUICK_FULL] = "Volledig menu",
     [UI_MENU_QUICK_MARK] = "Dit moment markeren",
+    [UI_MENU_SHOT_SAVED] = "Afbeelding bewaard in de map screenshots",
+    [UI_MENU_SHOT_FAILED] = "De afbeelding kon niet worden bewaard",
     [UI_MENU_GAME_SAVE_FAILED] = "Het spel kon niet worden opgeslagen",
     [UI_MENU_GAME_SAVE_FAILED_HINT] = "Controleer de vrije schijfruimte. Je vorige save blijft bewaard.",
     [UI_MENU_PAD_LOST] = "Controller losgekoppeld",
@@ -4341,6 +4749,8 @@ static const char *const text_nl[UI_TEXT_COUNT] = {
     [UI_MENU_GPU] = "Videokaart",
     [UI_MENU_GPU_DESC] = "Welke videokaart het spel draait. Handig op een pc met twee.",
     [UI_MENU_GPU_AUTO] = "Automatisch",
+    [UI_MENU_HIDE_HUD] = "HUD verbergen in gevechten",
+    [UI_MENU_HIDE_HUD_DESC] = "Geen harten, kaart of berichten tijdens het gevecht. Menu's en tussenfilmpjes houden die van hen. F9 wisselt, F12 bewaart een afbeelding.",
     [UI_MENU_PERF_OVERLAY] = "Prestatie-indicator",
     [UI_MENU_PERF_OVERLAY_DESC] = "Toont de FPS in de hoek. Volledig voegt CPU, GPU, geheugen en temperaturen toe. F10"
                                   " wisselt de modus.",
@@ -4408,6 +4818,14 @@ static const char *const text_nl[UI_TEXT_COUNT] = {
                                   "start.",
     [UI_MENU_FOV] = "Gezichtsveld",
     [UI_MENU_FOV_DESC] = "Hoeveel van de wereld de camera toont, in procenten van het origineel. Hoger toont meer om je heen.",
+    [UI_MENU_DISTANCE] = "Grasafstand",
+    [UI_MENU_DISTANCE_DESC] = "Hoe ver gras, bloemen en struiken worden getoond, in procenten van het origineel. Hoger vraagt een veel snellere pc.",
+    [UI_MENU_FAR_UNITS] = "Verre personages",
+    [UI_MENU_FAR_UNITS_DESC] = "Vijanden en bondgenoten verschijnen tot twee keer zo ver weg: er duiken er minder plotseling op als je rent.",
+    [UI_MENU_GROUP_SAVES] = "Opgeslagen spellen", [UI_MENU_SAVES_NONE] = "Nog geen eerdere opslag.",
+    [UI_MENU_SAVES_BACK] = "Teruggaan",
+    [UI_MENU_SAVES_DESC] = "Gaat terug naar deze opslag. Het spel bewaart de laatste 10 en de laatste van elke dag. Je huidige opslag komt in deze lijst, dus je kunt ernaar terug.",
+    [UI_MENU_SAVES_CONFIRM] = "Teruggaan naar deze opslag? Het spel start opnieuw. Je huidige opslag blijft in de lijst.",
     [UI_MENU_PCSS] = "Zachte schaduwen",
     [UI_MENU_PCSS_DESC] = "Schaduwen zijn scherp dicht bij objecten en zachter verderop. 0 houdt de originele schaduwen.",
     [UI_MENU_DLAA_DESC] = "Strijkt randen glad en vermindert flikkeren in het 3D-beeld. Gebruikt NVIDIA DLSS op RTX-kaarten en "
@@ -4433,14 +4851,19 @@ static const char *const text_nl[UI_TEXT_COUNT] = {
     [UI_MENU_FRAME_GEN_DESC] = "Maakt beelden tussen die van het spel, tot de verversingssnelheid van je scherm: "
                                "een spel op 60 toont er 240 op een scherm van 240 Hz. Beweging is vloeiender; de "
                                "besturing reageert ongeveer een beeld later en snelle randen kunnen licht "
-                               "flikkeren. Uit met HDR.",
+                               "flikkeren."
+                               " Automatisch volgt het scherm; 120, 144 of 240 toont er hooguit zoveel.",
     [UI_MENU_FRAME_GEN_OFF] = "Uit",
     [UI_MENU_FRAME_GEN_AUTO] = "Automatisch",
-    [UI_MENU_FRAME_GEN_NO] = "Uit met HDR",
     [UI_MENU_FXAA_DESC] = "Strijkt kartelranden glad en maakt details iets zachter. Niet gebruikt met DLSS of FSR 3.1.",
     [UI_MENU_FPS_LIMIT] = "Framerate",
     [UI_MENU_FPS_LIMIT_DESC] = "Beelden per seconde. 30 is het originele spel, 60 is vloeiender en gebruikt twee "
-                               "keer zoveel CPU.",
+                               "keer zoveel CPU. 120 en hoger is experimenteel: het spel is er niet voor gemaakt en "
+                               "blijft vaak onder 120, ook op een snelle pc. Tussenfilmpjes en framegeneratie houden "
+                               "het spel op 60.",
+    [UI_MENU_FPS_120] = "120 FPS (experimenteel)",
+    [UI_MENU_FPS_144] = "144 FPS (experimenteel)",
+    [UI_MENU_FPS_240] = "240 FPS (experimenteel)",
     [UI_MENU_GAME_LANG] = "Speltaal",
     [UI_MENU_GAME_LANG_DESC] = "Taal van teksten en stemmen waarmee een nieuwe opslag begint. Het spel bewaart die in "
                                "de opslag: heb je er al een, wijzig hem dan in de Instellingen van het spel zelf. "
@@ -4464,6 +4887,11 @@ static const char *const text_nl[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_OPEN_DESC] = "Opent de map waar de mods komen.",
     [UI_MENU_CHEATS_OPEN] = "Cheatbestand toevoegen",
     [UI_MENU_CHEATS_OPEN_DESC] = "Maakt een .txt-bestand met de gekozen naam in de map cheats naast het spel en opent die map: plak de cheats erin of zet er andere cheatbestanden in (elke naam). Start het spel opnieuw om ze te lezen.",
+    [UI_MENU_CHEATS_ASK] = "Cheats aanzetten?\n"
+        "Het huidige spel krijgt vanaf de volgende keer opslaan geen prestaties meer. Het houdt wat het heeft.\n"
+        "Om er weer te krijgen, ga je terug naar een eerdere opslag: F1 > Spel > Opgeslagen spellen.",
+    [UI_MENU_CHEATS_ASK_YES] = "Cheats gebruiken",
+    [UI_MENU_CHEATS_LOCKED] = "In deze opslag zijn cheats gebruikt: hij krijgt geen nieuwe prestaties.",
     [UI_MENU_CHEATS_NEW_NAME] = "Naam van het nieuwe cheatbestand:",
     [UI_MENU_CHEATS_NEW_OK] = "Maken en openen",
     [UI_MENU_CHEATS_NEW_BAD] = "Gebruik een naam zonder \\ / : * ? \" < > | die niet op een punt of spatie eindigt.",
@@ -4686,7 +5114,7 @@ static const char *const text_nl[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_SHARE] = "Het project helpen",
     [UI_RP_PLAY] = "Speel op pc", [UI_RP_JOIN] = "Word lid van de Discord",
     [UI_MENU_DISCORD] = "Discord-status",
-    [UI_MENU_DISCORD_DESC] = "Toont op je Discord-profiel dat je speelt en hoe lang al. Discord moet open zijn op deze pc.",
+    [UI_MENU_DISCORD_DESC] = "Toont op je Discord-profiel dat je speelt, de missie, je personage en hoe lang al. Discord moet open zijn op deze pc.",
     [UI_MENU_SHARE_INFO] = "Info delen",
     [UI_MENU_SHARE_INFO_DESC] = "Elke 5 minuten stuurt het spel een paar anonieme gegevens: systeem, spelversie, gemid"
                                 "delde FPS, resolutie en land. Ze laten me zien hoe het spel op de pc's van spelers dr"
@@ -4845,16 +5273,47 @@ static const char *const text_nl[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_EXEFS_ON] = "Codepatches in gebruik: %d bestanden.",
     [UI_MENU_MODS_REPLACES_BUILTIN] = "Codepatches in gebruik: %d bestanden. Ze vervangen de eigen patch van de port %"
                                       "s, die uit blijft zolang deze mod aan staat.",
+    [UI_MENU_TAB_ACH] = "Prestaties", "Prestatie behaald", "punten", "Behaald",
+        "Nog te behalen, de dichtstbijzijnde eerst", "Brons", "Zilver", "Goud", "Diamant",
+    [UI_ACH_DESC] = "Voltooi hoofdstuk %d", "Voltooi het verhaal",
+        "Voltooi een verhaalmissie op Erg moeilijk of hoger",
+        "Voltooi alle verhaalmissies op Erg moeilijk of hoger", "Speel de Grote feeën vrij",
+        "Speel Maz Koshia vrij", "Speel koning Rhoam vrij", "Speel Terrako vrij", "Speel Ganon, het Onheil vrij",
+        "Speel alle %d strijders van het basisspel vrij", "Bereik niveau %d met een strijder",
+        "Voltooi %d uitdagingen", "Voltooi alle %d uitdagingen van het basisspel", "Voltooi een Titaan-uitdaging",
+        "Voltooi alle %d Titaan-uitdagingen", "Voltooi %d opdrachten", "Vind een Korok", "Vind %d Koroks",
+        "Vind alle %d Koroks", "Open %d schatkisten in verhaalmissies",
+        "Open alle %d schatkisten van de verhaalmissies", "Bezit 100.000 rupees",
+        "Uitbreidingspas: speel de doorgewinterde Wachter vrij", "Uitbreidingspas: speel Purah en Robbie vrij",
+        "Uitbreidingspas: speel Sooga vrij", "Uitbreidingspas: voltooi de %d extra verhaalmissies",
+        "Uitbreidingspas: voltooi %d EX-uitdagingen",
+    [UI_ACH_TITLE] = "Voor de storm", "Vier kampioenen", "Het zwaard in het bos", "Geen plek voor de Yiga",
+        "De langste nacht", "De tegenaanval", "Een ander einde", "Vragen om problemen", "Niets meer te vrezen",
+        "Vier zussen, één strijder", "Tienduizend jaar oefening", "De koning trekt ten strijde",
+        "Tot het laatste onderdeel", "De andere kant", "Iedereen is er", "Steeds sterker", "Door de wol geverfd",
+        "Hoger gaat niet", "Bijklussen", "Nooit rust", "Hyrule rekent op je", "Niets meer op de kaart",
+        "Aan de knoppen", "Vier reuzen", "Altijd behulpzaam", "Ieders vriend", "Het hele rijk zegt dank je",
+        "Yahaha!", "Scherpe blik", "Vriend van het woud", "Uitgespeeld met verstoppen", "Wat zit erin?",
+        "Buiten de gebaande paden", "Geen enkele meer dicht", "Volle zakken", "Een van hen, een van ons",
+        "De wetenschap aan het stuur", "Twee klingen, één trouw", "Het nooit vertelde deel", "Labpartner",
 };
 
 // Russian: the keyboard, and the whole menu and overlay (menu language "ru").
 static const char *const text_ru[UI_TEXT_COUNT] = {
+    [UI_MENU_SEARCH] = "Поиск настройки", [UI_MENU_SEARCH_NONE] = "Настройки не найдены.",
+    [UI_MENU_KEY_CHOOSE] = "Выбор", [UI_MENU_KEY_CHANGE] = "Изменить",
+    [UI_MENU_KEY_SELECT] = "ОК", [UI_MENU_KEY_TABS] = "Вкладки",
+    [UI_MENU_KEY_BACK] = "Назад", [UI_MENU_GROUP_CAMERA] = "Камера и консоль",
+    [UI_MENU_GROUP_OTHER] = "Другие настройки", [UI_MENU_GROUP_KEYS] = "Клавиатура и мышь",
+    [UI_MENU_GROUP_STICKS] = "Стики", [UI_MENU_GROUP_RUMBLE] = "Вибрация",
     SWKBD("Ввод текста", "Введите имя", "Лошадь", "ОК", "Отмена", "Контроллер: A — ОК, B — отмена"),
     [UI_MENU_QUICK_TITLE] = "Age of Calamity Recomp  ·  быстрое меню",
     [UI_MENU_QUICK_HINT] = "Удерживайте L3+R3, чтобы открыть или закрыть. B закрывает.",
     [UI_MENU_QUICK_FPS] = "Частота кадров",
     [UI_MENU_QUICK_FPS_DESC] = "Кадров в секунду. 30 — как в оригинальной игре, 60 плавнее и нагружает процессор "
-                               "вдвое больше.",
+                               "вдвое больше. 120 и выше — экспериментально: игра на это не рассчитана и часто не "
+                               "достигает 120 даже на быстром ПК. В катсценах и с генерацией кадров игра остаётся на "
+                               "60.",
     [UI_MENU_QUICK_RES] = "Режим консоли",
     [UI_MENU_QUICK_RES_DESC] = "Игра считает, что Switch подключена к телевизору или в портативном режиме. Размер изоб"
                                "ражения не меняется.",
@@ -4862,6 +5321,8 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
     [UI_MENU_QUICK_RES_DOCKED] = "ТВ (док-станция)",
     [UI_MENU_QUICK_FULL] = "Полное меню",
     [UI_MENU_QUICK_MARK] = "Отметить этот момент",
+    [UI_MENU_SHOT_SAVED] = "Снимок сохранён в папке screenshots",
+    [UI_MENU_SHOT_FAILED] = "Не удалось сохранить снимок",
     [UI_MENU_GAME_SAVE_FAILED] = "Не удалось сохранить игру",
     [UI_MENU_GAME_SAVE_FAILED_HINT] = "Проверьте свободное место на диске. Предыдущее сохранение не изменено.",
     [UI_MENU_PAD_LOST] = "Контроллер отключён",
@@ -4895,6 +5356,8 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
     [UI_MENU_GPU] = "Видеокарта",
     [UI_MENU_GPU_DESC] = "Какая видеокарта запускает игру. Полезно на ПК с двумя видеокартами.",
     [UI_MENU_GPU_AUTO] = "Авто",
+    [UI_MENU_HIDE_HUD] = "Скрывать HUD в бою",
+    [UI_MENU_HIDE_HUD_DESC] = "Без сердец, карты и сообщений во время боя. В меню и роликах всё остаётся. F9 переключает, F12 сохраняет снимок.",
     [UI_MENU_PERF_OVERLAY] = "Показатели производительности",
     [UI_MENU_PERF_OVERLAY_DESC] = "Показывает FPS в углу. Полный режим добавляет процессор, видеокарту, память и темпе"
                                   "ратуры. F10 переключает режим.",
@@ -4962,6 +5425,14 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
                                   "я после перезапуска.",
     [UI_MENU_FOV] = "Поле зрения",
     [UI_MENU_FOV_DESC] = "Сколько мира показывает камера, в процентах от оригинала. Больше — шире обзор.",
+    [UI_MENU_DISTANCE] = "Дальность травы",
+    [UI_MENU_DISTANCE_DESC] = "Как далеко видны трава, цветы и кусты, в процентах от оригинала. Больше — нужен гораздо более быстрый ПК.",
+    [UI_MENU_FAR_UNITS] = "Дальние персонажи",
+    [UI_MENU_FAR_UNITS_DESC] = "Враги и союзники появляются на расстоянии до двух раз больше: на бегу реже возникают из ниоткуда.",
+    [UI_MENU_GROUP_SAVES] = "Сохранения", [UI_MENU_SAVES_NONE] = "Более ранних сохранений пока нет.",
+    [UI_MENU_SAVES_BACK] = "Вернуться",
+    [UI_MENU_SAVES_DESC] = "Возвращает к этому сохранению. Игра хранит 10 последних и последнее за каждый день. Текущее сохранение попадёт в этот список, и к нему можно будет вернуться.",
+    [UI_MENU_SAVES_CONFIRM] = "Вернуться к этому сохранению? Игра перезапустится. Текущее сохранение останется в списке.",
     [UI_MENU_PCSS] = "Мягкие тени",
     [UI_MENU_PCSS_DESC] = "Тени чёткие у объектов и мягче вдали от них. 0 оставляет оригинальные тени.",
     [UI_MENU_DLAA_DESC] = "Сглаживает края и уменьшает мерцание 3D-изображения. Использует NVIDIA DLSS на картах RTX и AMD FSR "
@@ -4988,15 +5459,20 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
     [UI_MENU_FRAME_GEN] = "Генерация кадров",
     [UI_MENU_FRAME_GEN_DESC] = "Создаёт кадры между кадрами игры, до частоты вашего экрана: игра на 60 показывает "
                                "240 на экране 240 Гц. Движение плавнее; управление отвечает примерно на кадр позже, "
-                               "быстрые контуры могут слегка мерцать. Выключена с HDR.",
+                               "быстрые контуры могут слегка мерцать."
+                               " «Автоматически» следует за экраном; 120, 144 или 240 — не больше этого числа.",
     [UI_MENU_FRAME_GEN_OFF] = "Выкл.",
     [UI_MENU_FRAME_GEN_AUTO] = "Автоматически",
-    [UI_MENU_FRAME_GEN_NO] = "Выключена с HDR",
     [UI_MENU_FXAA] = "Сглаживание (FXAA)",
     [UI_MENU_FXAA_DESC] = "Сглаживает зубчатые края и немного размывает детали. Не используется с DLSS или FSR 3.1.",
     [UI_MENU_FPS_LIMIT] = "Частота кадров",
     [UI_MENU_FPS_LIMIT_DESC] = "Кадров в секунду. 30 — как в оригинальной игре, 60 плавнее и нагружает процессор "
-                               "вдвое больше.",
+                               "вдвое больше. 120 и выше — экспериментально: игра на это не рассчитана и часто не "
+                               "достигает 120 даже на быстром ПК. В катсценах и с генерацией кадров игра остаётся на "
+                               "60.",
+    [UI_MENU_FPS_120] = "120 FPS (эксперимент.)",
+    [UI_MENU_FPS_144] = "144 FPS (эксперимент.)",
+    [UI_MENU_FPS_240] = "240 FPS (эксперимент.)",
     [UI_MENU_GAME_LANG] = "Язык игры",
     [UI_MENU_GAME_LANG_DESC] = "Язык текстов и голосов, с которым начинается новое сохранение. Игра хранит его в "
                                "сохранении: если оно уже есть, меняйте язык в настройках самой игры. Авто — как в "
@@ -5020,6 +5496,11 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_OPEN_DESC] = "Открывает папку, куда кладут моды.",
     [UI_MENU_CHEATS_OPEN] = "Добавить файл читов",
     [UI_MENU_CHEATS_OPEN_DESC] = "Создаёт файл .txt с выбранным именем в папке cheats рядом с игрой и открывает эту папку: вставьте туда читы или положите другие файлы читов (любое имя). Перезапустите игру, чтобы их прочитать.",
+    [UI_MENU_CHEATS_ASK] = "Включить читы?\n"
+        "Текущая игра перестанет получать достижения со следующего сохранения. Уже полученные останутся.\n"
+        "Чтобы снова их получать, вернитесь к более раннему сохранению: F1 > Игра > Сохранения.",
+    [UI_MENU_CHEATS_ASK_YES] = "Использовать читы",
+    [UI_MENU_CHEATS_LOCKED] = "В этом сохранении использовались читы: новых достижений не будет.",
     [UI_MENU_CHEATS_NEW_NAME] = "Имя нового файла читов:",
     [UI_MENU_CHEATS_NEW_OK] = "Создать и открыть",
     [UI_MENU_CHEATS_NEW_BAD] = "Имя без \\ / : * ? \" < > |, не заканчивающееся точкой или пробелом.",
@@ -5241,7 +5722,7 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_SHARE] = "Помочь проекту",
     [UI_RP_PLAY] = "Играть на ПК", [UI_RP_JOIN] = "Вступить в Discord",
     [UI_MENU_DISCORD] = "Статус в Discord",
-    [UI_MENU_DISCORD_DESC] = "Показывает в твоём профиле Discord, что ты играешь и как долго. Discord должен быть открыт на этом ПК.",
+    [UI_MENU_DISCORD_DESC] = "Показывает в твоём профиле Discord, что ты играешь, миссию, твоего персонажа и как долго. Discord должен быть открыт на этом ПК.",
     [UI_MENU_SHARE_INFO] = "Делиться сведениями",
     [UI_MENU_SHARE_INFO_DESC] = "Каждые 5 минут игра отправляет немного анонимных данных: система, версия игры, средни"
                                 "й FPS, разрешение и страна. Они показывают мне, как игра работает на ПК игроков, чтоб"
@@ -5410,16 +5891,47 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_EXEFS_ON] = "Используемые патчи кода: файлов %d.",
     [UI_MENU_MODS_REPLACES_BUILTIN] = "Используемые патчи кода: файлов %d. Они заменяют собственный патч порта %s, кот"
                                       "орый выключен, пока включён этот мод.",
+    [UI_MENU_TAB_ACH] = "Достижения", "Достижение получено", "очков", "Полученные",
+        "Ещё не полученные, сначала ближайшие", "Бронза", "Серебро", "Золото", "Алмаз",
+    [UI_ACH_DESC] = "Пройдите главу %d", "Пройдите сюжет",
+        "Пройдите сюжетную миссию на сложности Very hard или выше",
+        "Пройдите все сюжетные миссии на сложности Very hard или выше", "Откройте Великих фей",
+        "Откройте монаха Маз Кошиа", "Откройте короля Роама", "Откройте Террако", "Откройте Ганона",
+        "Откройте всех воинов основной игры (%d)", "Достигните уровня %d любым воином", "Пройдите %d испытаний",
+        "Пройдите все испытания основной игры (%d)", "Пройдите испытание с Божественным зверем",
+        "Пройдите все испытания с Божественными зверями (%d)", "Выполните %d заданий", "Найдите корока",
+        "Найдите %d короков", "Найдите всех короков (%d)", "Откройте %d сундуков в сюжетных миссиях",
+        "Откройте все сундуки в сюжетных миссиях (%d)", "Накопите 100 000 рупий",
+        "Expansion Pass: откройте закалённого Стража", "Expansion Pass: откройте Пуру и Робби",
+        "Expansion Pass: откройте Суго", "Expansion Pass: пройдите добавленные сюжетные миссии (%d)",
+        "Expansion Pass: пройдите %d испытаний EX",
+    [UI_ACH_TITLE] = "Перед бурей", "Четыре чемпиона", "Меч в лесу", "Йига здесь не место", "Самая долгая ночь",
+        "Контратака", "Другой финал", "Сам напросился", "Больше нечего бояться", "Четыре сестры, один боец",
+        "Десять тысяч лет тренировок", "Король выходит на поле", "До последней детали", "Другая сторона",
+        "Полный состав", "Всё сильнее", "Бывалый воин", "Выше некуда", "Подработка", "Ни минуты покоя",
+        "Хайрул рассчитывает на вас", "На карте ничего не осталось", "За рычагами", "Четыре великана",
+        "Рад помочь", "Всеобщий друг", "Всё королевство благодарит", "Яхаха!", "Зоркий глаз", "Друг леса",
+        "Хватит прятаться", "Что внутри?", "В стороне от дорог", "Ни одного закрытого", "Полные карманы",
+        "Один из них, один из нас", "Наука за рулём", "Два клинка, одна верность", "Нерассказанная часть",
+        "Напарник по лаборатории",
 };
 
 // Polish: the keyboard, and the whole menu and overlay (menu language "pl").
 static const char *const text_pl[UI_TEXT_COUNT] = {
+    [UI_MENU_SEARCH] = "Szukaj ustawienia", [UI_MENU_SEARCH_NONE] = "Nie znaleziono ustawienia.",
+    [UI_MENU_KEY_CHOOSE] = "Wybierz", [UI_MENU_KEY_CHANGE] = "Zmień",
+    [UI_MENU_KEY_SELECT] = "Zatwierdź", [UI_MENU_KEY_TABS] = "Karty",
+    [UI_MENU_KEY_BACK] = "Wstecz", [UI_MENU_GROUP_CAMERA] = "Kamera i konsola",
+    [UI_MENU_GROUP_OTHER] = "Inne ustawienia", [UI_MENU_GROUP_KEYS] = "Klawiatura i mysz",
+    [UI_MENU_GROUP_STICKS] = "Gałki", [UI_MENU_GROUP_RUMBLE] = "Wibracje",
     SWKBD("Wprowadzanie tekstu", "Wpisz imię", "Koń", "OK", "Anuluj", "Kontroler: A = OK, B = Anuluj"),
     [UI_MENU_QUICK_TITLE] = "Age of Calamity Recomp  ·  szybkie menu",
     [UI_MENU_QUICK_HINT] = "Przytrzymaj L3+R3, aby otworzyć lub zamknąć. B zamyka.",
     [UI_MENU_QUICK_FPS] = "Liczba klatek",
     [UI_MENU_QUICK_FPS_DESC] = "Klatki na sekundę. 30 to oryginalna gra, 60 jest płynniejsze i zużywa dwa razy "
-                               "więcej CPU.",
+                               "więcej CPU. 120 i więcej to tryb eksperymentalny: gra nie jest do tego przystosowana "
+                               "i często nie osiąga 120, nawet na szybkim PC. W przerywnikach i z generowaniem "
+                               "klatek gra zostaje przy 60.",
     [UI_MENU_QUICK_RES] = "Tryb konsoli",
     [UI_MENU_QUICK_RES_DESC] = "Gra działa tak, jakby Switch był podłączony do telewizora lub w trybie przenośnym. Nie"
                                " zmienia rozmiaru obrazu.",
@@ -5427,6 +5939,8 @@ static const char *const text_pl[UI_TEXT_COUNT] = {
     [UI_MENU_QUICK_RES_DOCKED] = "TV (stacja)",
     [UI_MENU_QUICK_FULL] = "Pełne menu",
     [UI_MENU_QUICK_MARK] = "Oznacz tę chwilę",
+    [UI_MENU_SHOT_SAVED] = "Obraz zapisany w folderze screenshots",
+    [UI_MENU_SHOT_FAILED] = "Nie udało się zapisać obrazu",
     [UI_MENU_GAME_SAVE_FAILED] = "Nie udało się zapisać gry",
     [UI_MENU_GAME_SAVE_FAILED_HINT] = "Sprawdź wolne miejsce na dysku. Poprzedni zapis został zachowany.",
     [UI_MENU_PAD_LOST] = "Kontroler odłączony",
@@ -5461,6 +5975,8 @@ static const char *const text_pl[UI_TEXT_COUNT] = {
     [UI_MENU_GPU] = "Karta graficzna",
     [UI_MENU_GPU_DESC] = "Która karta graficzna uruchamia grę. Przydatne w PC z dwiema kartami.",
     [UI_MENU_GPU_AUTO] = "Automatycznie",
+    [UI_MENU_HIDE_HUD] = "Ukryj HUD w walce",
+    [UI_MENU_HIDE_HUD_DESC] = "Bez serc, mapy i komunikatów podczas walki. Menu i przerywniki zachowują swoje. F9 przełącza, F12 zapisuje obraz.",
     [UI_MENU_PERF_OVERLAY] = "Wskaźnik wydajności",
     [UI_MENU_PERF_OVERLAY_DESC] = "Pokazuje FPS w rogu. Pełny dodaje CPU, GPU, pamięć i temperatury. F10 zmienia tryb.",
     [UI_MENU_PERF_OFF] = "Wył.",
@@ -5525,6 +6041,14 @@ static const char *const text_pl[UI_TEXT_COUNT] = {
                                   "m uruchomieniu.",
     [UI_MENU_FOV] = "Pole widzenia",
     [UI_MENU_FOV_DESC] = "Ile świata pokazuje kamera, w procentach oryginału. Wyżej pokazuje więcej wokół ciebie.",
+    [UI_MENU_DISTANCE] = "Odległość trawy",
+    [UI_MENU_DISTANCE_DESC] = "Jak daleko widać trawę, kwiaty i krzewy, w procentach oryginału. Wyżej wymaga znacznie szybszego komputera.",
+    [UI_MENU_FAR_UNITS] = "Odległe postacie",
+    [UI_MENU_FAR_UNITS_DESC] = "Wrogowie i sojusznicy pojawiają się nawet dwa razy dalej: podczas biegu rzadziej wyskakują znikąd.",
+    [UI_MENU_GROUP_SAVES] = "Zapisy gry", [UI_MENU_SAVES_NONE] = "Nie ma jeszcze wcześniejszych zapisów.",
+    [UI_MENU_SAVES_BACK] = "Wróć",
+    [UI_MENU_SAVES_DESC] = "Wraca do tego zapisu. Gra zachowuje 10 ostatnich i ostatni z każdego dnia. Obecny zapis trafi na tę listę, więc możesz do niego wrócić.",
+    [UI_MENU_SAVES_CONFIRM] = "Wrócić do tego zapisu? Gra uruchomi się ponownie. Obecny zapis zostanie na liście.",
     [UI_MENU_PCSS] = "Miękkie cienie",
     [UI_MENU_PCSS_DESC] = "Cienie są ostre blisko obiektów i miększe dalej od nich. 0 zostawia oryginalne cienie.",
     [UI_MENU_DLAA_DESC] = "Wygładza krawędzie i ogranicza migotanie obrazu 3D. Używa NVIDIA DLSS na kartach RTX i AMD FSR 3.1 n"
@@ -5551,15 +6075,20 @@ static const char *const text_pl[UI_TEXT_COUNT] = {
     [UI_MENU_FRAME_GEN] = "Generowanie klatek",
     [UI_MENU_FRAME_GEN_DESC] = "Tworzy klatki między klatkami gry, aż do częstotliwości ekranu: gra w 60 pokazuje "
                                "240 na ekranie 240 Hz. Ruch jest płynniejszy; sterowanie reaguje o około klatkę "
-                               "później, a szybkie krawędzie mogą lekko migotać. Wyłączone z HDR.",
+                               "później, a szybkie krawędzie mogą lekko migotać."
+                               " Automatycznie dopasowuje się do ekranu; 120, 144 lub 240 to najwyższa liczba klatek.",
     [UI_MENU_FRAME_GEN_OFF] = "Wył.",
     [UI_MENU_FRAME_GEN_AUTO] = "Automatycznie",
-    [UI_MENU_FRAME_GEN_NO] = "Wyłączone z HDR",
     [UI_MENU_FXAA] = "Antyaliasing (FXAA)",
     [UI_MENU_FXAA_DESC] = "Wygładza poszarpane krawędzie i lekko zmiękcza detale. Nieużywany z DLSS ani FSR 3.1.",
     [UI_MENU_FPS_LIMIT] = "Liczba klatek",
     [UI_MENU_FPS_LIMIT_DESC] = "Klatki na sekundę. 30 to oryginalna gra, 60 jest płynniejsze i zużywa dwa razy "
-                               "więcej CPU.",
+                               "więcej CPU. 120 i więcej to tryb eksperymentalny: gra nie jest do tego przystosowana "
+                               "i często nie osiąga 120, nawet na szybkim PC. W przerywnikach i z generowaniem "
+                               "klatek gra zostaje przy 60.",
+    [UI_MENU_FPS_120] = "120 FPS (eksperymentalne)",
+    [UI_MENU_FPS_144] = "144 FPS (eksperymentalne)",
+    [UI_MENU_FPS_240] = "240 FPS (eksperymentalne)",
     [UI_MENU_GAME_LANG] = "Język gry",
     [UI_MENU_GAME_LANG_DESC] = "Język tekstów i głosów, z którym zaczyna się nowy zapis. Gra przechowuje go w "
                                "zapisie: jeśli już go masz, zmień język w Ustawieniach samej gry. Automatycznie "
@@ -5583,6 +6112,11 @@ static const char *const text_pl[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_OPEN_DESC] = "Otwiera folder, do którego trafiają mody.",
     [UI_MENU_CHEATS_OPEN] = "Dodaj plik kodów",
     [UI_MENU_CHEATS_OPEN_DESC] = "Tworzy plik .txt o wybranej nazwie w folderze cheats obok gry i otwiera ten folder: wklej do niego kody lub umieść tam inne pliki kodów (dowolna nazwa). Uruchom grę ponownie, aby je wczytać.",
+    [UI_MENU_CHEATS_ASK] = "Włączyć kody?\n"
+        "Bieżąca gra od następnego zapisu nie zdobywa już osiągnięć. Zachowa te, które ma.\n"
+        "Aby znów je zdobywać, wróć do wcześniejszego zapisu: F1 > Gra > Zapisy gry.",
+    [UI_MENU_CHEATS_ASK_YES] = "Użyj kodów",
+    [UI_MENU_CHEATS_LOCKED] = "W tym zapisie użyto kodów: nie zdobywa nowych osiągnięć.",
     [UI_MENU_CHEATS_NEW_NAME] = "Nazwa nowego pliku kodów:",
     [UI_MENU_CHEATS_NEW_OK] = "Utwórz i otwórz",
     [UI_MENU_CHEATS_NEW_BAD] = "Nazwa bez \\ / : * ? \" < > |, nie kończąca się kropką ani spacją.",
@@ -5804,7 +6338,7 @@ static const char *const text_pl[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_SHARE] = "Pomóż projektowi",
     [UI_RP_PLAY] = "Zagraj na PC", [UI_RP_JOIN] = "Dołącz do Discorda",
     [UI_MENU_DISCORD] = "Status na Discordzie",
-    [UI_MENU_DISCORD_DESC] = "Pokazuje na twoim profilu Discord, że grasz i od jak dawna. Discord musi być otwarty na tym PC.",
+    [UI_MENU_DISCORD_DESC] = "Pokazuje na twoim profilu Discord, że grasz, misję, twoją postać i od jak dawna. Discord musi być otwarty na tym PC.",
     [UI_MENU_SHARE_INFO] = "Udostępniaj informacje",
     [UI_MENU_SHARE_INFO_DESC] = "Co 5 minut gra wysyła kilka anonimowych danych: system, wersję gry, średni FPS, rozdz"
                                 "ielczość i kraj. Pokazują mi, jak gra działa na komputerach graczy, abym wiedział, co"
@@ -5960,16 +6494,48 @@ static const char *const text_pl[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_EXEFS_ON] = "Używane łatki kodu: plików %d.",
     [UI_MENU_MODS_REPLACES_BUILTIN] = "Używane łatki kodu: plików %d. Zastępują własną łatkę portu %s, która pozostaje"
                                       " wyłączona, gdy ten mod jest włączony.",
+    [UI_MENU_TAB_ACH] = "Osiągnięcia", "Osiągnięcie zdobyte", "pkt", "Zdobyte", "Do zdobycia, najbliższe najpierw",
+        "Brąz", "Srebro", "Złoto", "Diament",
+    [UI_ACH_DESC] = "Ukończ rozdział %d", "Ukończ fabułę",
+        "Ukończ misję fabularną na poziomie Very hard lub wyższym",
+        "Ukończ wszystkie misje fabularne na poziomie Very hard lub wyższym", "Odblokuj Wielkie Wróżki",
+        "Odblokuj mnicha Maz Koshię", "Odblokuj króla Rhoama", "Odblokuj Terrako", "Odblokuj Calamity Ganona",
+        "Odblokuj wszystkich wojowników podstawowej gry (%d)", "Osiągnij poziom %d jednym z wojowników",
+        "Ukończ %d wyzwań", "Ukończ wszystkie wyzwania podstawowej gry (%d)", "Ukończ wyzwanie z Boską Bestią",
+        "Ukończ wszystkie wyzwania z Boskimi Bestiami (%d)", "Wykonaj %d zadań", "Znajdź Koroka",
+        "Znajdź %d Koroków", "Znajdź wszystkie Koroki (%d)", "Otwórz %d skrzyń w misjach fabularnych",
+        "Otwórz wszystkie skrzynie w misjach fabularnych (%d)", "Zbierz 100 000 rupii",
+        "Expansion Pass: odblokuj zaprawionego Strażnika", "Expansion Pass: odblokuj Purah i Robbiego",
+        "Expansion Pass: odblokuj Soogę", "Expansion Pass: ukończ dodane misje fabularne (%d)",
+        "Expansion Pass: ukończ %d wyzwań EX",
+    [UI_ACH_TITLE] = "Przed burzą", "Czworo czempionów", "Miecz w lesie", "Nie ma miejsca dla Yiga",
+        "Najdłuższa noc", "Kontratak", "Inne zakończenie", "Szukanie kłopotów", "Nie ma się czego bać",
+        "Cztery siostry, jedna wojowniczka", "Dziesięć tysięcy lat praktyki", "Król rusza do boju",
+        "Do ostatniej części", "Druga strona", "Pełny skład", "Coraz silniejszy", "Doświadczony wojownik",
+        "Wyżej się nie da", "Drobne zlecenia", "Bez odpoczynku", "Hyrule na ciebie liczy", "Nic więcej na mapie",
+        "Za sterami", "Cztery olbrzymy", "Zawsze chętny do pomocy", "Przyjaciel wszystkich",
+        "Całe królestwo dziękuje", "Yahaha!", "Bystre oko", "Przyjaciel lasu", "Koniec chowanego",
+        "Co jest w środku?", "Z dala od szlaku", "Ani jednej zamkniętej", "Pełne kieszenie",
+        "Jeden z nich, jeden z nas", "Nauka za kierownicą", "Dwa ostrza, jedna lojalność", "Nieopowiedziana część",
+        "Partner z laboratorium",
 };
 
 // Turkish: the keyboard, and the whole menu and overlay (menu language "tr").
 static const char *const text_tr[UI_TEXT_COUNT] = {
+    [UI_MENU_SEARCH] = "Ayar ara", [UI_MENU_SEARCH_NONE] = "Ayar bulunamadı.",
+    [UI_MENU_KEY_CHOOSE] = "Seç", [UI_MENU_KEY_CHANGE] = "Değiştir",
+    [UI_MENU_KEY_SELECT] = "Onayla", [UI_MENU_KEY_TABS] = "Sekmeler",
+    [UI_MENU_KEY_BACK] = "Geri", [UI_MENU_GROUP_CAMERA] = "Kamera ve konsol",
+    [UI_MENU_GROUP_OTHER] = "Diğer ayarlar", [UI_MENU_GROUP_KEYS] = "Klavye ve fare",
+    [UI_MENU_GROUP_STICKS] = "Çubuklar", [UI_MENU_GROUP_RUMBLE] = "Titreşim",
     SWKBD("Metin girişi", "Bir ad girin", "At", "Tamam", "İptal", "Kumanda: A = Tamam, B = İptal"),
     [UI_MENU_QUICK_TITLE] = "Age of Calamity Recomp  ·  hızlı menü",
     [UI_MENU_QUICK_HINT] = "Açmak veya kapatmak için L3+R3 basılı tutun. B kapatır.",
     [UI_MENU_QUICK_FPS] = "Kare hızı",
     [UI_MENU_QUICK_FPS_DESC] = "Saniyedeki kare sayısı. 30 orijinal oyundur, 60 daha akıcıdır ve iki kat CPU "
-                               "kullanır.",
+                               "kullanır. 120 ve üzeri deneyseldir: oyun bunun için yapılmadı ve hızlı bir PC'de "
+                               "bile çoğu zaman 120'nin altında kalır. Ara sahneler ve kare oluşturma oyunu 60'ta "
+                               "tutar.",
     [UI_MENU_QUICK_RES] = "Konsol modu",
     [UI_MENU_QUICK_RES_DESC] = "Oyunun Switch'i TV modunda veya el modunda sanmasını sağlar. Görüntü boyutunu değiştir"
                                "mez.",
@@ -5977,6 +6543,8 @@ static const char *const text_tr[UI_TEXT_COUNT] = {
     [UI_MENU_QUICK_RES_DOCKED] = "TV (dock)",
     [UI_MENU_QUICK_FULL] = "Tam menü",
     [UI_MENU_QUICK_MARK] = "Bu anı işaretle",
+    [UI_MENU_SHOT_SAVED] = "Görüntü screenshots klasörüne kaydedildi",
+    [UI_MENU_SHOT_FAILED] = "Görüntü kaydedilemedi",
     [UI_MENU_GAME_SAVE_FAILED] = "Oyun kaydedilemedi",
     [UI_MENU_GAME_SAVE_FAILED_HINT] = "Diskteki boş alanı kontrol edin. Önceki kaydınız korunuyor.",
     [UI_MENU_PAD_LOST] = "Kumanda bağlantısı kesildi",
@@ -6009,6 +6577,8 @@ static const char *const text_tr[UI_TEXT_COUNT] = {
     [UI_MENU_GPU] = "Ekran kartı",
     [UI_MENU_GPU_DESC] = "Oyunu hangi ekran kartının çalıştıracağı. İki kartlı bir PC'de işe yarar.",
     [UI_MENU_GPU_AUTO] = "Otomatik",
+    [UI_MENU_HIDE_HUD] = "Savaşta HUD'u gizle",
+    [UI_MENU_HIDE_HUD_DESC] = "Savaşırken kalp, harita ve mesaj görünmez. Menüler ve ara sahneler etkilenmez. F9 değiştirir, F12 görüntü kaydeder.",
     [UI_MENU_PERF_OVERLAY] = "Performans göstergesi",
     [UI_MENU_PERF_OVERLAY_DESC] = "Köşede FPS'yi gösterir. Tam, CPU, GPU, bellek ve sıcaklıkları ekler. F10 modu değiş"
                                   "tirir.",
@@ -6075,6 +6645,14 @@ static const char *const text_tr[UI_TEXT_COUNT] = {
                                   "n başlatınca uygulanır.",
     [UI_MENU_FOV] = "Görüş alanı",
     [UI_MENU_FOV_DESC] = "Kameranın dünyayı ne kadar gösterdiği, oyunun orijinalinin yüzdesi olarak. Yüksek değer çevreyi daha çok gösterir.",
+    [UI_MENU_DISTANCE] = "Çimen mesafesi",
+    [UI_MENU_DISTANCE_DESC] = "Çimen, çiçek ve çalıların ne kadar uzakta çizildiği, oyunun orijinalinin yüzdesi olarak. Yüksek değer çok daha hızlı bir PC ister.",
+    [UI_MENU_FAR_UNITS] = "Uzak karakterler",
+    [UI_MENU_FAR_UNITS_DESC] = "Düşmanlar ve dostlar iki kata kadar uzaktan görünür: koşarken aniden belirenler azalır.",
+    [UI_MENU_GROUP_SAVES] = "Kayıtlar", [UI_MENU_SAVES_NONE] = "Henüz daha eski bir kayıt yok.",
+    [UI_MENU_SAVES_BACK] = "Geri dön",
+    [UI_MENU_SAVES_DESC] = "Bu kayda geri döner. Oyun son 10 kaydı ve her günün son kaydını saklar. Şu anki kaydınız bu listeye eklenir, ona geri dönebilirsiniz.",
+    [UI_MENU_SAVES_CONFIRM] = "Bu kayda dönülsün mü? Oyun yeniden başlar. Şu anki kaydınız listede kalır.",
     [UI_MENU_PCSS] = "Yumuşak gölgeler",
     [UI_MENU_PCSS_DESC] = "Gölgeler nesnelere yakınken keskin, uzaklaştıkça yumuşaktır. 0 orijinal gölgeleri korur.",
     [UI_MENU_DLAA_DESC] = "3D görüntüde kenarları yumuşatır ve titremeyi azaltır. RTX kartlarda NVIDIA DLSS, diğerlerinde AMD F"
@@ -6101,17 +6679,21 @@ static const char *const text_tr[UI_TEXT_COUNT] = {
     [UI_MENU_FRAME_GEN] = "Kare oluşturma",
     [UI_MENU_FRAME_GEN_DESC] = "Oyunun kareleri arasına, ekranınızın yenileme hızına kadar yeni kareler ekler: "
                                "60'taki oyun 240 Hz ekranda 240 gösterir. Hareket daha akıcı olur; kontroller "
-                               "yaklaşık bir kare geç yanıt verir, hızlı kenarlar biraz titreyebilir. HDR ile "
-                               "kapalı.",
+                               "yaklaşık bir kare geç yanıt verir, hızlı kenarlar biraz titreyebilir."
+                               " Otomatik ekranı izler; 120, 144 veya 240 en fazla o kadar kare gösterir.",
     [UI_MENU_FRAME_GEN_OFF] = "Kapalı",
     [UI_MENU_FRAME_GEN_AUTO] = "Otomatik",
-    [UI_MENU_FRAME_GEN_NO] = "HDR ile kapalı",
     [UI_MENU_FXAA] = "Kenar yumuşatma (FXAA)",
     [UI_MENU_FXAA_DESC] = "Tırtıklı kenarları yumuşatır, ayrıntıları biraz yumuşatır. DLSS veya FSR 3.1 ile kullanılma"
                           "z.",
     [UI_MENU_FPS_LIMIT] = "Kare hızı",
     [UI_MENU_FPS_LIMIT_DESC] = "Saniyedeki kare sayısı. 30 orijinal oyundur, 60 daha akıcıdır ve iki kat CPU "
-                               "kullanır.",
+                               "kullanır. 120 ve üzeri deneyseldir: oyun bunun için yapılmadı ve hızlı bir PC'de "
+                               "bile çoğu zaman 120'nin altında kalır. Ara sahneler ve kare oluşturma oyunu 60'ta "
+                               "tutar.",
+    [UI_MENU_FPS_120] = "120 FPS (deneysel)",
+    [UI_MENU_FPS_144] = "144 FPS (deneysel)",
+    [UI_MENU_FPS_240] = "240 FPS (deneysel)",
     [UI_MENU_GAME_LANG] = "Oyun dili",
     [UI_MENU_GAME_LANG_DESC] = "Yeni bir kaydın başladığı metin ve ses dili. Oyun bunu kayıtta tutar: kaydınız varsa "
                                "oyunun kendi Ayarlarından değiştirin. Otomatik sisteminizi izler.",
@@ -6134,6 +6716,11 @@ static const char *const text_tr[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_OPEN_DESC] = "Modların konduğu klasörü açar.",
     [UI_MENU_CHEATS_OPEN] = "Hile dosyası ekle",
     [UI_MENU_CHEATS_OPEN_DESC] = "Oyunun yanındaki cheats klasöründe seçtiğiniz adla bir .txt dosyası oluşturur ve klasörü açar: hileleri içine yapıştırın veya başka hile dosyaları koyun (herhangi bir ad). Okunmaları için oyunu yeniden başlatın.",
+    [UI_MENU_CHEATS_ASK] = "Hileler açılsın mı?\n"
+        "Oynadığınız oyun bir sonraki kayıttan itibaren başarım kazanmaz. Kazandıkları kalır.\n"
+        "Yeniden kazanmak için önceki bir kayda dönün: F1 > Oyun > Kayıtlar.",
+    [UI_MENU_CHEATS_ASK_YES] = "Hileleri kullan",
+    [UI_MENU_CHEATS_LOCKED] = "Bu kayıtta hile kullanıldı: yeni başarım kazanmaz.",
     [UI_MENU_CHEATS_NEW_NAME] = "Yeni hile dosyasının adı:",
     [UI_MENU_CHEATS_NEW_OK] = "Oluştur ve aç",
     [UI_MENU_CHEATS_NEW_BAD] = "\\ / : * ? \" < > | içermeyen, nokta veya boşlukla bitmeyen bir ad kullanın.",
@@ -6356,7 +6943,7 @@ static const char *const text_tr[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_SHARE] = "Projeye yardım et",
     [UI_RP_PLAY] = "PC'de oyna", [UI_RP_JOIN] = "Discord'a katıl",
     [UI_MENU_DISCORD] = "Discord durumu",
-    [UI_MENU_DISCORD_DESC] = "Discord profilinde oynadığını ve ne kadar süredir oynadığını gösterir. Bu bilgisayarda Discord açık olmalı.",
+    [UI_MENU_DISCORD_DESC] = "Discord profilinde oynadığını, görevi, karakterini ve ne kadar süredir oynadığını gösterir. Bu bilgisayarda Discord açık olmalı.",
     [UI_MENU_SHARE_INFO] = "Bilgi paylaş",
     [UI_MENU_SHARE_INFO_DESC] = "Oyun her 5 dakikada birkaç anonim veri gönderir: sistem, oyun sürümü, ortalama FPS, ç"
                                 "özünürlük ve ülke. Oyunun oyuncuların PC'lerinde nasıl çalıştığını gösterir, böylece "
@@ -6519,16 +7106,45 @@ static const char *const text_tr[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_EXEFS_ON] = "Kullanılan kod yamaları: %d dosya.",
     [UI_MENU_MODS_REPLACES_BUILTIN] = "Kullanılan kod yamaları: %d dosya. Portun kendi yaması %s yerine geçerler; o ya"
                                       "ma bu mod açıkken kapalı kalır.",
+    [UI_MENU_TAB_ACH] = "Başarımlar", "Başarım kazanıldı", "puan", "Kazanılanlar",
+        "Kazanılacaklar, en yakınlar önce", "Bronz", "Gümüş", "Altın", "Elmas",
+    [UI_ACH_DESC] = "%d. bölümü bitir", "Hikâyeyi bitir", "Bir hikâye görevini Very hard veya üstünde tamamla",
+        "Tüm hikâye görevlerini Very hard veya üstünde tamamla", "Büyük Perilerin kilidini aç",
+        "Keşiş Maz Koshia'nın kilidini aç", "Kral Rhoam'ın kilidini aç", "Terrako'nun kilidini aç",
+        "Calamity Ganon'un kilidini aç", "Ana oyunun %d savaşçısının hepsini aç",
+        "Bir savaşçıyla %d. seviyeye ulaş", "%d meydan okuma tamamla", "Ana oyunun %d meydan okumasını tamamla",
+        "Bir İlahi Canavar meydan okuması tamamla", "%d İlahi Canavar meydan okumasının hepsini tamamla",
+        "%d görev tamamla", "Bir Korok bul", "%d Korok bul", "%d Korok'un hepsini bul",
+        "Hikâye görevlerinde %d sandık aç", "Hikâye görevlerindeki %d sandığın hepsini aç",
+        "100.000 rupiye sahip ol", "Expansion Pass: Savaş Görmüş Muhafız'ın kilidini aç",
+        "Expansion Pass: Purah ve Robbie'nin kilidini aç", "Expansion Pass: Sooga'nın kilidini aç",
+        "Expansion Pass: eklenen %d hikâye görevini tamamla", "Expansion Pass: %d EX meydan okuması tamamla",
+    [UI_ACH_TITLE] = "Fırtınadan önce", "Dört şampiyon", "Ormandaki kılıç", "Yiga'ya yer yok", "En uzun gece",
+        "Karşı saldırı", "Başka bir son", "Belayı aramak", "Korkacak bir şey kalmadı",
+        "Dört kız kardeş, tek savaşçı", "On bin yıllık idman", "Kral sahaya iniyor", "Son parçasına kadar",
+        "Öteki taraf", "Tam kadro", "Gittikçe güçleniyor", "Deneyimli savaşçı", "Daha yukarısı yok", "Ek işler",
+        "Dinlenmek yok", "Hyrule sana güveniyor", "Haritada bir şey kalmadı", "Kumandanın başında", "Dört dev",
+        "Yardıma hazır", "Herkesin dostu", "Bütün krallık teşekkür ediyor", "Yahaha!", "Keskin göz",
+        "Ormanın dostu", "Saklambaç bitti", "İçinde ne var?", "Yolun dışında", "Kapalı sandık kalmadı",
+        "Dolu cepler", "Biri onlardan, biri bizden", "Direksiyonda bilim var", "İki kılıç, tek sadakat",
+        "Anlatılmamış bölüm", "Laboratuvar ortağı",
 };
 
 // Indonesian: the keyboard, and the whole menu and overlay (menu language "id").
 static const char *const text_id[UI_TEXT_COUNT] = {
+    [UI_MENU_SEARCH] = "Cari pengaturan", [UI_MENU_SEARCH_NONE] = "Pengaturan tidak ditemukan.",
+    [UI_MENU_KEY_CHOOSE] = "Pilih", [UI_MENU_KEY_CHANGE] = "Ubah",
+    [UI_MENU_KEY_SELECT] = "OK", [UI_MENU_KEY_TABS] = "Tab",
+    [UI_MENU_KEY_BACK] = "Kembali", [UI_MENU_GROUP_CAMERA] = "Kamera dan konsol",
+    [UI_MENU_GROUP_OTHER] = "Pengaturan lain", [UI_MENU_GROUP_KEYS] = "Keyboard dan mouse",
+    [UI_MENU_GROUP_STICKS] = "Stik", [UI_MENU_GROUP_RUMBLE] = "Getaran",
     SWKBD("Input teks", "Masukkan nama", "Kuda", "OK", "Batal", "Kontroler: A = OK, B = Batal"),
     [UI_MENU_QUICK_TITLE] = "Age of Calamity Recomp  ·  menu cepat",
     [UI_MENU_QUICK_HINT] = "Tahan L3+R3 untuk membuka atau menutup. B menutup.",
     [UI_MENU_QUICK_FPS] = "Frame rate",
     [UI_MENU_QUICK_FPS_DESC] = "Gambar per detik. 30 adalah game asli, 60 lebih mulus dan memakai CPU dua kali "
-                               "lipat.",
+                               "lipat. 120 ke atas masih eksperimental: game tidak dibuat untuk itu dan sering di "
+                               "bawah 120, bahkan di PC cepat. Adegan cerita dan pembuatan frame menahan game di 60.",
     [UI_MENU_QUICK_RES] = "Mode konsol",
     [UI_MENU_QUICK_RES_DESC] = "Membuat game mengira Switch tersambung ke TV atau dalam mode genggam. Tidak mengubah u"
                                "kuran gambar.",
@@ -6536,6 +7152,8 @@ static const char *const text_id[UI_TEXT_COUNT] = {
     [UI_MENU_QUICK_RES_DOCKED] = "TV (dock)",
     [UI_MENU_QUICK_FULL] = "Menu lengkap",
     [UI_MENU_QUICK_MARK] = "Tandai momen ini",
+    [UI_MENU_SHOT_SAVED] = "Gambar disimpan di folder screenshots",
+    [UI_MENU_SHOT_FAILED] = "Gambar tidak dapat disimpan",
     [UI_MENU_GAME_SAVE_FAILED] = "Game tidak dapat disimpan",
     [UI_MENU_GAME_SAVE_FAILED_HINT] = "Periksa ruang kosong di disk. Simpanan sebelumnya tetap ada.",
     [UI_MENU_PAD_LOST] = "Kontroler terputus",
@@ -6568,6 +7186,8 @@ static const char *const text_id[UI_TEXT_COUNT] = {
     [UI_MENU_GPU] = "Kartu grafis",
     [UI_MENU_GPU_DESC] = "Kartu grafis yang menjalankan game. Berguna di PC dengan dua kartu.",
     [UI_MENU_GPU_AUTO] = "Otomatis",
+    [UI_MENU_HIDE_HUD] = "Sembunyikan HUD saat bertarung",
+    [UI_MENU_HIDE_HUD_DESC] = "Tanpa hati, peta, atau pesan saat bertarung. Menu dan cutscene tetap seperti biasa. F9 mengganti, F12 menyimpan gambar.",
     [UI_MENU_PERF_OVERLAY] = "Indikator performa",
     [UI_MENU_PERF_OVERLAY_DESC] = "Menampilkan FPS di pojok. Lengkap menambahkan CPU, GPU, memori, dan suhu. F10 mengg"
                                   "anti mode.",
@@ -6633,6 +7253,14 @@ static const char *const text_id[UI_TEXT_COUNT] = {
                                   "Berlaku setelah mulai ulang.",
     [UI_MENU_FOV] = "Bidang pandang",
     [UI_MENU_FOV_DESC] = "Seberapa banyak dunia yang ditampilkan kamera, dalam persen dari aslinya. Lebih tinggi menampilkan lebih banyak sekitar.",
+    [UI_MENU_DISTANCE] = "Jarak rumput",
+    [UI_MENU_DISTANCE_DESC] = "Seberapa jauh rumput, bunga, dan semak ditampilkan, dalam persen dari aslinya. Lebih tinggi butuh PC yang jauh lebih cepat.",
+    [UI_MENU_FAR_UNITS] = "Karakter jauh",
+    [UI_MENU_FAR_UNITS_DESC] = "Musuh dan kawan muncul dari jarak hingga dua kali lipat: lebih sedikit yang tiba-tiba muncul saat Anda berlari.",
+    [UI_MENU_GROUP_SAVES] = "Data simpanan", [UI_MENU_SAVES_NONE] = "Belum ada simpanan sebelumnya.",
+    [UI_MENU_SAVES_BACK] = "Kembali",
+    [UI_MENU_SAVES_DESC] = "Kembali ke simpanan ini. Game menyimpan 10 yang terakhir dan yang terakhir dari setiap hari. Simpanan saat ini masuk ke daftar ini, jadi Anda bisa kembali.",
+    [UI_MENU_SAVES_CONFIRM] = "Kembali ke simpanan ini? Game dimulai ulang. Simpanan saat ini tetap ada di daftar.",
     [UI_MENU_PCSS] = "Bayangan lembut",
     [UI_MENU_PCSS_DESC] = "Bayangan tajam di dekat objek dan lebih lembut saat menjauh. 0 mempertahankan bayangan asli.",
     [UI_MENU_DLAA_DESC] = "Menghaluskan tepi dan mengurangi kedipan pada gambar 3D. Memakai NVIDIA DLSS pada kartu RTX dan AMD "
@@ -6658,16 +7286,19 @@ static const char *const text_id[UI_TEXT_COUNT] = {
     [UI_MENU_FRAME_GEN] = "Pembuatan frame",
     [UI_MENU_FRAME_GEN_DESC] = "Membuat gambar di antara gambar game, hingga refresh rate layar Anda: game 60 "
                                "menampilkan 240 di layar 240 Hz. Gerakan lebih mulus; kontrol merespons sekitar "
-                               "satu frame lebih lambat dan tepi yang cepat bisa sedikit berkedip. Nonaktif dengan "
-                               "HDR.",
+                               "satu frame lebih lambat dan tepi yang cepat bisa sedikit berkedip."
+                               " Otomatis mengikuti layar; 120, 144, atau 240 menampilkan paling banyak sejumlah itu.",
     [UI_MENU_FRAME_GEN_OFF] = "Nonaktif",
     [UI_MENU_FRAME_GEN_AUTO] = "Otomatis",
-    [UI_MENU_FRAME_GEN_NO] = "Nonaktif dengan HDR",
     [UI_MENU_FXAA_DESC] = "Menghaluskan tepi bergerigi dan sedikit melembutkan detail. Tidak dipakai dengan DLSS atau "
                           "FSR 3.1.",
     [UI_MENU_FPS_LIMIT] = "Frame rate",
     [UI_MENU_FPS_LIMIT_DESC] = "Gambar per detik. 30 adalah game asli, 60 lebih mulus dan memakai CPU dua kali "
-                               "lipat.",
+                               "lipat. 120 ke atas masih eksperimental: game tidak dibuat untuk itu dan sering di "
+                               "bawah 120, bahkan di PC cepat. Adegan cerita dan pembuatan frame menahan game di 60.",
+    [UI_MENU_FPS_120] = "120 FPS (eksperimental)",
+    [UI_MENU_FPS_144] = "144 FPS (eksperimental)",
+    [UI_MENU_FPS_240] = "240 FPS (eksperimental)",
     [UI_MENU_GAME_LANG] = "Bahasa game",
     [UI_MENU_GAME_LANG_DESC] = "Bahasa teks dan suara saat simpanan baru dimulai. Game menyimpannya di simpanan: jika "
                                "sudah punya simpanan, ubah di Pengaturan game itu sendiri. Otomatis mengikuti sistem "
@@ -6691,6 +7322,11 @@ static const char *const text_id[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_OPEN_DESC] = "Membuka folder tempat mod disimpan.",
     [UI_MENU_CHEATS_OPEN] = "Tambah file cheat",
     [UI_MENU_CHEATS_OPEN_DESC] = "Membuat file .txt dengan nama pilihanmu di folder cheats di samping game lalu membuka folder itu: tempel cheat ke dalamnya, atau taruh file cheat lain di sana (nama apa saja). Mulai ulang game untuk membacanya.",
+    [UI_MENU_CHEATS_ASK] = "Aktifkan cheat?\n"
+        "Permainan ini tidak lagi mendapat pencapaian mulai penyimpanan berikutnya. Yang sudah ada tetap tersimpan.\n"
+        "Untuk mendapatkannya lagi, kembali ke simpanan sebelumnya: F1 > Game > Data simpanan.",
+    [UI_MENU_CHEATS_ASK_YES] = "Gunakan cheat",
+    [UI_MENU_CHEATS_LOCKED] = "Cheat pernah dipakai di simpanan ini: tidak ada pencapaian baru.",
     [UI_MENU_CHEATS_NEW_NAME] = "Nama file cheat baru:",
     [UI_MENU_CHEATS_NEW_OK] = "Buat dan buka",
     [UI_MENU_CHEATS_NEW_BAD] = "Gunakan nama tanpa \\ / : * ? \" < > | yang tidak berakhir dengan titik atau spasi.",
@@ -6908,7 +7544,7 @@ static const char *const text_id[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_SHARE] = "Bantu proyek",
     [UI_RP_PLAY] = "Main di PC", [UI_RP_JOIN] = "Gabung Discord",
     [UI_MENU_DISCORD] = "Status Discord",
-    [UI_MENU_DISCORD_DESC] = "Menampilkan di profil Discord-mu bahwa kamu sedang bermain dan sudah berapa lama. Discord harus terbuka di PC ini.",
+    [UI_MENU_DISCORD_DESC] = "Menampilkan di profil Discord-mu bahwa kamu sedang bermain, misinya, karaktermu, dan sudah berapa lama. Discord harus terbuka di PC ini.",
     [UI_MENU_SHARE_INFO] = "Bagikan info",
     [UI_MENU_SHARE_INFO_DESC] = "Setiap 5 menit game mengirim beberapa data anonim: sistem, versi game, FPS rata-rata,"
                                 " resolusi, dan negara. Data itu menunjukkan kepada saya bagaimana game berjalan di PC"
@@ -7067,21 +7703,55 @@ static const char *const text_id[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_EXEFS_ON] = "Tambalan kode yang dipakai: %d file.",
     [UI_MENU_MODS_REPLACES_BUILTIN] = "Tambalan kode yang dipakai: %d file. Tambalan ini menggantikan tambalan bawaan "
                                       "port %s, yang tetap nonaktif selama mod ini aktif.",
+    [UI_MENU_TAB_ACH] = "Pencapaian", "Pencapaian diraih", "poin", "Sudah diraih",
+        "Belum diraih, yang terdekat dulu", "Perunggu", "Perak", "Emas", "Berlian",
+    [UI_ACH_DESC] = "Selesaikan bab %d", "Selesaikan cerita",
+        "Selesaikan satu misi cerita di Very hard atau lebih",
+        "Selesaikan semua misi cerita di Very hard atau lebih", "Buka Great Fairies", "Buka Monk Maz Koshia",
+        "Buka Raja Rhoam", "Buka Terrako", "Buka Calamity Ganon", "Buka semua %d pejuang game dasar",
+        "Capai level %d dengan satu pejuang", "Selesaikan %d tantangan",
+        "Selesaikan semua %d tantangan game dasar", "Selesaikan satu tantangan Divine Beast",
+        "Selesaikan semua %d tantangan Divine Beast", "Selesaikan %d tugas", "Temukan satu Korok",
+        "Temukan %d Korok", "Temukan semua %d Korok", "Buka %d peti harta di misi cerita",
+        "Buka semua %d peti harta di misi cerita", "Miliki 100.000 rupee",
+        "Expansion Pass: buka Battle-Tested Guardian", "Expansion Pass: buka Purah dan Robbie",
+        "Expansion Pass: buka Sooga", "Expansion Pass: selesaikan %d misi cerita tambahan",
+        "Expansion Pass: selesaikan %d tantangan EX",
+    [UI_ACH_TITLE] = "Sebelum badai", "Empat Juara", "Pedang di dalam hutan", "Tak ada tempat bagi Yiga",
+        "Malam terpanjang", "Serangan balik", "Akhir yang berbeda", "Cari masalah", "Tak ada lagi yang ditakuti",
+        "Empat saudari, satu petarung", "Latihan sepuluh ribu tahun", "Sang raja turun ke medan",
+        "Sampai bagian terakhir", "Pihak seberang", "Formasi lengkap", "Makin kuat", "Pejuang berpengalaman",
+        "Sampai puncak", "Kerja sampingan", "Tak pernah istirahat", "Hyrule mengandalkanmu", "Peta sudah bersih",
+        "Di balik kemudi", "Empat raksasa", "Senang membantu", "Sahabat semua orang",
+        "Seluruh kerajaan berterima kasih", "Yahaha!", "Mata tajam", "Sahabat hutan", "Tak bisa sembunyi lagi",
+        "Apa isinya?", "Di luar jalur", "Tak ada yang tertutup", "Kantong penuh",
+        "Satu dari mereka, satu dari kita", "Sains pegang kemudi", "Dua bilah, satu kesetiaan",
+        "Bagian yang tak pernah diceritakan", "Rekan laboratorium",
 };
 
 // Vietnamese: the keyboard, and the whole menu and overlay (menu language "vi").
 static const char *const text_vi[UI_TEXT_COUNT] = {
+    [UI_MENU_SEARCH] = "Tìm cài đặt", [UI_MENU_SEARCH_NONE] = "Không tìm thấy cài đặt.",
+    [UI_MENU_KEY_CHOOSE] = "Chọn", [UI_MENU_KEY_CHANGE] = "Thay đổi",
+    [UI_MENU_KEY_SELECT] = "Xác nhận", [UI_MENU_KEY_TABS] = "Thẻ",
+    [UI_MENU_KEY_BACK] = "Quay lại", [UI_MENU_GROUP_CAMERA] = "Camera và máy chơi game",
+    [UI_MENU_GROUP_OTHER] = "Cài đặt khác", [UI_MENU_GROUP_KEYS] = "Bàn phím và chuột",
+    [UI_MENU_GROUP_STICKS] = "Cần analog", [UI_MENU_GROUP_RUMBLE] = "Rung",
     SWKBD("Nhập văn bản", "Nhập tên", "Ngựa", "OK", "Hủy", "Tay cầm: A = OK, B = Hủy"),
     [UI_MENU_QUICK_TITLE] = "Age of Calamity Recomp  ·  menu nhanh",
     [UI_MENU_QUICK_HINT] = "Giữ L3+R3 để mở hoặc đóng. B để đóng.",
     [UI_MENU_QUICK_FPS] = "Tốc độ khung hình",
-    [UI_MENU_QUICK_FPS_DESC] = "Số hình mỗi giây. 30 là game gốc, 60 mượt hơn và dùng gấp đôi CPU.",
+    [UI_MENU_QUICK_FPS_DESC] = "Số hình mỗi giây. 30 là game gốc, 60 mượt hơn và dùng gấp đôi CPU. 120 trở lên là "
+                               "thử nghiệm: game không được làm cho mức này và thường dưới 120, kể cả trên PC mạnh. "
+                               "Cảnh cắt và tạo khung hình giữ game ở 60.",
     [UI_MENU_QUICK_RES] = "Chế độ máy",
     [UI_MENU_QUICK_RES_DESC] = "Làm game tưởng Switch đang cắm TV hoặc ở chế độ cầm tay. Không đổi kích thước hình.",
     [UI_MENU_QUICK_RES_HANDHELD] = "Cầm tay",
     [UI_MENU_QUICK_RES_DOCKED] = "TV (dock)",
     [UI_MENU_QUICK_FULL] = "Menu đầy đủ",
     [UI_MENU_QUICK_MARK] = "Đánh dấu thời điểm này",
+    [UI_MENU_SHOT_SAVED] = "Đã lưu ảnh vào thư mục screenshots",
+    [UI_MENU_SHOT_FAILED] = "Không thể lưu ảnh",
     [UI_MENU_GAME_SAVE_FAILED] = "Không thể lưu game",
     [UI_MENU_GAME_SAVE_FAILED_HINT] = "Hãy kiểm tra dung lượng trống trên ổ đĩa. Bản lưu trước vẫn được giữ.",
     [UI_MENU_PAD_LOST] = "Tay cầm bị ngắt kết nối",
@@ -7114,6 +7784,8 @@ static const char *const text_vi[UI_TEXT_COUNT] = {
     [UI_MENU_GPU] = "Card đồ họa",
     [UI_MENU_GPU_DESC] = "Card đồ họa chạy game. Hữu ích với PC có hai card.",
     [UI_MENU_GPU_AUTO] = "Tự động",
+    [UI_MENU_HIDE_HUD] = "Ẩn HUD khi chiến đấu",
+    [UI_MENU_HIDE_HUD_DESC] = "Không hiện tim, bản đồ hay thông báo khi chiến đấu. Menu và cắt cảnh vẫn giữ nguyên. F9 để chuyển, F12 lưu ảnh.",
     [UI_MENU_PERF_OVERLAY] = "Chỉ số hiệu năng",
     [UI_MENU_PERF_OVERLAY_DESC] = "Hiện FPS ở góc màn hình. Đầy đủ thêm CPU, GPU, bộ nhớ và nhiệt độ. F10 đổi chế độ.",
     [UI_MENU_PERF_OFF] = "Tắt",
@@ -7177,6 +7849,14 @@ static const char *const text_vi[UI_TEXT_COUNT] = {
                                   "ộng lại.",
     [UI_MENU_FOV] = "Trường nhìn",
     [UI_MENU_FOV_DESC] = "Phạm vi thế giới mà camera hiển thị, tính theo phần trăm so với bản gốc. Cao hơn thấy nhiều xung quanh hơn.",
+    [UI_MENU_DISTANCE] = "Khoảng cách cỏ",
+    [UI_MENU_DISTANCE_DESC] = "Cỏ, hoa và bụi cây hiển thị xa đến đâu, tính theo phần trăm so với bản gốc. Cao hơn cần PC nhanh hơn nhiều.",
+    [UI_MENU_FAR_UNITS] = "Nhân vật ở xa",
+    [UI_MENU_FAR_UNITS_DESC] = "Kẻ địch và đồng minh xuất hiện từ xa tới gấp đôi: ít bị hiện ra đột ngột khi bạn chạy.",
+    [UI_MENU_GROUP_SAVES] = "Bản lưu", [UI_MENU_SAVES_NONE] = "Chưa có bản lưu nào trước đó.",
+    [UI_MENU_SAVES_BACK] = "Quay lại",
+    [UI_MENU_SAVES_DESC] = "Quay lại bản lưu này. Trò chơi giữ 10 bản gần nhất và bản cuối của mỗi ngày. Bản lưu hiện tại sẽ vào danh sách này nên bạn có thể quay lại nó.",
+    [UI_MENU_SAVES_CONFIRM] = "Quay lại bản lưu này? Trò chơi sẽ khởi động lại. Bản lưu hiện tại vẫn ở trong danh sách.",
     [UI_MENU_PCSS] = "Bóng mềm",
     [UI_MENU_PCSS_DESC] = "Bóng nét khi gần vật thể và mềm hơn khi ra xa. 0 giữ bóng gốc.",
     [UI_MENU_DLAA_DESC] = "Làm mịn cạnh và giảm nhấp nháy trên hình 3D. Dùng NVIDIA DLSS trên card RTX và AMD FSR 3.1 trên các "
@@ -7203,14 +7883,19 @@ static const char *const text_vi[UI_TEXT_COUNT] = {
     [UI_MENU_FRAME_GEN] = "Tạo khung hình",
     [UI_MENU_FRAME_GEN_DESC] = "Tạo thêm hình giữa các hình của game, tới tần số quét của màn hình: game 60 hiển "
                                "thị 240 trên màn hình 240 Hz. Chuyển động mượt hơn; điều khiển phản hồi chậm khoảng "
-                               "một khung hình và các cạnh chuyển động nhanh có thể hơi nhấp nháy. Tắt khi dùng HDR.",
+                               "một khung hình và các cạnh chuyển động nhanh có thể hơi nhấp nháy."
+                               " Tự động theo màn hình; 120, 144 hoặc 240 hiển thị tối đa chừng đó hình.",
     [UI_MENU_FRAME_GEN_OFF] = "Tắt",
     [UI_MENU_FRAME_GEN_AUTO] = "Tự động",
-    [UI_MENU_FRAME_GEN_NO] = "Tắt khi dùng HDR",
     [UI_MENU_FXAA] = "Khử răng cưa (FXAA)",
     [UI_MENU_FXAA_DESC] = "Làm mịn cạnh răng cưa và làm mềm chi tiết một chút. Không dùng cùng DLSS hoặc FSR 3.1.",
     [UI_MENU_FPS_LIMIT] = "Tốc độ khung hình",
-    [UI_MENU_FPS_LIMIT_DESC] = "Số hình mỗi giây. 30 là game gốc, 60 mượt hơn và dùng gấp đôi CPU.",
+    [UI_MENU_FPS_LIMIT_DESC] = "Số hình mỗi giây. 30 là game gốc, 60 mượt hơn và dùng gấp đôi CPU. 120 trở lên là "
+                               "thử nghiệm: game không được làm cho mức này và thường dưới 120, kể cả trên PC mạnh. "
+                               "Cảnh cắt và tạo khung hình giữ game ở 60.",
+    [UI_MENU_FPS_120] = "120 FPS (thử nghiệm)",
+    [UI_MENU_FPS_144] = "144 FPS (thử nghiệm)",
+    [UI_MENU_FPS_240] = "240 FPS (thử nghiệm)",
     [UI_MENU_GAME_LANG] = "Ngôn ngữ game",
     [UI_MENU_GAME_LANG_DESC] = "Ngôn ngữ chữ và giọng nói khi bắt đầu bản lưu mới. Game giữ nó trong bản lưu: nếu đã "
                                "có bản lưu, hãy đổi trong Cài đặt của chính game. Tự động theo hệ thống.",
@@ -7233,6 +7918,11 @@ static const char *const text_vi[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_OPEN_DESC] = "Mở thư mục chứa mod.",
     [UI_MENU_CHEATS_OPEN] = "Thêm tệp cheat",
     [UI_MENU_CHEATS_OPEN_DESC] = "Tạo tệp .txt với tên bạn chọn trong thư mục cheats cạnh game rồi mở thư mục đó: dán cheat vào tệp, hoặc đặt các tệp cheat khác vào đó (tên bất kỳ). Khởi động lại game để đọc chúng.",
+    [UI_MENU_CHEATS_ASK] = "Bật cheat?\n"
+        "Ván đang chơi sẽ không nhận thêm thành tích kể từ lần lưu tiếp theo. Các thành tích đã có vẫn được giữ.\n"
+        "Để nhận lại, hãy quay về bản lưu trước đó: F1 > Game > Bản lưu.",
+    [UI_MENU_CHEATS_ASK_YES] = "Dùng cheat",
+    [UI_MENU_CHEATS_LOCKED] = "Bản lưu này đã dùng cheat: không nhận thêm thành tích mới.",
     [UI_MENU_CHEATS_NEW_NAME] = "Tên tệp cheat mới:",
     [UI_MENU_CHEATS_NEW_OK] = "Tạo và mở",
     [UI_MENU_CHEATS_NEW_BAD] = "Dùng tên không có \\ / : * ? \" < > | và không kết thúc bằng dấu chấm hay khoảng trắng.",
@@ -7447,7 +8137,7 @@ static const char *const text_vi[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_SHARE] = "Giúp dự án",
     [UI_RP_PLAY] = "Chơi trên PC", [UI_RP_JOIN] = "Vào Discord",
     [UI_MENU_DISCORD] = "Trạng thái Discord",
-    [UI_MENU_DISCORD_DESC] = "Hiện trên hồ sơ Discord rằng bạn đang chơi và đã chơi bao lâu. Discord phải đang mở trên PC này.",
+    [UI_MENU_DISCORD_DESC] = "Hiện trên hồ sơ Discord rằng bạn đang chơi, nhiệm vụ, nhân vật của bạn và đã chơi bao lâu. Discord phải đang mở trên PC này.",
     [UI_MENU_SHARE_INFO] = "Chia sẻ thông tin",
     [UI_MENU_SHARE_INFO_DESC] = "Cứ 5 phút game gửi một ít dữ liệu ẩn danh: hệ thống, phiên bản game, FPS trung bình, "
                                 "độ phân giải và quốc gia. Chúng cho tôi biết game chạy thế nào trên PC của người chơi"
@@ -7599,21 +8289,53 @@ static const char *const text_vi[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_EXEFS_ON] = "Bản vá mã đang dùng: %d tệp.",
     [UI_MENU_MODS_REPLACES_BUILTIN] = "Bản vá mã đang dùng: %d tệp. Chúng thay thế bản vá riêng của port %s, bản này t"
                                       "ắt khi mod này bật.",
+    [UI_MENU_TAB_ACH] = "Thành tích", "Đạt thành tích", "điểm", "Đã đạt", "Chưa đạt, gần nhất trước", "Đồng",
+        "Bạc", "Vàng", "Kim cương",
+    [UI_ACH_DESC] = "Hoàn thành chương %d", "Hoàn thành cốt truyện",
+        "Hoàn thành một nhiệm vụ cốt truyện ở Very hard trở lên",
+        "Hoàn thành mọi nhiệm vụ cốt truyện ở Very hard trở lên", "Mở khóa Great Fairies",
+        "Mở khóa Monk Maz Koshia", "Mở khóa vua Rhoam", "Mở khóa Terrako", "Mở khóa Calamity Ganon",
+        "Mở khóa cả %d chiến binh của trò chơi gốc", "Đạt cấp %d với một chiến binh", "Hoàn thành %d thử thách",
+        "Hoàn thành cả %d thử thách của trò chơi gốc", "Hoàn thành một thử thách Divine Beast",
+        "Hoàn thành cả %d thử thách Divine Beast", "Hoàn thành %d nhiệm vụ phụ", "Tìm một Korok", "Tìm %d Korok",
+        "Tìm cả %d Korok", "Mở %d rương trong nhiệm vụ cốt truyện", "Mở cả %d rương trong nhiệm vụ cốt truyện",
+        "Có 100.000 rupee", "Expansion Pass: mở khóa Battle-Tested Guardian",
+        "Expansion Pass: mở khóa Purah và Robbie", "Expansion Pass: mở khóa Sooga",
+        "Expansion Pass: hoàn thành %d nhiệm vụ cốt truyện bổ sung", "Expansion Pass: hoàn thành %d thử thách EX",
+    [UI_ACH_TITLE] = "Trước cơn bão", "Bốn nhà vô địch", "Thanh kiếm trong rừng", "Không có chỗ cho Yiga",
+        "Đêm dài nhất", "Phản công", "Một cái kết khác", "Tự chuốc rắc rối", "Không còn gì phải sợ",
+        "Bốn chị em, một chiến binh", "Mười nghìn năm luyện tập", "Nhà vua ra trận", "Đến mảnh cuối cùng",
+        "Phía bên kia", "Đội hình đầy đủ", "Ngày càng mạnh", "Chiến binh dày dạn", "Lên tới đỉnh", "Việc vặt",
+        "Không ngơi nghỉ", "Hyrule trông cậy vào bạn", "Bản đồ đã sạch", "Nắm quyền điều khiển",
+        "Bốn người khổng lồ", "Luôn sẵn lòng giúp", "Bạn của mọi người", "Cả vương quốc cảm ơn bạn", "Yahaha!",
+        "Mắt tinh", "Bạn của khu rừng", "Hết trốn rồi", "Bên trong có gì?", "Ngoài lối mòn",
+        "Không còn rương nào đóng", "Túi đầy ắp", "Một của họ, một của ta", "Khoa học cầm lái",
+        "Hai lưỡi kiếm, một lòng trung thành", "Phần chưa từng kể", "Cộng sự phòng thí nghiệm",
 };
 
 // Japanese: the keyboard, and the whole menu and overlay (menu language "ja").
 static const char *const text_ja[UI_TEXT_COUNT] = {
+    [UI_MENU_SEARCH] = "設定を検索", [UI_MENU_SEARCH_NONE] = "設定が見つかりません。",
+    [UI_MENU_KEY_CHOOSE] = "選択", [UI_MENU_KEY_CHANGE] = "変更",
+    [UI_MENU_KEY_SELECT] = "決定", [UI_MENU_KEY_TABS] = "タブ",
+    [UI_MENU_KEY_BACK] = "戻る", [UI_MENU_GROUP_CAMERA] = "カメラと本体",
+    [UI_MENU_GROUP_OTHER] = "その他の設定", [UI_MENU_GROUP_KEYS] = "キーボードとマウス",
+    [UI_MENU_GROUP_STICKS] = "スティック", [UI_MENU_GROUP_RUMBLE] = "振動",
     SWKBD("文字入力", "名前を入力してください", "ウマ", "OK", "キャンセル", "コントローラー: A = OK、B = キャンセル"),
     [UI_MENU_QUICK_TITLE] = "Age of Calamity Recomp  ·  クイックメニュー",
     [UI_MENU_QUICK_HINT] = "L3+R3 長押しで開閉。B で閉じる。",
     [UI_MENU_QUICK_FPS] = "フレームレート",
-    [UI_MENU_QUICK_FPS_DESC] = "1秒あたりの画面数。30 は元のゲーム、60 はより滑らかで CPU 負荷は約2倍。",
+    [UI_MENU_QUICK_FPS_DESC] = "1秒あたりの画面数。30 は元のゲーム、60 はより滑らかで CPU 負荷は約2倍。120 以上は実験"
+                               "的です。ゲームはそれ向けに作られておらず、速い PC でも 120 を下回ることがよくあります"
+                               "。カットシーンとフレーム生成中は 60 になります。",
     [UI_MENU_QUICK_RES] = "本体モード",
     [UI_MENU_QUICK_RES_DESC] = "Switch が TV モードか携帯モードかをゲームに伝えます。画面サイズは変わりません。",
     [UI_MENU_QUICK_RES_HANDHELD] = "携帯モード",
     [UI_MENU_QUICK_RES_DOCKED] = "TV モード（ドック）",
     [UI_MENU_QUICK_FULL] = "全メニュー",
     [UI_MENU_QUICK_MARK] = "この瞬間をマーク",
+    [UI_MENU_SHOT_SAVED] = "画像を screenshots フォルダーに保存しました",
+    [UI_MENU_SHOT_FAILED] = "画像を保存できませんでした",
     [UI_MENU_GAME_SAVE_FAILED] = "ゲームをセーブできませんでした",
     [UI_MENU_GAME_SAVE_FAILED_HINT] = "ディスクの空き容量を確認してください。前回のセーブデータは残っています。",
     [UI_MENU_PAD_LOST] = "コントローラーが切断されました",
@@ -7646,6 +8368,8 @@ static const char *const text_ja[UI_TEXT_COUNT] = {
     [UI_MENU_GPU] = "グラフィックカード",
     [UI_MENU_GPU_DESC] = "ゲームを動かすグラフィックカード。2枚搭載の PC で役立ちます。",
     [UI_MENU_GPU_AUTO] = "自動",
+    [UI_MENU_HIDE_HUD] = "戦闘中は HUD を隠す",
+    [UI_MENU_HIDE_HUD_DESC] = "戦闘中はハート、マップ、メッセージを表示しません。メニューとムービーはそのままです。F9 で切り替え、F12 で画像を保存。",
     [UI_MENU_PERF_OVERLAY] = "パフォーマンス表示",
     [UI_MENU_PERF_OVERLAY_DESC] = "隅に FPS を表示します。フルでは CPU、GPU、メモリ、温度も表示。F10 でモード切り替え。",
     [UI_MENU_PERF_OFF] = "オフ",
@@ -7705,6 +8429,14 @@ static const char *const text_ja[UI_TEXT_COUNT] = {
     [UI_MENU_SHADOW_SCALE_DESC] = "値が高いほど影の輪郭が鮮明になり、GPU 負荷が増えます。再起動後に反映。",
     [UI_MENU_FOV] = "視野",
     [UI_MENU_FOV_DESC] = "カメラに映る範囲（ゲーム本来の値に対する割合）。高いほど周囲が広く見えます。",
+    [UI_MENU_DISTANCE] = "草の描画距離",
+    [UI_MENU_DISTANCE_DESC] = "草、花、茂みが描かれる距離（ゲーム本来の値に対する割合）。高くするとかなり速いPCが必要です。",
+    [UI_MENU_FAR_UNITS] = "遠くのキャラクター",
+    [UI_MENU_FAR_UNITS_DESC] = "敵と味方が最大2倍の距離から表示され、走っているときに突然現れることが減ります。",
+    [UI_MENU_GROUP_SAVES] = "セーブデータ", [UI_MENU_SAVES_NONE] = "以前のセーブデータはまだありません。",
+    [UI_MENU_SAVES_BACK] = "戻す",
+    [UI_MENU_SAVES_DESC] = "このセーブデータに戻します。最新の10個と、各日の最後の1つが残ります。現在のセーブデータもこの一覧に入るので、後で戻せます。",
+    [UI_MENU_SAVES_CONFIRM] = "このセーブデータに戻しますか？ゲームが再起動します。現在のセーブデータは一覧に残ります。",
     [UI_MENU_PCSS] = "ソフトシャドウ",
     [UI_MENU_PCSS_DESC] = "影が物体の近くでは鮮明に、離れると柔らかくなります。0 で元の影のまま。",
     [UI_MENU_DLAA_DESC] = "3D 画面の輪郭を滑らかにし、ちらつきを減らします。RTX カードでは NVIDIA DLSS、その他では AMD FSR 3.1 を使用。",
@@ -7728,14 +8460,19 @@ static const char *const text_ja[UI_TEXT_COUNT] = {
     [UI_MENU_FRAME_GEN_DESC] = "ゲームの画面の間に、モニターのリフレッシュレートまで画面を生成します：60 のゲームが "
                                "240 Hz のモニターで 240 "
                                "になります。動きがより滑らかに。操作の反応は約1フレーム遅れ、速い輪郭が少しちら"
-                               "つくことがあります。HDR 使用時はオフ。",
+                               "つくことがあります。"
+                               "自動はモニターに合わせ、120、144、240 はその枚数を上限に表示します。",
     [UI_MENU_FRAME_GEN_OFF] = "オフ",
     [UI_MENU_FRAME_GEN_AUTO] = "自動",
-    [UI_MENU_FRAME_GEN_NO] = "HDR 使用時はオフ",
     [UI_MENU_FXAA] = "アンチエイリアス（FXAA）",
     [UI_MENU_FXAA_DESC] = "ギザギザの輪郭を滑らかにし、細部が少し柔らかくなります。DLSS または FSR 3.1 使用時は使われません。",
     [UI_MENU_FPS_LIMIT] = "フレームレート",
-    [UI_MENU_FPS_LIMIT_DESC] = "1秒あたりの画面数。30 は元のゲーム、60 はより滑らかで CPU 負荷は約2倍。",
+    [UI_MENU_FPS_LIMIT_DESC] = "1秒あたりの画面数。30 は元のゲーム、60 はより滑らかで CPU 負荷は約2倍。120 以上は実験"
+                               "的です。ゲームはそれ向けに作られておらず、速い PC でも 120 を下回ることがよくあります"
+                               "。カットシーンとフレーム生成中は 60 になります。",
+    [UI_MENU_FPS_120] = "120 FPS（実験的）",
+    [UI_MENU_FPS_144] = "144 FPS（実験的）",
+    [UI_MENU_FPS_240] = "240 FPS（実験的）",
     [UI_MENU_GAME_LANG] = "ゲームの言語",
     [UI_MENU_GAME_LANG_DESC] = "新しいセーブデータが始まるときの文字と音声の言語。ゲームはセーブデータに記録します：セーブデータがある場合は、ゲーム内の設定で変更してください。自動：システムに合わせます。",
     [UI_MENU_GAME_LANG_AUTO] = "自動",
@@ -7755,6 +8492,11 @@ static const char *const text_ja[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_OPEN_DESC] = "Mod を置くフォルダーを開きます。",
     [UI_MENU_CHEATS_OPEN] = "チートファイルを追加",
     [UI_MENU_CHEATS_OPEN_DESC] = "ゲームの横の cheats フォルダーに選んだ名前の .txt ファイルを作り、そのフォルダーを開きます。チートを貼り付けるか、ほかのチートファイル（名前は自由）を置いてください。読み込むにはゲームを再起動します。",
+    [UI_MENU_CHEATS_ASK] = "チートをオンにしますか？\n"
+        "プレイ中のデータは次のセーブから実績を獲得できなくなります。獲得済みの実績は残ります。\n"
+        "再び獲得するには、以前のセーブに戻ってください：F1 > ゲーム > セーブデータ。",
+    [UI_MENU_CHEATS_ASK_YES] = "チートを使う",
+    [UI_MENU_CHEATS_LOCKED] = "このセーブではチートが使われました：新しい実績は獲得できません。",
     [UI_MENU_CHEATS_NEW_NAME] = "新しいチートファイルの名前：",
     [UI_MENU_CHEATS_NEW_OK] = "作成して開く",
     [UI_MENU_CHEATS_NEW_BAD] = "\\ / : * ? \" < > | を含まず、ピリオドや空白で終わらない名前にしてください。",
@@ -7961,7 +8703,7 @@ static const char *const text_ja[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_SHARE] = "プロジェクトに協力",
     [UI_RP_PLAY] = "PCでプレイ", [UI_RP_JOIN] = "Discordに参加",
     [UI_MENU_DISCORD] = "Discord のステータス",
-    [UI_MENU_DISCORD_DESC] = "Discord のプロフィールに、プレイ中であることとプレイ時間を表示します。この PC で Discord を開いておく必要があります。",
+    [UI_MENU_DISCORD_DESC] = "Discord のプロフィールに、プレイ中であること、ミッション、使用キャラクター、プレイ時間を表示します。この PC で Discord を開いておく必要があります。",
     [UI_MENU_SHARE_INFO] = "情報を共有",
     [UI_MENU_SHARE_INFO_DESC] = "ゲームは5分ごとに匿名のデータを少し送信します：システム、ゲームのバージョン、平均 FPS、解像度、国。プレイヤーの PC "
                                 "でゲームがどう動いているかがわかり、何から直すべきか判断できます。名前、アカウント、ファイル、ハードウェア ID は含"
@@ -8105,21 +8847,43 @@ static const char *const text_ja[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_EXEFS_OTHER] = "このコードパッチ（exefs）は別のゲームバージョン用です。",
     [UI_MENU_MODS_EXEFS_ON] = "使用中のコードパッチ：%d ファイル。",
     [UI_MENU_MODS_REPLACES_BUILTIN] = "使用中のコードパッチ：%d ファイル。この移植版の組み込みパッチ %s を置き換えます。この Mod がオンの間、そのパッチはオフです。",
+    [UI_MENU_TAB_ACH] = "実績", "実績を解除しました", "ポイント", "解除済み", "未解除（近い順）", "ブロンズ", "シルバー", "ゴールド", "ダイヤ",
+    [UI_ACH_DESC] = "第%d章をクリアする", "ストーリーをクリアする", "ベリーハード以上でストーリーバトルを1つクリアする", "ベリーハード以上ですべてのストーリーバトルをクリアする",
+        "大妖精を解放する", "導師ミィズ・キョシアを解放する", "ハイラル王を解放する", "テラコを解放する", "厄災ガノンを解放する", "本編の戦士%d人をすべて解放する", "戦士1人をレベル%dにする",
+        "チャレンジを%d個クリアする", "本編のチャレンジ%d個をすべてクリアする", "神獣のチャレンジを1つクリアする", "神獣のチャレンジ%d個をすべてクリアする", "クエストを%d個達成する",
+        "コログを1人見つける", "コログを%d人見つける", "コログ%d人をすべて見つける", "ストーリーバトルで宝箱を%d個開ける", "ストーリーバトルの宝箱%d個をすべて開ける",
+        "100,000ルピーを所持する", "エキスパンション・パス：歴戦のガーディアンを解放する", "エキスパンション・パス：プルア＆ロベリーを解放する", "エキスパンション・パス：スッパを解放する",
+        "エキスパンション・パス：追加ストーリー%d話をクリアする", "エキスパンション・パス：Exチャレンジを%d個クリアする",
+    [UI_ACH_TITLE] = "嵐の前", "四人の英傑", "森の剣", "イーガ団に居場所なし", "いちばん長い夜", "反撃", "もうひとつの結末", "自ら苦難へ", "もう怖いものはない",
+        "四姉妹でひとりの戦士", "一万年の修行", "王、出陣", "最後の部品まで", "向こう側", "全員集合", "どんどん強く", "歴戦の戦士", "これ以上はない", "ちょっとした仕事",
+        "休む暇なし", "ハイラルが頼りにしている", "地図にはもう何もない", "操縦席へ", "四体の巨獣", "喜んで手伝います", "みんなの友だち", "王国中からありがとう", "ヤハハ！", "鋭い目",
+        "森の友だち", "かくれんぼは終わり", "中身は何？", "寄り道の達人", "ひとつ残らず", "懐はあたたか", "敵の一機、味方の一機", "科学がハンドルを握る", "二振りの刃、ひとつの忠義",
+        "語られなかった物語", "研究所の相棒",
 };
 
 // Korean: the keyboard, and the whole menu and overlay (menu language "ko").
 static const char *const text_ko[UI_TEXT_COUNT] = {
+    [UI_MENU_SEARCH] = "설정 검색", [UI_MENU_SEARCH_NONE] = "설정을 찾을 수 없습니다.",
+    [UI_MENU_KEY_CHOOSE] = "선택", [UI_MENU_KEY_CHANGE] = "변경",
+    [UI_MENU_KEY_SELECT] = "확인", [UI_MENU_KEY_TABS] = "탭",
+    [UI_MENU_KEY_BACK] = "뒤로", [UI_MENU_GROUP_CAMERA] = "카메라 및 본체",
+    [UI_MENU_GROUP_OTHER] = "기타 설정", [UI_MENU_GROUP_KEYS] = "키보드 및 마우스",
+    [UI_MENU_GROUP_STICKS] = "스틱", [UI_MENU_GROUP_RUMBLE] = "진동",
     SWKBD("문자 입력", "이름을 입력하세요", "말", "확인", "취소", "컨트롤러: A 확인, B 취소"),
     [UI_MENU_QUICK_TITLE] = "Age of Calamity Recomp  ·  빠른 메뉴",
     [UI_MENU_QUICK_HINT] = "L3+R3를 길게 눌러 열고 닫습니다. B로 닫기.",
     [UI_MENU_QUICK_FPS] = "프레임 레이트",
-    [UI_MENU_QUICK_FPS_DESC] = "초당 화면 수. 30은 원래 게임, 60은 더 부드럽고 CPU를 두 배로 씁니다.",
+    [UI_MENU_QUICK_FPS_DESC] = "초당 화면 수. 30은 원래 게임, 60은 더 부드럽고 CPU를 두 배로 씁니다. 120 이상은 실험"
+                               "적입니다. 게임이 그에 맞게 만들어지지 않아 빠른 PC에서도 120 아래인 경우가 많습니다. "
+                               "컷신과 프레임 생성 중에는 60을 유지합니다.",
     [UI_MENU_QUICK_RES] = "본체 모드",
     [UI_MENU_QUICK_RES_DESC] = "Switch가 TV 모드인지 휴대 모드인지 게임에 알려 줍니다. 화면 크기는 바뀌지 않습니다.",
     [UI_MENU_QUICK_RES_HANDHELD] = "휴대 모드",
     [UI_MENU_QUICK_RES_DOCKED] = "TV 모드(독)",
     [UI_MENU_QUICK_FULL] = "전체 메뉴",
     [UI_MENU_QUICK_MARK] = "이 순간 표시",
+    [UI_MENU_SHOT_SAVED] = "screenshots 폴더에 이미지를 저장했습니다",
+    [UI_MENU_SHOT_FAILED] = "이미지를 저장하지 못했습니다",
     [UI_MENU_GAME_SAVE_FAILED] = "게임을 저장하지 못했습니다",
     [UI_MENU_GAME_SAVE_FAILED_HINT] = "디스크의 남은 공간을 확인하세요. 이전 저장 데이터는 그대로 있습니다.",
     [UI_MENU_PAD_LOST] = "컨트롤러 연결 끊김",
@@ -8154,6 +8918,8 @@ static const char *const text_ko[UI_TEXT_COUNT] = {
     [UI_MENU_GPU] = "그래픽 카드",
     [UI_MENU_GPU_DESC] = "게임을 실행할 그래픽 카드. 그래픽 카드가 두 개인 PC에서 유용합니다.",
     [UI_MENU_GPU_AUTO] = "자동",
+    [UI_MENU_HIDE_HUD] = "전투 중 HUD 숨기기",
+    [UI_MENU_HIDE_HUD_DESC] = "전투 중에는 하트, 지도, 메시지를 표시하지 않습니다. 메뉴와 컷신은 그대로입니다. F9로 전환, F12로 이미지 저장.",
     [UI_MENU_PERF_OVERLAY] = "성능 표시",
     [UI_MENU_PERF_OVERLAY_DESC] = "모서리에 FPS를 표시합니다. 전체는 CPU, GPU, 메모리, 온도도 표시합니다. F10으로 모드 전환.",
     [UI_MENU_PERF_OFF] = "끄기",
@@ -8213,6 +8979,14 @@ static const char *const text_ko[UI_TEXT_COUNT] = {
     [UI_MENU_SHADOW_SCALE_DESC] = "값이 높을수록 그림자 경계가 선명해지고 GPU를 더 씁니다. 재시작 후 적용.",
     [UI_MENU_FOV] = "시야",
     [UI_MENU_FOV_DESC] = "카메라가 보여 주는 범위(원래 값 대비 백분율). 높을수록 주변이 더 넓게 보입니다.",
+    [UI_MENU_DISTANCE] = "풀 표시 거리",
+    [UI_MENU_DISTANCE_DESC] = "풀, 꽃, 덤불이 그려지는 거리(원래 값 대비 백분율). 높을수록 훨씬 빠른 PC가 필요합니다.",
+    [UI_MENU_FAR_UNITS] = "먼 캐릭터",
+    [UI_MENU_FAR_UNITS_DESC] = "적과 아군이 최대 두 배 먼 거리에서 나타나, 달릴 때 갑자기 나타나는 일이 줄어듭니다.",
+    [UI_MENU_GROUP_SAVES] = "저장 데이터", [UI_MENU_SAVES_NONE] = "아직 이전 저장 데이터가 없습니다.",
+    [UI_MENU_SAVES_BACK] = "되돌리기",
+    [UI_MENU_SAVES_DESC] = "이 저장 데이터로 되돌립니다. 최근 10개와 매일의 마지막 저장이 보관됩니다. 현재 저장 데이터도 이 목록에 들어가므로 다시 돌아올 수 있습니다.",
+    [UI_MENU_SAVES_CONFIRM] = "이 저장 데이터로 되돌릴까요? 게임이 다시 시작됩니다. 현재 저장 데이터는 목록에 남습니다.",
     [UI_MENU_PCSS] = "부드러운 그림자",
     [UI_MENU_PCSS_DESC] = "그림자가 물체 가까이에서는 선명하고 멀어질수록 부드러워집니다. 0이면 원래 그림자 유지.",
     [UI_MENU_DLAA_DESC] = "3D 화면의 가장자리를 매끄럽게 하고 깜빡임을 줄입니다. RTX 카드에서는 NVIDIA DLSS, 그 외에는 AMD FSR 3.1을 사용합니다.",
@@ -8235,14 +9009,19 @@ static const char *const text_ko[UI_TEXT_COUNT] = {
     [UI_MENU_FRAME_GEN] = "프레임 생성",
     [UI_MENU_FRAME_GEN_DESC] = "게임 화면 사이에 모니터 주사율까지 화면을 만들어 넣습니다: 60으로 도는 게임이 240Hz "
                                "모니터에서 240으로 보입니다. 움직임이 더 부드러워지고, 조작 반응은 약 한 프레임 "
-                               "늦어지며 빠른 윤곽이 조금 깜빡일 수 있습니다. HDR 사용 시 꺼짐.",
+                               "늦어지며 빠른 윤곽이 조금 깜빡일 수 있습니다."
+                               " 자동은 모니터를 따르고, 120, 144, 240은 최대 그만큼 표시합니다.",
     [UI_MENU_FRAME_GEN_OFF] = "끄기",
     [UI_MENU_FRAME_GEN_AUTO] = "자동",
-    [UI_MENU_FRAME_GEN_NO] = "HDR 사용 시 꺼짐",
     [UI_MENU_FXAA] = "안티에일리어싱(FXAA)",
     [UI_MENU_FXAA_DESC] = "계단 현상을 매끄럽게 하고 세부가 조금 부드러워집니다. DLSS나 FSR 3.1 사용 시에는 쓰이지 않습니다.",
     [UI_MENU_FPS_LIMIT] = "프레임 레이트",
-    [UI_MENU_FPS_LIMIT_DESC] = "초당 화면 수. 30은 원래 게임, 60은 더 부드럽고 CPU를 두 배로 씁니다.",
+    [UI_MENU_FPS_LIMIT_DESC] = "초당 화면 수. 30은 원래 게임, 60은 더 부드럽고 CPU를 두 배로 씁니다. 120 이상은 실험"
+                               "적입니다. 게임이 그에 맞게 만들어지지 않아 빠른 PC에서도 120 아래인 경우가 많습니다. "
+                               "컷신과 프레임 생성 중에는 60을 유지합니다.",
+    [UI_MENU_FPS_120] = "120 FPS(실험적)",
+    [UI_MENU_FPS_144] = "144 FPS(실험적)",
+    [UI_MENU_FPS_240] = "240 FPS(실험적)",
     [UI_MENU_GAME_LANG] = "게임 언어",
     [UI_MENU_GAME_LANG_DESC] = "새 저장 데이터가 시작될 때의 글자와 음성 언어. 게임이 저장 데이터에 기록합니다: 저장 데이터가 있으면 게임 자체의 설정에서 바꾸세요. 자동: 시스템을 "
                                "따릅니다.",
@@ -8263,6 +9042,11 @@ static const char *const text_ko[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_OPEN_DESC] = "모드를 넣는 폴더를 엽니다.",
     [UI_MENU_CHEATS_OPEN] = "치트 파일 추가",
     [UI_MENU_CHEATS_OPEN_DESC] = "게임 옆 cheats 폴더에 고른 이름의 .txt 파일을 만들고 그 폴더를 엽니다. 치트를 붙여 넣거나 다른 치트 파일(아무 이름)을 넣으세요. 읽으려면 게임을 다시 시작하세요.",
+    [UI_MENU_CHEATS_ASK] = "치트를 켤까요?\n"
+        "현재 게임은 다음 저장부터 업적을 얻지 못합니다. 이미 얻은 업적은 유지됩니다.\n"
+        "다시 얻으려면 이전 저장으로 돌아가세요: F1 > 게임 > 저장 데이터.",
+    [UI_MENU_CHEATS_ASK_YES] = "치트 사용",
+    [UI_MENU_CHEATS_LOCKED] = "이 저장에서 치트를 사용했습니다: 새 업적을 얻지 못합니다.",
     [UI_MENU_CHEATS_NEW_NAME] = "새 치트 파일 이름:",
     [UI_MENU_CHEATS_NEW_OK] = "만들고 열기",
     [UI_MENU_CHEATS_NEW_BAD] = "\\ / : * ? \" < > |가 없고 마침표나 공백으로 끝나지 않는 이름을 쓰세요.",
@@ -8468,7 +9252,7 @@ static const char *const text_ko[UI_TEXT_COUNT] = {
     [UI_MENU_GROUP_SHARE] = "프로젝트 돕기",
     [UI_RP_PLAY] = "PC에서 플레이", [UI_RP_JOIN] = "Discord 참여",
     [UI_MENU_DISCORD] = "Discord 상태",
-    [UI_MENU_DISCORD_DESC] = "Discord 프로필에 플레이 중이라는 것과 플레이 시간을 표시합니다. 이 PC에서 Discord가 열려 있어야 합니다.",
+    [UI_MENU_DISCORD_DESC] = "Discord 프로필에 플레이 중이라는 것, 미션, 사용 중인 캐릭터, 플레이 시간을 표시합니다. 이 PC에서 Discord가 열려 있어야 합니다.",
     [UI_MENU_SHARE_INFO] = "정보 공유",
     [UI_MENU_SHARE_INFO_DESC] = "게임은 5분마다 익명 데이터를 조금 보냅니다: 시스템, 게임 버전, 평균 FPS, 해상도, 국가. 플레이어 PC에서 게임이 어떻게 돌아가"
                                 "는지 알 수 있어 무엇부터 고칠지 정할 수 있습니다. 이름, 계정, 파일, 하드웨어 ID는 포함되지 않으며 IP 주소도 저장하지 않습"
@@ -8610,6 +9394,17 @@ static const char *const text_ko[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_EXEFS_OTHER] = "이 코드 패치(exefs)는 다른 게임 버전용입니다.",
     [UI_MENU_MODS_EXEFS_ON] = "사용 중인 코드 패치: 파일 %d개.",
     [UI_MENU_MODS_REPLACES_BUILTIN] = "사용 중인 코드 패치: 파일 %d개. 이 포트의 내장 패치 %s을(를) 대체하며, 이 모드가 켜져 있는 동안 그 패치는 꺼집니다.",
+    [UI_MENU_TAB_ACH] = "업적", "업적 달성", "포인트", "달성함", "미달성, 가까운 순", "브론즈", "실버", "골드", "다이아몬드",
+    [UI_ACH_DESC] = "%d장 클리어", "스토리 클리어", "매우 어려움 이상으로 스토리 임무 1개 클리어", "매우 어려움 이상으로 모든 스토리 임무 클리어", "대요정 해금",
+        "도사 미즈·코시아 해금", "하이랄 왕 해금", "테라코 해금", "재앙 가논 해금", "본편의 전사 %d명 모두 해금", "전사 한 명을 레벨 %d까지 올리기", "챌린지 %d개 클리어",
+        "본편의 챌린지 %d개 모두 클리어", "신수 챌린지 1개 클리어", "신수 챌린지 %d개 모두 클리어", "퀘스트 %d개 완료", "코로그 1명 찾기", "코로그 %d명 찾기",
+        "코로그 %d명 모두 찾기", "스토리 임무에서 보물상자 %d개 열기", "스토리 임무의 보물상자 %d개 모두 열기", "100,000루피 보유", "익스팬션 패스: 역전의 가디언 해금",
+        "익스팬션 패스: 프루아&로베리 해금", "익스팬션 패스: 수파 해금", "익스팬션 패스: 추가 스토리 임무 %d개 클리어", "익스팬션 패스: Ex 챌린지 %d개 클리어",
+    [UI_ACH_TITLE] = "폭풍 전야", "네 명의 영걸", "숲속의 검", "이가단이 설 곳은 없다", "가장 긴 밤", "반격", "또 다른 결말", "사서 고생",
+        "더는 두려울 것 없다", "네 자매, 한 명의 전사", "만 년의 수련", "왕의 출전", "마지막 부품까지", "저편", "전원 집합", "점점 더 강하게", "노련한 전사",
+        "더 오를 곳은 없다", "소소한 일거리", "쉴 틈 없이", "하이랄이 믿고 있다", "지도에 남은 것 없음", "조종석에서", "네 거인", "기꺼이 돕습니다", "모두의 친구",
+        "온 왕국이 감사합니다", "야하하!", "날카로운 눈", "숲의 친구", "숨바꼭질은 끝", "안에 뭐가 있을까?", "길에서 벗어나", "하나도 남김없이", "두둑한 주머니",
+        "적의 하나, 우리의 하나", "과학이 운전대를 잡다", "두 자루의 칼, 하나의 충의", "전해지지 않은 이야기", "연구소 파트너",
 };
 
 static const Row rows[] = {

@@ -37,15 +37,15 @@ static const char *const known[] = {
     "BIND_SKIP", "BIND_STATS", "BIND_UP", "BIND_X", "BIND_Y",
     "BIND_ZL", "BIND_ZR", "BLACK_SECS", "BLOCK_VIEWS_3D", "COLOR_BRIGHTNESS", "COLOR_CONTRAST", "COLOR_GAMMA",
     "COLOR_PRESET", "COLOR_SATURATION", "CONTACT_DEBUG", "CONTACT_SHADOWS", "CORE_DIAG", "CRIT", "CRIT_OUT", "CRUMB_DRAWS",
-    "DESC_TEMPLATE", "DEVICE_PROFILE", "DIAG", "DIRTY_CENSUS", "DISCORD", "DLAA", "DLAA_ENGINE", "DLAA_JITTER", "DLAA_MV", "DLSS", "DLSS_PRESET", "FSR3_DEBUG", "FSR3_FP16", "FSR3_SHARPNESS", "FSR3_VIEW", "FG_SHOTS", "FRAME_GEN", "FG_TEST", "FG_DEBUG", "FG_TIMES", "FG_SHOT", "FG_SHOT_DIR", "DUMP", "CMD_OOM", "CTL_TRACE", "CUTSCENE_16_9", "DUMP_BUF", "DUMP_DIR", "DYNAMIC_RES",
-    "DUMP_LOG", "DUMP_LOG_VKFMT", "DUMP_MAX", "PERF_LOG", "ATTACK_SHOTS", "ATTACK_DUMP", "HIT_SHOTS", "HIT_DUMP", "MARK_DUMP", "DARK_SECS", "DUMP_RAW", "DUMP_VBIN", "EXEFS", "FEEDBACK", "FIX_C0", "FIX_ZERO", "FLIGHT", "FLIGHT_AT", "FLIGHT_DIR", "FLIGHT_FRAMES",
+    "DESC_TEMPLATE", "DEVICE_PROFILE", "DIAG", "DIRTY_CENSUS", "DISCORD", "DLAA", "DLAA_ENGINE", "DLAA_JITTER", "DLAA_MV", "DLSS", "DLSS_PRESET", "DRAW_DISTANCE", "PRESENT_QUEUE", "FSR3_DEBUG", "FSR3_FP16", "FSR3_SHARPNESS", "FSR3_VIEW", "FG_SHOTS", "FRAME_GEN", "FG_ALIGN", "FG_TEST", "FG_DEBUG", "FG_TIMES", "FG_SHOT", "FG_SHOT_DIR", "DUMP", "CMD_OOM", "CTL_TRACE", "CUTSCENE_16_9", "DUMP_BUF", "DUMP_DIR", "DYNAMIC_RES",
+    "DUMP_LOG", "DUMP_LOG_VKFMT", "DUMP_MAX", "PERF_LOG", "ATTACK_SHOTS", "ATTACK_DUMP", "HIT_SHOTS", "HIT_DUMP", "MARK_DUMP", "DARK_SECS", "DUMP_RAW", "DUMP_VBIN", "EXEFS", "FAR_UNITS", "FEEDBACK", "FIX_C0", "FIX_ZERO", "FLIGHT", "FLIGHT_AT", "FLIGHT_DIR", "FLIGHT_FRAMES",
     "FLIGHT_SPIKE_MS", "FLIGHT_THUMBS", "FOV", "FPS60", "FPS_LIMIT", "FRAME_QUEUE", "FREEZE_IDLE", "FREEZE_SHADOW", "FREE_CORES",
-    "FULLSCREEN", "FXAA", "GAME_DEADZONE", "GPL", "GPL_DRAW_BUILD", "GPU", "GPU_INDEX", "GPU_NAME", "GYRO_BIAS_PAD", "GYRO_BIAS_X", "GYRO_BIAS_Y", "GYRO_BIAS_Z", "GYRO_CALIBRATION", "HANG_SECS", "HDR", "HDR_GAME_NITS",
-    "HDR_PEAK_NITS", "HDR_UI_NITS", "INPUT", "INPUT_RECORD", "INPUT_SCRIPT", "INVERT_LX", "INVERT_LY", "INVERT_RX", "INVERT_RY", "KEYBOARD_PROMPTS", "LANG", "LIB_PREBUILD",
+    "FULLSCREEN", "FXAA", "GAME_DEADZONE", "GPL", "GPL_DRAW_BUILD", "GPU", "GPU_INDEX", "GPU_NAME", "GYRO_BIAS_PAD", "GYRO_BIAS_X", "GYRO_BIAS_Y", "GYRO_BIAS_Z", "GYRO_CALIBRATION", "HANG_SECS", "HDR", "HDR_GAME_NITS", "HDR_TEST",
+    "HDR_PEAK_NITS", "HDR_UI_NITS", "HIDE_HUD", "INPUT", "INPUT_RECORD", "INPUT_SCRIPT", "INVERT_LX", "INVERT_LY", "INVERT_RX", "INVERT_RY", "KEYBOARD_PROMPTS", "LANG", "LIB_PREBUILD",
     "LIB_PREBUILD_KEEP", "LIB_PREBUILD_THREADS", "LOCALE", "LSTICK_DEADZONE", "MEMORY", "MENU_LANG", "MENU_TEST",
     "MENU_TEST_DIR", "MENU_TEST_FOCUS", "MENU_TEST_SET", "MINIMAL_LAYOUT", "MIRROR_GAP", "MIRROR_WB", "MODS_DIR", "MODS_DISABLED", "MODS_ORDER", "MODS_REBUILD", "MOTION", "MOUSE_SENS", "MOVIE_HOST", "MOVIE_PACE", "MUTE", "MUTE_BACKGROUND",
     "ONE_PER_CORE", "OPERATION_MODE", "OUTPUT_RES", "PAD_LAYOUT", "PATCH_ASPECT", "PATCH_OUTPUT", "PATCH_SCENE", "PCSS", "PCSS_K", "PEEK", "PEEK_EVERY", "PERF_OVERLAY", "PERF_SLOW_MS", "PIPELINE_CACHE", "PIPE_MEMO", "PIPE_PREBUILD", "PIPE_SKIP", "PIPE_SYNC", "PIPE_WAIT",
-    "PRESENT_SHOT", "PREWARM_XLATE", "PROFILE", "PROFILE_CHAINS", "PROFILE_DIR", "PROFILE_FRAMES",
+    "POPUP_TEST", "PRESENT_SHOT", "PREWARM_XLATE", "PROFILE", "PROFILE_CHAINS", "PROFILE_DIR", "PROFILE_FRAMES",
     "PROFILE_HANDLE", "PROFILE_MAIN", "PROFILE_RENDER", "PROFILE_REPLAY", "PROMPTS", "PUSH_SKIP", "PUSH_STAGE", "QUICK_HOLD_MS", "RDOC", "RDOC_DIR", "RDOC_DLL", "REC_END", "REEXEC",
     "RENDER_SCALE", "REPLAY_ASYNC",
     "REPLAY_CHECK", "RESOLVE_CHECK", "RESTART_WAIT", "ROMFS", "ROMFS_INDEX", "ROMFS_MMAP", "ROMFS_MODS", "ROMFS_PATCHES",
@@ -61,7 +61,7 @@ static const char *const known[] = {
 // The settings.ini section a key cfg_set may write goes to when the file lacks it (settings.ini.example's sections).
 static const struct { const char *key, *section; } sections[] = {
     {"FPS_LIMIT", "frame rate"}, {"FPS60", "frame rate"}, {"FRAME_QUEUE", "frame rate"},
-    {"FULLSCREEN", "display"}, {"WINDOW_SIZE", "display"}, {"PERF_OVERLAY", "display"}, {"VK_PRESENT", "display"},
+    {"FULLSCREEN", "display"}, {"WINDOW_SIZE", "display"}, {"PERF_OVERLAY", "display"}, {"HIDE_HUD", "display"}, {"VK_PRESENT", "display"},
     {"GPU_INDEX", "display"}, {"OUTPUT_RES", "display"}, {"RENDER_SCALE", "display"}, {"DYNAMIC_RES", "display"},
     {"UPSCALER", "display"},
     {"SHARPNESS", "display"}, {"ASPECT", "display"}, {"CUTSCENE_16_9", "display"}, {"ANISO", "display"},
@@ -72,7 +72,7 @@ static const struct { const char *key, *section; } sections[] = {
     {"DLAA", "display"}, {"DLAA_ENGINE", "display"}, {"FSR3_SHARPNESS", "display"}, {"FRAME_GEN", "display"}, {"DLSS", "display"}, {"DLSS_PRESET", "display"}, {"FXAA", "display"},
     {"DEVICE_PROFILE", "display"}, {"ASSUME_FOCUS", "display"},
     {"SHADOW_SCALE", "display"}, {"CONTACT_SHADOWS", "display"},
-    {"PCSS", "display"}, {"FOV", "display"},
+    {"PCSS", "display"}, {"FOV", "display"}, {"DRAW_DISTANCE", "display"}, {"FAR_UNITS", "display"},
     {"MODS_DIR", "mods"}, {"MODS_ORDER", "mods"}, {"MODS_DISABLED", "mods"}, {"MODS_REBUILD", "mods"},
     {"MENU_LANG", "language"}, {"LANG", "language"}, {"OPERATION_MODE", "language"},
     {"VOLUME", "audio"}, {"MUTE", "audio"}, {"MUTE_BACKGROUND", "audio"}, {"AUDIO_DEVICE", "audio"}, {"AUDIO_SURROUND", "audio"},
@@ -109,14 +109,14 @@ static const CfgMeta metas[] = {
     // Screen
     {"FULLSCREEN", "0", "0|1", LIVE}, {"WINDOW_SIZE", "1920x1080", NULL, LIVE},
     {"VK_PRESENT", "mailbox", "mailbox|fifo|immediate", LIVE}, {"GPU_INDEX", "", NULL, RESTART},
-    {"PERF_OVERLAY", "off", "off|fps|full", LIVE},
+    {"PERF_OVERLAY", "off", "off|fps|full", LIVE}, {"HIDE_HUD", "0", "0|1", LIVE},
     {"OUTPUT_RES", "1920x1080", NULL, RESTART}, {"RENDER_SCALE", "game", "game|50|60|67|85|100|125|140|150|175|200", RESTART},
     {"DYNAMIC_RES", "game", "game|off", LIVE},   // resolution.c res_present
     {"UPSCALER", "fsr", "fsr|bilinear", LIVE}, {"SHARPNESS", "80", "0..100", LIVE},
     {"DLAA", "0", "0|1", ONCE_ON}, {"DLSS", "dlaa", "dlaa|quality|balanced|performance", RESTART},
     {"DLAA_ENGINE", "auto", "auto|dlss|fsr3", RESTART},   // vk_dlaa.c vk_dlaa_init: DLSS, else AMD FSR 3.1
     {"FSR3_SHARPNESS", "80", "0..100", LIVE},   // vk_dlaa.c fsr_eval (TotK Recomp's default)
-    {"FRAME_GEN", "off", "off|auto", LIVE},   // vk_fg.cpp vk_fg_engine maps it
+    {"FRAME_GEN", "off", "off|auto|120|144|240", LIVE},   // vk_fg.cpp vk_fg_engine maps it
     {"DLSS_PRESET", "default", "default|k|j", LIVE},{"FXAA", "1", "0|1", LIVE},
     {"ASPECT", "fit", "fit|stretch", LIVE}, {"CUTSCENE_16_9", "0", "0|1", LIVE},   // vk_blit.c
     {"ANISO", "game", "game|2|4|8|16", RESTART},   // vk_texture.c sampler_features
@@ -130,10 +130,11 @@ static const CfgMeta metas[] = {
     {"DEVICE_PROFILE", "auto", "auto|desktop|deck", RESTART},
     {"SHADOW_SCALE", "1", "1..4", RESTART},
     {"CONTACT_SHADOWS", "0", "0..100", ONCE_ON},   // vk_contact.c: the scene images get storage use at start
-    {"PCSS", "0", "0..200", LIVE}, {"FOV", "100", "70..150", LIVE},   // PCSS: vk_exec_draw.c pcss_params
+    {"PCSS", "0", "0..200", LIVE}, {"FOV", "100", "70..150", LIVE}, {"DRAW_DISTANCE", "100", "100..200", LIVE},   // PCSS: vk_exec_draw.c pcss_params
+    {"FAR_UNITS", "0", "0|1", LIVE},   // resolution.c res_present
     // Game
     // FPS_LIMIT above 60: the game steps by real time (frame_rate.c, patch set vsync)
-    {"FPS_LIMIT", "30", "30|60", LIVE}, {"FPS60", "1", "0|1", LIVE}, {"FRAME_QUEUE", "0", "0|1", LIVE},
+    {"FPS_LIMIT", "30", "30|60|120|144|240", LIVE}, {"FPS60", "1", "0|1", LIVE}, {"FRAME_QUEUE", "0", "0|1", LIVE},
     {"MODS_REBUILD", "auto", "auto|off", RESTART},
     {"LANG", "", "ja|en-US|fr|de|it|es|zh-CN|ko|nl|pt|ru|zh-TW|en-GB|fr-CA|es-419|zh-Hans|zh-Hant|pt-BR", RESTART},
     {"OPERATION_MODE", "docked", "docked|handheld", LIVE},

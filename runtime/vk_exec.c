@@ -341,6 +341,8 @@ static void resolve_target(const tex_t *t, const view_t *v, int has_v, int depth
                       layers);
             layers = 1;
         }
+    } else if (t->d.format == NVN_FORMAT_RGBA8_SRGB && fmt == VK_FORMAT_R16G16B16A16_SFLOAT) {
+        nvn_fmt = NVN_FORMAT_RGBA16F;   // made wide for HDR output (vk_hdr.c): pipelines take their formats from here
     } else if (!depth_slot && has_v && v->set_format && v->format != t->d.format) {
         if (view_format(t, v, 0, &fmt)) nvn_fmt = v->format;
         else warn_once(W_VIEW_FORMAT, "render target view format %#x of a format %#x texture: texture format used",

@@ -198,8 +198,8 @@ static uint8_t paeth(int a, int b, int c) {
 
 typedef struct { uint8_t *raw, *z; int32_t *head; } PngBufs;
 
-static int write_png(const char *path, const uint8_t *rgba, PngBufs *pb) {
-    const uint32_t w = FLIGHT_THUMB_W, h = FLIGHT_THUMB_H, row = 1 + 3 * w;
+static int write_png(const char *path, const uint8_t *rgba, uint32_t w, uint32_t h, PngBufs *pb) {
+    const uint32_t row = 1 + 3 * w;
     for (uint32_t y = 0; y < h; y++) {
         uint8_t *o = pb->raw + (size_t)y * row;
         o[0] = 4;   // Paeth
@@ -234,13 +234,17 @@ static void crc_init(void) {
 }
 
 int flight_write_png(const char *path, const uint8_t *rgba) {
+    return flight_write_png_size(path, rgba, FLIGHT_THUMB_W, FLIGHT_THUMB_H);
+}
+
+int flight_write_png_size(const char *path, const uint8_t *rgba, uint32_t w, uint32_t h) {
     static PlatMutex mu = PLAT_MUTEX_INIT;   // crc_table's first fill
     plat_mutex_lock(&mu);
     crc_init();
     plat_mutex_unlock(&mu);
-    size_t raw_n = (size_t)(1 + 3 * FLIGHT_THUMB_W) * FLIGHT_THUMB_H;
+    size_t raw_n = (size_t)(1 + 3 * w) * h;
     PngBufs pb = {malloc(raw_n), malloc(raw_n * 9 / 8 + 64), malloc(sizeof(int32_t) << HBITS)};
-    int ok = pb.raw && pb.z && pb.head && rgba && write_png(path, rgba, &pb);
+    int ok = pb.raw && pb.z && pb.head && rgba && write_png(path, rgba, w, h, &pb);
     free(pb.raw), free(pb.z), free(pb.head);
     return ok;
 }
@@ -271,7 +275,7 @@ static void dump_main(void *arg) {
                 if (have[i] || !vk_thumbs_read(j->r[i].frame, px)) continue;
                 char path[PLAT_PATH_MAX + 32];
                 snprintf(path, sizeof path, "%s/f%06llu.png", j->dir, (unsigned long long)j->r[i].frame);
-                if (write_png(path, px, &pb)) have[i] = 1, n_thumbs++;
+                if (write_png(path, px, FLIGHT_THUMB_W, FLIGHT_THUMB_H, &pb)) have[i] = 1, n_thumbs++;
             }
         }
         free(px), free(pb.raw), free(pb.z), free(pb.head);

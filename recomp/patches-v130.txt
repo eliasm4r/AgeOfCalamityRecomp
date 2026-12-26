@@ -1756,6 +1756,12 @@ site cheat_c28726e4 main 72171c b9004aaa b9004aaa b94052ac 131f7d8d 0a2d016d 0b0
 # Built-in cheat "Fast Leveling" (#47): the experience a hero gets in battle x10; the game's own limit (9999999) follows.
 set  cheat_d20d351e ACR_CHEAT_D20D351E 0
 site cheat_d20d351e main 6b5abc 0b000129 0b000800 0b000529   # add w0,w0,w0,lsl #2 ; add w9,w9,w0,lsl #1
+# Built-in cheat "Infinite Rods and Apples" (#47): a use of an elemental rod, or an apple, no longer goes down by one. The rest of
+# the game's code is as before, so a rod the player does not have stays out of reach.
+set  cheat_ac28c732 ACR_CHEAT_AC28C732 0
+site cheat_ac28c732 main 1338e0 5100054b 2a0a03eb   # sub w11,w10,#1 -> mov w11,w10: the uses left of a rod
+site cheat_ac28c732 main 14a99c 51000509 2a0803e9   # sub w9,w8,#1 -> mov w9,w8: the apples
+site cheat_ac28c732 main 14a9b8 5100052a 2a0903ea   # sub w10,w9,#1 -> mov w10,w9: the apples of this kind
 # Built-in cheat "Faster Movement" (#47): x1.5 where the game applies its own movement bonus (the players' bonus 3, meals)
 # to the distance a hero moves in this update.
 set  cheat_0fa261cc ACR_CHEAT_0FA261CC 0
@@ -1787,3 +1793,42 @@ site upload main 17d0590 14000010 2a1f03e0 14000010   # the failure's w0 = 0
 # The file loader asks for room in that memory before it reads the next file (upload_room, kernel.c).
 set  pace ACR_PATCH_PACE 1
 site pace main fece4c f9400fe8 d4000fe1 f9400fe8
+# Plant distance (runtime/resolution.c res_distance_live, ACR_DRAW_DISTANCE). Grass, flowers and bushes come from KTGL's
+# ProceduralPlacement: main+0x10f60a0 draws the cells within ViewDistance ([obj+0x709c], 8000 = 80 m in battle) of the
+# camera. The distance it reads is multiplied by page +2220. Past about twice the game's, the far grass goes over the
+# level's own limit (25000, table at obj+0x6948) and the game draws none of that kind any more.
+set  distance ACR_PATCH_DISTANCE 0
+site distance main 10f65c0 7e21d842 7e21d842 @page:x17 bd48ae30 1e300842   # ucvtf s2,s2 ; ldr s16,[x17,#2220] ; fmul s2,s2,s16
+# The plants' height range in a cell (runtime/resolution.c res_grass_box): the loop over a cell's plants, main+0x10faee4 to
+# 0x10fafb8, runs in the host. It only leaves its result (s18, s19): every other register it writes is loaded again after it.
+set  grassbox ACR_PATCH_GRASSBOX 1
+site grassbox main 10faee4 f97836a8 d4000fc1 14000036   # svc #0x7e ; b 0x10fafbc
+# The team at the start of a mission (issue #67). When the player leaves the map or a camp for a mission, the game runs its
+# loader of the characters' models (main+0x1de670) 15 times in a row to finish what the team screen changed (main+0x889a28
+# and 0x88a018), then starts the loading job (main+0x1def50). The loader first counts 20 vsyncs down between two looks at the
+# team, by the vsyncs per update: 2 at 30 fps, where 13 calls are always enough, but 1 at 60. From a count of 15 to 20 the
+# mission then started with that work still to do, and from 14 it hung (set transit). The count is now over first.
+set  teamload ACR_PATCH_TEAMLOAD 1
+site teamload main 889a28 8b140100 8b140100 529bca09 b829681f   # add x0,x8,x20 ; w9 = 0xde50 ; [x0+x9], the count = 0
+site teamload main 88a018 8b140100 8b140100 529bca09 b829681f   # same
+# A mission's start that stays black, the music playing and nothing loading (issue #67). The loader asks for its job in one
+# update (main+0x1de670) and main+0x1def50 starts it: every state of the game calls both, but for the two it goes through
+# right before a mission (main+0x88b0b0 and 0x88b180). They wait for the loader and call the first only: a job asked for
+# there was never started, and both waited forever. They now call both, as the state that loads the mission does.
+set  transit ACR_PATCH_TRANSIT 1
+site transit main 88b160 a9427bfd 52883c09 72a00229 8b090100 97e54d44   # x0 = the loader ; bl main+0x1de670
+site transit main 88b164 a9414ff4 f9453688 a9427bfd a9414ff4   # x8 = the game's manager again, then as before
+site transit main 88b178 17e54d3e 17e54f76   # b main+0x1de670 -> b main+0x1def50
+site transit main 88b288 a9447bfd 52883c09 72a00229 8b090100 97e54cfa   # x0 = the loader ; bl main+0x1de670
+site transit main 88b28c a9434ff4 f9453688 a9447bfd a9434ff4   # x8 = the game's manager again, then as before
+site transit main 88b2a4 17e54cf3 17e54f2b   # b main+0x1de670 -> b main+0x1def50
+# Units farther away (#19, ACR_PATCH_UNITFAR). At most 140 units have a character at a time, 120 to 140 of them by the
+# mission's data; main+0x6df6e0 ranks the others at every update by their distance to the player in steps of 512, plus 3
+# to 7 steps by kind, the closest first, and leaves out those from 30 steps on even when characters are free: they
+# popped in one by one about 120 m away. A character goes back when its unit is 30 steps away without the added ones.
+# Twice as far, all four limits together, so the gap between the two (no flicker) and the order stay.
+set  unitfar ACR_PATCH_UNITFAR 0
+site unitfar main 6dfc90 71007adf 7100f2df   # cmp w22,#30 -> #60: rank, to get a character
+site unitfar main 6dfff4 71007b7f 7100f37f   # cmp w27,#30 -> #60: distance, two players
+site unitfar main 6e0000 7100cb7f 7101937f   # cmp w27,#50 -> #100: distance, one player
+site unitfar main 6e0ba4 7100791f 7100f11f   # cmp w8,#30 -> #60: distance, to keep it

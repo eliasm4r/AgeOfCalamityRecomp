@@ -1,10 +1,10 @@
 // Discord status (F1 > Advanced > Discord status, ACR_DISCORD, on by default): the player's Discord profile shows the
-// game, the time since launch and two buttons (the repository, the Discord server) in the menu language, through the
-// local Discord client's IPC pipe (Windows) or socket (Linux, the Steam Deck; the Flatpak and Snap clients' folders
-// too). No library: the protocol is a frame header (op, length, little-endian) and a JSON body. A thread at the lowest
-// priority sends the activity on connecting, when the menu language changes and every 5 minutes (which also notices a
-// client that went away); without a Discord client it tries again every 30 s. Nothing goes to the network from here:
-// the local client does that. Off in test runs (ACR_HIDDEN_WINDOW, ACR_INPUT_SCRIPT).
+// game, the mission and the hero played, the time since launch and two buttons (the repository, the Discord server) in
+// the menu language, through the local Discord client's IPC pipe (Windows) or socket (Linux, the Steam Deck; the Flatpak
+// and Snap clients' folders too). No library: the protocol is a frame header (op, length, little-endian) and a JSON body.
+// A thread at the lowest priority sends the activity on connecting, when the mission, the hero or the menu language
+// changes and every 5 minutes (which also notices a client that went away); without a Discord client it tries again every
+// 30 s. Nothing goes to the network from here: the local client does that. Off in test runs (ACR_HIDDEN_WINDOW, ACR_INPUT_SCRIPT).
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -31,6 +31,8 @@
 #define LOOK_MS 5000u
 #define REFRESH_S 300
 #define RETRY_S 30
+#define TEXT_MAX 120   // Discord takes 128 characters a line
+#define HEROES 18     // the DLC's three have no name in that table: the mission alone is shown
 
 enum { OP_HANDSHAKE = 0, OP_FRAME = 1, OP_CLOSE = 2 };
 
@@ -106,6 +108,47 @@ static void conn_close(Conn c) { close(c); }
 static unsigned long self_pid(void) { return (unsigned long)getpid(); }
 #endif
 
+// A row of one of the game's text tables (1.3.0), in the game's language, ready to go between a JSON string's quotes:
+// [[[main + 0x277ca38] + 0x10] + 8 * table] + 0x30 is the table's first row; each column is a u32 offset from itself to
+// a UTF-8 text, 0 for none. "" when the table is not loaded or the row is empty.
+static void game_text(uint32_t table, uint32_t word, char *out, size_t cap) {
+    uint64_t p = ldr_module(0)->base + 0x277ca38;
+    uint32_t off;
+    char s[TEXT_MAX];
+    size_t n = 0;
+    *out = 0;
+    if (!plat_mem_read_safe(p, &p, 8) || !p || !plat_mem_read_safe(p + 0x10, &p, 8) || !p ||
+        !plat_mem_read_safe(p + 8 * table, &p, 8) || !p || !plat_mem_read_safe(p + 0x30, &p, 8) || !p)
+        return;
+    p += 4 * word;
+    if (!plat_mem_read_safe(p, &off, 4) || !off || !plat_mem_read_safe(p + off, s, sizeof s)) return;
+    size_t len = strnlen(s, sizeof s);
+    if (len == sizeof s)   // too long: cut before the character that does not fit
+        do len--; while (len && ((uint8_t)s[len] & 0xc0) == 0x80);
+    while (len && s[len - 1] == ' ') len--;
+    for (size_t i = 0; i < len && n + 3 < cap; i++) {
+        if (s[i] == '"' || s[i] == '\\') out[n++] = '\\';
+        out[n++] = (uint8_t)s[i] < ' ' ? ' ' : s[i];
+    }
+    out[n] = 0;
+}
+
+// P = [main + 0x277ca80]. [P] + 0x24 is the mission's record (row of table 0x5B: name, description; 31, an empty row, on
+// the map); +0x20 is its battlefield, which the challenges share with the story's missions. [[P + 0x10] + 8] is the
+// record of the hero played, its number + 1 at +4 (table 0x77 has the names from row 230).
+void playing_now(char mission[PLAYING_MAX], char hero[PLAYING_MAX]) {
+    uint64_t p = ldr_module(0)->base + 0x277ca80, b, h;
+    uint32_t v;
+    *mission = *hero = 0;
+    if (!plat_mem_read_safe(p, &p, 8) || !p || !plat_mem_read_safe(p, &b, 8) || !b || !plat_mem_read_safe(b + 0x24, &v, 4) ||
+        v >= 400)
+        return;
+    game_text(0x5b, 2 * v, mission, PLAYING_MAX);
+    if (*mission && plat_mem_read_safe(p + 0x10, &h, 8) && h && plat_mem_read_safe(h + 8, &h, 8) && h &&
+        plat_mem_read_safe(h + 4, &v, 4) && v - 1 < HEROES)
+        game_text(0x77, 230 + v - 1, hero, PLAYING_MAX);
+}
+
 static int send_frame(Conn c, uint32_t op, const char *json) {
     uint32_t n = (uint32_t)strlen(json);
     uint8_t head[8];
@@ -129,15 +172,17 @@ static int read_frame(Conn c, char *reply, size_t cap) {
     return ok && op != OP_CLOSE;
 }
 
-static int send_activity(Conn c, int64_t since) {
+static int send_activity(Conn c, int64_t since, const char *mission, const char *hero) {
     static unsigned nonce;
-    char json[1024];
+    char json[1024 + 2 * PLAYING_MAX], doing[2 * PLAYING_MAX + 40] = "";
+    int n = *mission ? snprintf(doing, sizeof doing, "\"details\":\"%s\",", mission) : 0;
+    if (*hero) snprintf(doing + n, sizeof doing - (size_t)n, "\"state\":\"%s\",", hero);
     snprintf(json, sizeof json,
              "{\"cmd\":\"SET_ACTIVITY\",\"nonce\":\"acr-%u\",\"args\":{\"pid\":%lu,\"activity\":{"
-             "\"type\":0,\"timestamps\":{\"start\":%lld},"
+             "\"type\":0,%s\"timestamps\":{\"start\":%lld},"
              "\"buttons\":[{\"label\":\"%s\",\"url\":\"" REPO "\"},"
              "{\"label\":\"%s\",\"url\":\"" INVITE "\"}]}}}",
-             ++nonce, self_pid(), (long long)since, ui_text(UI_RP_PLAY), ui_text(UI_RP_JOIN));
+             ++nonce, self_pid(), doing, (long long)since, ui_text(UI_RP_PLAY), ui_text(UI_RP_JOIN));
     if (!send_frame(c, OP_FRAME, json)) return 0;
     char reply[160];
     if (!read_frame(c, reply, sizeof reply)) return 0;
@@ -158,6 +203,7 @@ static void discord_thread(void *arg) {
     int logged = 0;
     int64_t next_try = 0, last_sent = 0;
     const int64_t since = (int64_t)time(NULL);   // the session's start: the timer runs from launch
+    char mission[PLAYING_MAX], hero[PLAYING_MAX], shown_mission[PLAYING_MAX] = "", shown_hero[PLAYING_MAX] = "";
     const char *shown_lang = NULL;                // a text of the menu language last sent; NULL: nothing sent
     for (;; plat_sleep_ms(LOOK_MS)) {
         int64_t now = (int64_t)time(NULL);
@@ -190,14 +236,18 @@ static void discord_thread(void *arg) {
             shown_lang = NULL;
         }
         const char *lang_now = ui_text(UI_RP_PLAY);
-        if (lang_now == shown_lang && now - last_sent < REFRESH_S) continue;
-        if (!send_activity(c, since)) {
+        playing_now(mission, hero);
+        if (lang_now == shown_lang && !strcmp(mission, shown_mission) && !strcmp(hero, shown_hero) &&
+            now - last_sent < REFRESH_S)
+            continue;
+        if (!send_activity(c, since, mission, hero)) {
             rt_log("discord: the client went away");
             conn_close(c);
             c = NO_CONN;
             continue;
         }
         shown_lang = lang_now;
+        strcpy(shown_mission, mission), strcpy(shown_hero, hero);
         last_sent = now;
     }
 }

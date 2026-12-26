@@ -12,6 +12,7 @@
 
 extern "C" {
 #include "input.h"
+#include "input_map.h"
 #include "input_win.h"
 #include "ui/menu.h"
 }
@@ -52,6 +53,8 @@ extern "C" int menu_window_msg(HWND h, UINT m, WPARAM w, LPARAM l, LRESULT *res)
             *res = 0;
             return 1;
         }
+        if (!(l & (1 << 30)) && w == VK_F9 && !input_map_key_used(KEY_F9)) menu_hud_toggle();
+        if (!(l & (1 << 30)) && w == VK_F12 && !input_map_key_used(KEY_F12)) vk_shot_request();
         if (w == VK_F10) {   // also keeps F10 from opening the window menu
             if (!(l & (1 << 30))) menu_perf_cycle();
             *res = 0;

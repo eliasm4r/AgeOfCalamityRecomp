@@ -103,6 +103,12 @@ static char *trim(char *s) {
     return s;
 }
 
+int input_map_key_used(int key) {
+    for (int i = 0; i < input_map.nkeys; i++)
+        if (input_map.keys[i].key == key) return 1;
+    return 0;
+}
+
 int input_map_keys_of(const InputMap *m, int action, uint8_t *out, int max) {
     int n = 0;
     for (int i = 0; i < m->nkeys; i++)

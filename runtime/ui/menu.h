@@ -26,6 +26,12 @@ extern "C" {
 int menu_is_open(void);
 void menu_toggle(void);                   // F1 / Esc on the keyboard, Minus+Plus on the pad
 void menu_quick_toggle(void);             // L3+R3 held: the quick menu (frame rate, internal resolution, overlay)
+// F12 (gfx_present.c): the next picture of the game as screenshots/<date>_<time>.png beside the game, written by a thread
+// of its own. vk_shot_note: for a moment after it, 1 when it was saved, -1 when it could not be (*name, unless NULL: its
+// file); else 0
+void vk_shot_request(void);
+int vk_shot_note(const char **name);
+void menu_hud_toggle(void);               // F9: the HUD in battle, hidden or shown
 void menu_perf_cycle(void);               // F10: the performance overlay off, fps, full
 void menu_pad_notice(int on);             // the "controller disconnected" notice over the picture (input_wait_pad)
 

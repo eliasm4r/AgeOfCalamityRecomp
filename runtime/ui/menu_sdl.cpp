@@ -11,6 +11,7 @@
 
 extern "C" {
 #include "input.h"
+#include "input_map.h"
 #include "input_sdl.h"
 #include "ui/menu.h"
 }
@@ -49,6 +50,8 @@ extern "C" void menu_sdl_event(const SDL_Event *e) {
             menu_toggle();
             return;
         }
+        if (!e->key.repeat && e->key.scancode == SDL_SCANCODE_F9 && !input_map_key_used(KEY_F9)) menu_hud_toggle();
+        if (!e->key.repeat && e->key.scancode == SDL_SCANCODE_F12 && !input_map_key_used(KEY_F12)) vk_shot_request();
         if (e->key.scancode == SDL_SCANCODE_F10) {
             if (!e->key.repeat) menu_perf_cycle();
             return;

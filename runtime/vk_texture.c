@@ -345,6 +345,7 @@ static Tex *create_tex(const tex_t *t, const TexKey *k, int defer_init) {
         log_limited(&n_unsupported, "texture format %#x: VkFormat %d lacks features %#x", d->format, (int)f.vk, (unsigned)f.need);
         return NULL;
     }
+    if (vk_hdr_wide(d) && !tex_mirrored(t)) f.vk = VK_FORMAT_R16G16B16A16_SFLOAT;
     nvn_texlayout L;
     nvn_tex_layout(d, &L);
     uint32_t w = umax(d->width, 1), h = umax(d->height, 1), depth = 1, layers = 1;
@@ -1391,6 +1392,37 @@ static int read_aspect(const Tex *e, VkImageAspectFlags *a) {
     }
 }
 
+// The game's 8-bit sRGB texels of an image made RGBA16F for HDR output (vk_hdr.c): bytes <-> half floats of linear light,
+// colours above white end at 255.
+static uint16_t half_of(double v) {   // 0, or 2^-14..1
+    int e;
+    double m = frexp(v, &e);
+    return v == 0 ? 0 : (uint16_t)(((e + 14) << 10) + lrint((2 * m - 1) * 1024));
+}
+
+static void wide_texels(const uint8_t *in, uint8_t *out, size_t n, int to_wide) {
+    static uint8_t byte_of[2][65536];   // colour, alpha
+    static uint16_t half[2][256];
+    static int built;                   // under the texture lock
+    if (!built) {
+        for (int i = 0; i < 256; i++) {
+            double c = i / 255.0;
+            half[0][i] = half_of(c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)), half[1][i] = half_of(c);
+        }
+        for (int h = 1; h < 0x7c01; h++) {   // the negative halves and NaN stay 0
+            double v = fmin(ldexp(h >> 10 ? 1024 + (h & 1023) : h, (h >> 10 ? h >> 10 : 1) - 25), 1);
+            byte_of[0][h] = (uint8_t)(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * pow(v, 1 / 2.4) - 0.055) + 0.5);
+            byte_of[1][h] = (uint8_t)(255 * v + 0.5);
+        }
+        built = 1;
+    }
+    for (size_t i = 0; i < 4 * n; i++) {
+        uint16_t h;
+        if (to_wide) memcpy(out + 2 * i, &half[(i & 3) == 3][in[i]], 2);
+        else memcpy(&h, in + 2 * i, 2), out[i] = byte_of[(i & 3) == 3][h];
+    }
+}
+
 // Image <-> caller rows through a staging buffer; the GPU copy is waited for.
 static int image_texels(Tex *e, const Region *g, const NVNcopyRegion *r, uint8_t *mem, int write) {
     static volatile int32_t n_astc, n_ds;
@@ -1408,7 +1440,8 @@ static int image_texels(Tex *e, const Region *g, const NVNcopyRegion *r, uint8_t
     if (g->level >= e->pub.levels) return 0;
     uint32_t w = (uint32_t)r->width, h = (uint32_t)r->height;
     int rgb = e->f.expand_rgb, astc = e->f.astc_bw != 0, agpu = astc && write && vk_astc_gpu();
-    size_t texels = (size_t)w * h, ib = agpu ? 0 : astc ? 4 : rgb ? (size_t)g->bpb / 3 * 4 : 0;
+    int wide = g->bpb == 4 && e->pub.format == VK_FORMAT_R16G16B16A16_SFLOAT;
+    size_t texels = (size_t)w * h, ib = agpu ? 0 : astc ? 4 : rgb ? (size_t)g->bpb / 3 * 4 : wide ? 8 : 0;
     size_t slice = ib ? texels * ib : g->wb * g->hb;   // agpu: the raw blocks, decoded by vk_astc_record
     VkBuffer sb;
     VmaAllocation sa;
@@ -1429,6 +1462,8 @@ static int image_texels(Tex *e, const Region *g, const NVNcopyRegion *r, uint8_t
                 free(tight);
             } else if (rgb) {
                 for (size_t y = 0; y < g->hb; y++) expand_rgb(e->t.d.format, m + y * g->row, s + y * w * ib, w);
+            } else if (wide) {
+                for (size_t y = 0; y < g->hb; y++) wide_texels(m + y * g->row, s + y * w * ib, w, 1);
             } else {
                 for (size_t y = 0; y < g->hb; y++) memcpy(s + y * g->wb, m + y * g->row, g->wb);
             }
@@ -1478,6 +1513,7 @@ static int image_texels(Tex *e, const Region *g, const NVNcopyRegion *r, uint8_t
             uint8_t *m = mem + (size_t)z * g->img;
             for (size_t y = 0; y < g->hb; y++) {
                 if (rgb) shrink_rgb(e->t.d.format, s + y * w * ib, m + y * g->row, w);
+                else if (wide) wide_texels(s + y * w * ib, m + y * g->row, w, 0);
                 else memcpy(m + y * g->row, s + y * g->wb, g->wb);
             }
         }

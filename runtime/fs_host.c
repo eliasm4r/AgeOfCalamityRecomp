@@ -8,7 +8,8 @@
 //                                      does for titles that declare save data
 //   <profile>/save-tx/                 the save mount's working copy and Commit's staging (section "save
 //                                      transactions")
-//   <profile>/save-backup/<time>/      the three committed saves before the current one
+//   <profile>/save-backup/<time>/      committed saves before the current one: the last ten, and the last of each of the
+//                                      seven days before (F1 > Game > Saves goes back to one)
 //   <profile>/temp/                    emptied at start
 //   <profile>/cache/<index>/           cache storage
 //
@@ -167,7 +168,7 @@ static int remove_tree(const char *path) {
 // Commit: (1) copy work to new and flush every file (FlushFileBuffers) and directory, a file equal to the newest
 // save's as a hard link to it; (2) rename new to ready-<n>, the commit point, and delete the ready-<n> it supersedes;
 // (3) rename save/<uid> to old; (4) rename ready-<n> to save/<uid>; (5) move old to save-backup/<UTC time> and keep
-// the newest three. Every rename is durable (plat_fs_rename). Windows refuses (3) while any file under save/<uid> is
+// the newest ten and the last one of each day (backup_kept). Every rename is durable (plat_fs_rename). Windows refuses (3) while any file under save/<uid> is
 // open, in this or another process (a virus scanner, Explorer's preview, a sync tool), and a folder an elevated run
 // made can refuse it too. ready-<n> then stays the newest save: later working copies are made from it, and the next
 // Commit and the next start try (3) to (5) again. The game's Commit returns 0 once the steps are queued; a thread runs
@@ -178,8 +179,10 @@ static int remove_tree(const char *path) {
 //                        finished copy: with save/<uid> and ready-<n> absent, new is that copy and becomes save/<uid>;
 //   ready-<n> present    the highest n is the newest save and (3) to (5) run (roll forward); the others are deleted;
 //   save/<uid> absent    with no ready-<n> either, old goes back to save/<uid>.
-// Then old, if present, goes to save-backup, and work (changes no Commit took) is deleted.
-#define SAVE_BACKUPS 3
+// Then old, if present, goes to save-backup, and work (changes no Commit took) is deleted. Last, the save asked for in
+// <profile>/save-tx/go-back (save_go_back) is committed the same way.
+#define SAVE_BACKUPS 10
+#define SAVE_DAYS 7
 #define COPY_CHUNK (1u << 20)
 
 static char tx_root[1100], backup_root[1100], new_root[1100], old_root[1100];
@@ -343,7 +346,17 @@ static int backup_names(char (*names)[48]) {
     return n;
 }
 
-// Move old to save-backup/<UTC time> and delete all backups but the newest SAVE_BACKUPS. The name always sorts after
+// Whether backup i of n (names sorted) stays: one of the newest SAVE_BACKUPS, or the last one of its day, for the
+// SAVE_DAYS days with a save before the newest one's. The game commits 10 to 25 times in an evening (1 MiB each), so the
+// newest alone can all be of today.
+static int backup_kept(char (*names)[48], int n, int i) {
+    if (i + SAVE_BACKUPS >= n) return 1;
+    int days = 0;   // from its day to the newest's
+    for (int k = i; k + 1 < n; k++) days += strncmp(names[k], names[k + 1], 8) != 0;
+    return days <= SAVE_DAYS && strncmp(names[i], names[i + 1], 8);
+}
+
+// Move old to save-backup/<UTC time> and delete the backups backup_kept does not keep. The name always sorts after
 // every existing one: a commit in the same millisecond as the newest backup (or after the clock went back) takes its
 // time and the next -NNN suffix. A name that sorted lower would be the first one pruned, losing the backup just made.
 static void rotate_backup(void) {
@@ -371,7 +384,8 @@ static void rotate_backup(void) {
     }
     free(dst);
     n = backup_names(names);
-    for (int i = 0; i + SAVE_BACKUPS < n; i++) {
+    for (int i = 0; i < n; i++) {
+        if (backup_kept(names, n, i)) continue;
         char *p = join(backup_root, names[i]);
         remove_tree(p);
         free(p);
@@ -432,6 +446,79 @@ static void ready_scan(void) {
     listing_free(l.e, l.n);
 }
 
+// ---- going back to a backup (F1 > Game > Saves)
+static int64_t written_at(const char *dir) {   // when the newest file in it was written, POSIX time
+    Listing l;
+    list_dir(dir, &l);
+    uint64_t t = 0;
+    for (int i = 0; i < l.n; i++) {
+        char *p = l.e[i].kind == PLAT_FS_FILE ? join(dir, l.e[i].name) : NULL;
+        PlatFile *f = p ? plat_fs_open(p, 0, NULL) : NULL;
+        PlatFileId id;
+        if (f && plat_file_id(f, &id) && id.write_time > t) t = id.write_time;
+        if (f) plat_file_close(f);
+        free(p);
+    }
+    listing_free(l.e, l.n);
+#ifdef _WIN32
+    return t ? (int64_t)(t / 10000000u) - 11644473600 : 0;
+#else
+    return (int64_t)(t / 1000000000u);
+#endif
+}
+
+static int newer(const void *a, const void *b) {
+    int64_t x = ((const FsSave *)a)->time, y = ((const FsSave *)b)->time;
+    return x != y ? (x < y) - (x > y) : strcmp(((const FsSave *)b)->name, ((const FsSave *)a)->name);
+}
+
+int fs_save_list(FsSave *out, int max) {
+    static char names[64][48];
+    int n = *backup_root ? backup_names(names) : 0, k = 0;
+    while (n && k < max) {
+        char *p = join(backup_root, names[--n]);
+        snprintf(out[k].name, sizeof out[k].name, "%s", names[n]);
+        if ((out[k].time = written_at(p))) k++;
+        free(p);
+    }
+    qsort(out, (size_t)k, sizeof *out, newer);   // a save gone back to and left again is older than its folder's name
+    return k;
+}
+
+int fs_save_go_back(const char *name) {
+    char *p = join(tx_root, "go-back");
+    int ok = plat_file_write(p, name, strlen(name));
+    rt_log(ok ? "fs: the next start goes back to the save %s" : "fs: cannot ask for the save %s", name);
+    free(p);
+    return ok;
+}
+
+// The request goes first: one that fails or stops half-way is not tried again at every start, and leaves the save as it was.
+static void save_go_back(void) {
+    char *p = join(tx_root, "go-back"), name[48] = "", ready[1100];
+    uint64_t size = 0, bytes = 0;
+    char *text = (char *)plat_file_read(p, &size);
+    if (text && size < sizeof name) memcpy(name, text, (size_t)size), name[size] = 0;
+    free(text);
+    int asked = exists(p), gone = asked && !plat_fs_unlink(p), files = 0, linked = 0;
+    free(p);
+    if (!asked) return;
+    char *from = join(backup_root, *name && name[strspn(name, "0123456789-")] == 0 ? name : "none");
+    snprintf(ready, sizeof ready, "%s/ready-%010u", tx_root, ready_seq + 1);
+    // (a commit that still waits is the newest save, and this would replace it)
+    int ok = gone && !*ready_root && exists(from) && !copy_tree(from, new_root, from, 1, &files, &linked, &bytes) && files &&
+             !move_dir(new_root, ready, MOVE_TRIES);
+    free(from);
+    if (ok) {
+        ready_seq++;
+        snprintf(ready_root, sizeof ready_root, "%s", ready);
+        swap_in();
+    } else {
+        remove_tree(new_root);
+    }
+    rt_log(ok ? "fs: went back to the save %s; the one before it is in save-backup" : "fs: could not go back to the save %s", name);
+}
+
 // Startup: finish or roll back an interrupted Commit and drop uncommitted changes (the rule above).
 static void save_recover(void) {
     const char *did = "nothing to recover";
@@ -460,6 +547,7 @@ static void save_recover(void) {
             did = "deleted the last run's working copy (changes after its last Commit)";
     }
     rt_log("host save recovery: %s", did);
+    save_go_back();
 }
 
 // The first save mount: a fresh working copy of the newest save.
@@ -469,6 +557,7 @@ static void work_create(void) {
     if (remove_tree(work_root) || copy_tree(newest_save(), work_root, NULL, 0, &n, &linked, &bytes))
         rt_fatal("fs: cannot make the save working copy");
     rt_log("host save working copy: %d files, %.1f MiB", n, bytes / 1048576.0);
+    achievements_save(work_root, profile, 1);
 }
 
 // The last save unmount: changes no Commit took are dropped.
@@ -516,6 +605,7 @@ static uint32_t save_commit_locked(void) {
     if (tx_dead) return FS_R_INVALID_ARGUMENT;
     rt_log("fs commit save: %d files, %d changed (%.1f MiB written), %d unchanged linked, in %.0f ms%s", nfiles,
            nfiles - linked, bytes / 1048576.0, linked, (plat_now_ns() - t0) / 1e6, waits ? "; waits in save-tx" : "");
+    achievements_save(newest_save(), profile, 0);
     return 0;
 }
 
@@ -1534,6 +1624,47 @@ static int count_dirs(const char *dir) {
     return n;
 }
 
+// Two saves a day for ten days, then five the day after: the newest ten stay and the last one of the seven days before.
+static void probe_backup_days(void) {
+    char names[25][48];
+    int n = 0;
+    for (int d = 1; d <= 10; d++)
+        for (int k = 0; k < 2; k++) snprintf(names[n++], sizeof *names, "202612%02d-1%d0000-000", d, k);
+    for (int k = 0; k < 5; k++) snprintf(names[n++], sizeof *names, "20261211-1%d0000-000", k);
+    for (int i = 0; i < n; i++)
+        CHECK(backup_kept(names, n, i) == (i >= 15 || (i >= 7 && i % 2)), "backup %s kept: %d", names[i],
+              backup_kept(names, n, i));
+}
+
+// Going back: the backup asked for is the save after a restart, the one it replaced can be gone back to, and a request
+// for one that is not there changes nothing.
+static void probe_go_back(const uint64_t *uid, const char *file, int *gen) {
+    int first = ++*gen, second = ++*gen;
+    CHECK(tx_write(file, first) && tx_commit() == 0 && tx_write(file, second) && tx_commit() == 0, "two Commits");
+    FsSave s[16];
+    int64_t now = (int64_t)(plat_unix_time_ns() / 1000000000u);
+    int n = fs_save_list(s, 16);
+    CHECK(n == SAVE_BACKUPS && s[0].time > now - 600 && s[0].time <= now + 2 && strcmp(s[0].name, s[1].name) > 0,
+          "the list of saves: %d, the first written at %lld (now %lld)", n, (long long)s[0].time, (long long)now);
+    CHECK(fs_save_go_back(s[0].name) && tx_read(file) == second, "going back changed the running game's save");
+    probe_restart(uid);
+    CHECK(tx_read(file) == first && tx_read_committed("tx_a.sav") == first, "went back to %d, expected %d", tx_read(file), first);
+    probe_restart(uid);
+    CHECK(tx_read(file) == first, "going back twice");
+    n = fs_save_list(s, 16);
+    CHECK(n && fs_save_go_back(s[0].name), "the save it replaced is not in the list");
+    probe_restart(uid);
+    CHECK(tx_read(file) == second, "return to the replaced save: %d, expected %d", tx_read(file), second);
+    CHECK(tx_write(file, ++*gen) && tx_commit() == 0 && tx_read_committed("tx_a.sav") == *gen, "Commit after going back");
+    static const char *const bad[] = {"20200101-000000-000", "../save", ""};
+    for (int i = 0; i < 3; i++) {
+        fs_save_go_back(bad[i]);
+        probe_restart(uid);
+        CHECK(tx_read(file) == *gen && !exists(new_root) && !*ready_root, "going back to \"%s\": %d, expected %d", bad[i],
+              tx_read(file), *gen);
+    }
+}
+
 static void probe_save_tx(const uint64_t *uid) {
     const char *a = "save:/tx_a.sav", *b = "save:/tx_b.sav";
     uint64_t h = 0;
@@ -1584,8 +1715,13 @@ static void probe_save_tx(const uint64_t *uid) {
     }
     CHECK(steps >= 4 && olds && news && !mixed, "crash points: %d (%d old, %d new, %d mixed)", steps, olds, news,
           mixed);
+    for (int i = 0; i < SAVE_BACKUPS + 2; i++) CHECK(tx_write(a, ++gen) && tx_commit() == 0, "Commit %d in a row", i);
     int backups = count_dirs(backup_root);
     CHECK(backups == SAVE_BACKUPS, "save-backup holds %d saves", backups);
+    probe_backup_days();
+    probe_go_back(uid, a, &gen);
+    committed = gen;
+    CHECK(tx_write(b, committed) && tx_commit() == 0, "Commit after going back");
 
     // a Commit writes the changed file and links the unchanged one to the committed save it replaces
     int kept = committed;

@@ -954,6 +954,8 @@ int input_pad_read(uint64_t *buttons, int32_t *lx, int32_t *ly) {
     if (!state) start();
     if (state > 0) binds_refresh();
     int ok = state == 1 && pad_read(&b, sl, sr);
+    script_apply(&b, sl, sr);   // a test script drives the menu too
+    ok |= script_n > 0;
     plat_mutex_unlock(&lock);
     *buttons = b;
     *lx = sl[0];
