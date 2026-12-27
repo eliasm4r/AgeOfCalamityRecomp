@@ -308,6 +308,7 @@ void res_sizes(unsigned out[2], unsigned scene[2]);      // the output and scene
 void res_wanted(unsigned out[2]);                          // the output size ACR_OUTPUT_RES asks for
 void res_distance_live(void);                              // ACR_DRAW_DISTANCE to the game (set distance), likewise
 void res_grass_box(Cpu *c);                               // the plants' height range in a cell (set grassbox)
+void res_cutscene_actor(Cpu *c);                          // a cutscene's actor was posed (set cutpark)
 void res_fov_live(void);                                   // ACR_FOV to the camera (set fov); on a settings change
 void res_present(void);                                    // at every present: ACR_DYNAMIC_RES=off keeps the scene whole
 // ---- code patches (patches.c) and the frame step (frame_rate.c)

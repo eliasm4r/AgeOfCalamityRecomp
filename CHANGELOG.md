@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.5
+
+### Fixed
+- **Ultrawide cutscenes** (#7): characters waiting for their cue no longer appear beside the original picture, stand still
+  like statues and vanish, and those who leave it no longer disappear in one picture. Impa's arrival at the castle showed both.
+
+### Changed
+- **The log says more when the game freezes while it unloads a sound** (black screen for ever, seen once): it names the sounds
+  the game still waits for. The freeze itself is not fixed: if you meet it, please send the log.
+
 ## 0.7.4
 
 ### Added

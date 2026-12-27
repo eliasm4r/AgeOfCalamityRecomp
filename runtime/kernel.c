@@ -1884,6 +1884,9 @@ int kern_svc(Cpu *c, uint32_t imm) {
     case 0x7E:   // likewise (set grassbox)
         res_grass_box(c);
         return 1;
+    case 0x7D:   // likewise (set cutpark)
+        res_cutscene_actor(c);
+        return 1;
     case 0x0B: {   // SleepThread(x0 ns); 0, -1, -2 yield
         int64_t ns = (int64_t)x[0];
         RtThread *t = cur(imm);
@@ -2489,13 +2492,40 @@ static int short_name(uint64_t a, char *buf, int size) {
     return snprintf(buf, (size_t)size, "%#llx", (unsigned long long)a);
 }
 
+// A guest word, or ~0u when the address is not readable guest memory.
+static uint32_t diag_word(uint64_t a) {
+    RtMemoryInfo mi;
+    if (mem_query(a, &mi) || !(mi.perm & 1) || a + 4 > mi.base + mi.size) return ~0u;
+    return LD32(a);
+}
+
+static uint64_t diag_quad(uint64_t a) { return diag_word(a) | (uint64_t)diag_word(a + 4) << 32; }
+
+// The unload of a sound bank (main+0x1a38e90, x29 = fp) waits until no playing sound reads the bank, and holds a lock
+// the whole game then waits for: a black screen for ever (0.5.23, 2026-12-22). Which sounds the mixer still lists.
+static void sound_unload_report(uint64_t fp, const char *tag) {
+    uint64_t mixer = diag_quad(fp - 0x100), bank = diag_quad(fp - 0x128), data = diag_quad(bank + 0x58);
+    uint32_t size = diag_word(bank + 0x60);
+    rt_log("%s:    sound bank unload: data %#llx size %#x, header %#x %#x %#x", tag, (unsigned long long)data, size,
+           diag_word(data + 8), diag_word(data + 12), diag_word(data + 16));
+    int n = 0, busy = 0;
+    for (uint64_t e = diag_quad(mixer + 0x2a0); n < 4096 && e && e != ~0ull; n++, e = diag_quad(e + 0x10)) {
+        if (!(diag_word(e + 0x30) & 0xff)) continue;
+        uint64_t at = diag_quad(e + 0x28);
+        if (busy++ < 64)
+            rt_log("%s:      sound %d: entry %#llx reads %#llx%s", tag, n, (unsigned long long)e, (unsigned long long)at,
+                   at - data < size ? " = IN THE BANK" : "");
+    }
+    rt_log("%s:      %d sounds busy of %d", tag, busy, n);
+}
+
 // The return addresses of the AAPCS64 frame records from x29 up, while they stay inside [sp, stack top) and climb.
 // A thread on a fiber has another stack: no chain. A running thread's x29 may be mid-update; the bounds hold anyway.
 static void guest_chain(const RtThread *t, const Cpu *c, const char *tag) {
     if (t->fiber || !t->stack_top) return;
     char line[512];
     int n = 0, frames = 0;
-    uint64_t fp = c->x[29], lo = c->sp, hi = t->stack_top;
+    uint64_t fp = c->x[29], lo = c->sp, hi = t->stack_top, unload = 0;
     if (hi < lo || hi - lo > (64ull << 20)) return;
     while (frames < 14 && fp >= lo && fp + 16 <= hi && !(fp & 7) && n < (int)sizeof line - 40) {
         uint64_t next = LD64(fp), ret = LD64(fp + 8);
@@ -2504,16 +2534,11 @@ static void guest_chain(const RtThread *t, const Cpu *c, const char *tag) {
         n += short_name(ret, line + n, (int)sizeof line - n);
         frames++;
         if (next <= fp) break;
+        if (ret == 0x7001a3e974ull) unload = next;
         fp = next;
     }
     if (frames) rt_log("%s:    called from %s", tag, line);
-}
-
-// A guest word, or ~0u when the address is not readable guest memory.
-static uint32_t diag_word(uint64_t a) {
-    RtMemoryInfo mi;
-    if (mem_query(a, &mi) || !(mi.perm & 1) || a + 4 > mi.base + mi.size) return ~0u;
-    return LD32(a);
+    if (unload) sound_unload_report(unload, tag);
 }
 
 // The game's frame pacer (main+0x166d9a0): it sleeps until freq / [x19+0x30] ticks have passed, so a small value there

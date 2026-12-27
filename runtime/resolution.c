@@ -218,7 +218,8 @@ void res_init(void) {
     memcpy(page + 136, &aspect, sizeof aspect);
     const float wide169 = 16.0f / 9.0f;
     memcpy(page + 192, &wide169, sizeof wide169);
-    int aspect_set = rt_patch_set("aspect");
+    int aspect_set = rt_patch_set("aspect"), parked_set = rt_patch_set("cutpark");
+    rt_patch_switch(parked_set, rt_patch_enabled(parked_set) && aspect > 16.0f / 9.0f + 0.01f);
     if (aspect_set >= 0 && fabsf(aspect - 16.0f / 9.0f) > 0.01f) {
         // The UI keeps its 1920x1080 layout, centred in a layout of the output's shape at 1080 units high (lw wide).
         // +200: the 2D projection's x scale and offset there, the margin, 1920, the margin's share of 1920, and the
@@ -464,6 +465,132 @@ void res_grass_box(Cpu *c) {
     memcpy(&c->v[18], &lo, 4);
     x[25] += 32 * n;
     x[27] = 0;
+}
+
+// Actors parked past the 16:9 edges of a cutscene (recomp/patches-v130.txt, set cutpark; issue #7). The animators keep an
+// actor that waits for its cue under the ground, jump it beside the 16:9 picture and leave it there, a statue, until it
+// plays: past those edges on a wider output it popped in, stood still and vanished. An actor that jumps to a place outside
+// the 16:9 picture keeps the pose from before the jump until it moves by itself or comes into that picture. They also drop
+// an actor under the ground, still running, once it has left the 16:9 picture: it stays on its way until it leaves the
+// wider one too. The 16:9 picture is never changed.
+typedef struct {
+    uint64_t actor;
+    uint32_t motion;
+    int hold, still;      // the earlier pose is shown; it has stood still since the jump
+    int32_t before;       // the frame of that pose
+    float at, jumped;     // the time of the last pose, and of the first jump, in 30 Hz frames
+    float moved;          // for how long it has moved since it stood still
+    float pose[8];        // the body bone's rotation and position in the last pose
+    int kept;             // it jumped away beside the 16:9 picture: shown `off` away, where it was going
+    float off[3];
+    float height[2], height_at;   // the body's height two to four frames ago and since, and when the second was taken
+} Parked;
+
+// Whether a body of radius r at p, in the actor's own space (root: scale, rotation x y z w, position, 4 floats each), is
+// outside the middle of the picture, `half` of its half-width.
+static int out_of_picture(const float *root, const float *vp, const float *p, float r, float half) {
+    float at[3], clip[4], sx = 0, sy = 0;
+    const float *q = root + 4, v[3] = {p[0] * root[0], p[1] * root[1], p[2] * root[2]};
+    for (int k = 0; k < 3; k++) {   // v + 2w (q x v) + 2 q x (q x v), as v (2ww - 1) + 2 q (q . v) + 2w (q x v)
+        const int i = (k + 1) % 3, j = (k + 2) % 3;
+        at[k] = v[k] * (2 * q[3] * q[3] - 1) + 2 * q[k] * (q[0] * v[0] + q[1] * v[1] + q[2] * v[2])
+              + 2 * q[3] * (q[i] * v[j] - q[j] * v[i]) + root[8 + k];
+    }
+    for (int k = 0; k < 4; k++) clip[k] = at[0] * vp[k] + at[1] * vp[4 + k] + at[2] * vp[8 + k] + vp[12 + k];
+    for (int k = 0; k < 3; k++) sx += vp[4 * k] * vp[4 * k], sy += vp[4 * k + 1] * vp[4 * k + 1];
+    const float w = clip[3];
+    return w + r <= 0 || fabsf(clip[0]) - r * sqrtf(sx) > half * fmaxf(w, 1) || fabsf(clip[1]) - r * sqrtf(sy) > fmaxf(w, 1);
+}
+
+// Called after main+0x1648850 posed an actor (x24 its model, x25 the actor, s9 the frame); w9 = 1: pose it again at s9.
+void res_cutscene_actor(Cpu *c) {
+    static Parked parked[128];
+    static unsigned next;
+    static int again;   // this is the second pose
+    uint64_t *x = c->x;
+    x[9] = 0;
+    if (again) {
+        again = 0;
+        return;
+    }
+    const uint64_t anim = LD64(x[24] + 0x150), space = LD64(x[24] + 0x1c0), camera = LD64(0x700277ca70ull);
+    const uint64_t bones = anim ? LD64(anim + 0x10) : 0;   // 48 bytes each: scale, rotation, position
+    if (!bones || !space || !camera) return;
+    const uint32_t motion = LD32(c->sp + 0x98);
+    const int32_t frame = (int32_t)c->v[9];
+    float part, aspect, pose[8], root[12], vp[16];
+    memcpy(&part, (uint8_t *)rt_patch_page() + 28, 4);
+    memcpy(&aspect, (uint8_t *)rt_patch_page() + 136, 4);
+    memcpy(root, (const void *)(uintptr_t)(space + 16), sizeof root);
+    memcpy(vp, (const void *)(uintptr_t)(camera + 0x130), sizeof vp);
+    // The body: the first bone off the origin (a weapon's first one stays there).
+    uint64_t body = 0;
+    for (int b = 1; b <= 3; b++) {
+        body = bones + 48 * b + 16;
+        memcpy(pose, (const void *)(uintptr_t)body, sizeof pose);
+        if (pose[4] != 0 || pose[5] != 0 || pose[6] != 0) break;
+    }
+    const float at = frame + part, *pos = pose + 4;
+    Parked *s = NULL;
+    for (int i = 0; i < 128 && !s; i++) if (parked[i].actor == x[25]) s = &parked[i];
+    if (!s) s = &parked[next++ % 128];
+    const float dt = at - s->at;
+    if (s->actor != x[25] || s->motion != motion || dt < -1 || dt > 10) {   // a new shot
+        *s = (Parked){.actor = x[25], .motion = motion, .at = at, .height = {pos[1], pos[1]}, .height_at = at};
+        memcpy(s->pose, pose, sizeof pose);
+        return;
+    }
+    const float half = 16.0f / 9.0f / aspect, size = 80 + 0.75f * fmaxf(pos[1], 0);   // about half a body, from its hips' height
+    if (dt > 0) {
+        float far = 0, turned = 0;
+        for (int k = 0; k < 3; k++) far = fmaxf(far, fabsf(pos[k] - s->pose[4 + k]));
+        for (int k = 0; k < 4; k++) turned = fmaxf(turned, fabsf(pose[k] - s->pose[k]));
+        // More than 30 m/s; 12 m/s up or down for one kept, whose height must not drift.
+        if (far > 100 * fmaxf(dt, 0.5f) || (s->kept && fabsf(pos[1] - s->pose[5]) > 40 * fmaxf(dt, 0.5f))) {
+            const int steady = !s->kept && !s->hold;
+            if (steady && !out_of_picture(root, vp, s->pose + 4, size, 1)) {
+                // Dropped, not falling: over two metres at once, to a place out of sight.
+                s->kept = s->pose[5] - pos[1] > 200 && out_of_picture(root, vp, s->pose + 4, size, half)
+                          && out_of_picture(root, vp, pos, size, 1);
+                memset(s->off, 0, sizeof s->off);
+                s->off[1] = s->height[0] - s->pose[5];   // the curve swings the other way just before the jump
+            } else if (steady) {
+                s->hold = 1;
+                s->still = 0;
+                s->before = s->at >= 1 ? (int32_t)s->at - 1 : 0;   // whole frames before the jump, which is interpolated
+                s->jumped = at;
+            }
+            for (int k = 0; k < 3; k++) s->off[k] += s->pose[4 + k] - pos[k];
+            s->moved = 0;
+        } else if (far < 0.05f && turned < 0.0005f) {   // a still weapon drifts by a hundredth of a millimetre
+            s->still = 1;
+            s->moved = 0;
+            s->kept = 0;
+        } else {
+            s->moved += dt;
+            if (!out_of_picture(root, vp, pos, size, 1)) s->kept = 0;   // it jumped to a place in the wider picture
+        }
+        if (at - s->height_at >= 2) {
+            s->height[0] = s->height[1];
+            s->height[1] = pos[1];
+            s->height_at = at;
+        }
+        s->at = at;
+        memcpy(s->pose, pose, sizeof pose);
+    }
+    if (s->kept) {
+        const float shown[3] = {pos[0] + s->off[0], pos[1] + s->off[1], pos[2] + s->off[2]};
+        s->kept = out_of_picture(root, vp, shown, size, half) && !out_of_picture(root, vp, shown, size, 1);
+        if (s->kept) memcpy((void *)(uintptr_t)(body + 16), shown, sizeof shown);
+    }
+    if (!s->hold) return;
+    // Three frames of its own movement: a pose shakes for one or two before the next jump. Eight frames of jumps: it flies.
+    if (s->moved >= 3 || (!s->still && at - s->jumped > 8) || !out_of_picture(root, vp, pos, size, half)) {
+        s->hold = 0;
+        return;
+    }
+    c->v[9] = (uint32_t)s->before;
+    x[9] = again = 1;
 }
 
 void res_present(void) {

@@ -566,11 +566,18 @@ Fixes the boot needed in the inherited runtime: `fsp-srv` as a CMIF domain (the 
   crop of a picture as wide as the output (the pause background); every other pane stretches, as spreading read past
   atlas pieces (streaks in the mission select menu) and, with clamp-to-border samplers, left the loading screen's
   black box 16:9 wide.
-- Cutscene actors that pop in or out past the 16:9 edges (issue #7, Impa's scene at the castle) look staged, not culled: in the
-  player's video a Bokoblin waits still outside the 16:9 frame, then vanishes in one picture while moving towards the
-  centre, which a view test would not do. Writing 0.25 into the cameras' aspect field (+0x14c) after the projection is built
-  hid nobody, and battles show enemies up to the edges.
-- `cutscene_16_9` hides that: the event manager's site `main+0x857d24` (set `event`) sets patch page +456 on every update
+- Cutscene actors that popped in or out past the 16:9 edges (issue #7, Impa's scene at the castle) are staged, not culled.
+  The animators keep an actor that waits for its cue under the ground (y -1430), jump it beside the 16:9 picture, leave it
+  there frozen for about 20 frames, then jump it to where it starts to run. Logged from the bones after the script's posing
+  native (`main+0x1648850`: model x24, bones at `[[x24+0x150]+0x10]`, 48 bytes each, the actor's own space; that space, a
+  scale, a quaternion and a position, at `[x24+0x1c0]+0x10`). The set `cutpark` calls `res_cutscene_actor`
+  (`runtime/resolution.c`) after each pose: an actor that jumps (over 100 units in a 30 Hz frame) from a place outside the
+  picture keeps the pose from before the jump until it has moved by itself for three frames, or its body comes into the
+  middle 16:9 (the game camera's view-projection, `[main+0x277ca70]+0x130`). The other way round, an actor that leaves
+  the 16:9 picture is dropped under the ground, its run still playing (the Bokoblins behind Impa): while it is in the wider
+  picture its body bone is put back at its height and on its way. Only a drop of over two metres in one step, to a place
+  out of sight, counts: fighters that dash or fall in view (the Yiga ambush, the forest duel) jump as fast. On at outputs wider than 16:9 only.
+- `cutscene_16_9` shows cutscenes in 16:9 instead: the event manager's site `main+0x857d24` (set `event`) sets patch page +456 on every update
   whose script ran, and the present (`vk_blit.c`) then covers all around the middle 16:9 with the movies' blurred fill. The
   3D view is still drawn whole. Only scripted events count: the glider ride that leaves for a mission is not one and stays
   wide. The fill is decided once per present of the game (`vk_blit_frame`), not per picture shown, since frame

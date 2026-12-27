@@ -1803,6 +1803,11 @@ site distance main 10f65c0 7e21d842 7e21d842 @page:x17 bd48ae30 1e300842   # ucv
 # 0x10fafb8, runs in the host. It only leaves its result (s18, s19): every other register it writes is loaded again after it.
 set  grassbox ACR_PATCH_GRASSBOX 1
 site grassbox main 10faee4 f97836a8 d4000fc1 14000036   # svc #0x7e ; b 0x10fafbc
+# Actors parked beside the 16:9 picture of a cutscene (runtime/resolution.c res_cutscene_actor, issue #7; only on an output
+# wider than 16:9): after an actor's pose, the host may ask for an earlier one in its place (s9 the frame, w9 set). x9 is
+# written before its next read.
+set  cutpark ACR_PATCH_CUTPARK 1
+site cutpark main 1648ae8 39411308 d4000fa1 39411308 35fff8c9   # svc #0x7d ; ldrb w8,[x24,#0x44] ; cbnz w9,0x1648a00
 # The team at the start of a mission (issue #67). When the player leaves the map or a camp for a mission, the game runs its
 # loader of the characters' models (main+0x1de670) 15 times in a row to finish what the team screen changed (main+0x889a28
 # and 0x88a018), then starts the loading job (main+0x1def50). The loader first counts 20 vsyncs down between two looks at the
