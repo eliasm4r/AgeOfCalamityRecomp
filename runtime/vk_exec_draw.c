@@ -286,35 +286,48 @@ static const struct { VkImageType t; VkImageViewType vt; uint32_t layers; VkSamp
     {VK_IMAGE_TYPE_2D, VK_IMAGE_VIEW_TYPE_2D, 1, VK_SAMPLE_COUNT_4_BIT, 0},
     {VK_IMAGE_TYPE_2D, VK_IMAGE_VIEW_TYPE_2D_ARRAY, 1, VK_SAMPLE_COUNT_4_BIT, 0}};
 
+// Stand-ins for a shader that compares depths (Vulkan forbids it on a colour format), one format for each depth they hold.
+#define SHADOW_FAR VK_FORMAT_D16_UNORM    // 1
+#define SHADOW_NEAR VK_FORMAT_D32_SFLOAT  // 0
+
 // A 1x1 stand-in image of view type dinfo[i] in `fmt`, moved to GENERAL by the upload batch (which reaches the queue before
-// the submission that uses it). *sview is the view a storage descriptor takes (a cube becomes a 2D array).
+// the submission that uses it) and cleared: colours to zeros, SHADOW_FAR to 1. *sview is the view a storage descriptor takes (a cube becomes a 2D array).
 static void make_dummy(int i, VkFormat fmt, VkImage *image, VmaAllocation *alloc, VkImageView *view, VkImageView *sview) {
     VkCtx *c = vk_ctx();
-    int ms = dinfo[i].s != VK_SAMPLE_COUNT_1_BIT;
+    int ms = dinfo[i].s != VK_SAMPLE_COUNT_1_BIT, depth = fmt == SHADOW_FAR || fmt == SHADOW_NEAR;
+    VkImageAspectFlags aspect = depth ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT;
     VkImageCreateInfo ii = {.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO, .flags = dinfo[i].f, .imageType = dinfo[i].t,
                             .format = fmt, .extent = {1, 1, 1}, .mipLevels = 1, .arrayLayers = dinfo[i].layers,
                             .samples = dinfo[i].s, .tiling = VK_IMAGE_TILING_OPTIMAL,
-                            .usage = VK_IMAGE_USAGE_SAMPLED_BIT | (ms ? 0 : VK_IMAGE_USAGE_STORAGE_BIT),
+                            .usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT |
+                                     (ms || depth ? 0 : VK_IMAGE_USAGE_STORAGE_BIT),
                             .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED};
     VmaAllocationCreateInfo ia = {.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE};
     if (vmaCreateImage(c->vma, &ii, &ia, image, alloc, NULL) != VK_SUCCESS) rt_fatal("vk: stand-in image %d failed", i);
     VkImageViewCreateInfo vi = {.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO, .image = *image,
                                 .viewType = dinfo[i].vt, .format = fmt,
-                                .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, dinfo[i].layers}};
+                                .subresourceRange = {aspect, 0, 1, 0, dinfo[i].layers}};
     if (vkCreateImageView(c->device, &vi, NULL, view) != VK_SUCCESS) rt_fatal("vk: stand-in view failed");
     *sview = *view;
-    if (!ms && (dinfo[i].vt == VK_IMAGE_VIEW_TYPE_CUBE || dinfo[i].vt == VK_IMAGE_VIEW_TYPE_CUBE_ARRAY)) {
+    if (!ms && !depth && (dinfo[i].vt == VK_IMAGE_VIEW_TYPE_CUBE || dinfo[i].vt == VK_IMAGE_VIEW_TYPE_CUBE_ARRAY)) {
         vi.viewType = VK_IMAGE_VIEW_TYPE_2D_ARRAY;
         if (vkCreateImageView(c->device, &vi, NULL, sview) != VK_SUCCESS) rt_fatal("vk: stand-in view failed");
     }
     VkImageMemoryBarrier2 bar = {.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
-                                 .dstStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
-                                 .dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT,
+                                 .dstStageMask = VK_PIPELINE_STAGE_2_CLEAR_BIT,
+                                 .dstAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT,
                                  .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED, .newLayout = VK_IMAGE_LAYOUT_GENERAL,
                                  .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED, .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-                                 .image = *image, .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, dinfo[i].layers}};
+                                 .image = *image, .subresourceRange = vi.subresourceRange};
     VkCommandBuffer cb = vk_upload_begin();
     VkDependencyInfo di = {.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO, .imageMemoryBarrierCount = 1, .pImageMemoryBarriers = &bar};
+    vkCmdPipelineBarrier2(cb, &di);
+    if (depth) vkCmdClearDepthStencilImage(cb, *image, VK_IMAGE_LAYOUT_GENERAL, &(VkClearDepthStencilValue){.depth = fmt == SHADOW_FAR}, 1, &bar.subresourceRange);
+    else vkCmdClearColorImage(cb, *image, VK_IMAGE_LAYOUT_GENERAL, &(VkClearColorValue){{0}}, 1, &bar.subresourceRange);
+    bar.srcStageMask = bar.dstStageMask, bar.srcAccessMask = bar.dstAccessMask;
+    bar.dstStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+    bar.dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT;
+    bar.oldLayout = VK_IMAGE_LAYOUT_GENERAL;
     vkCmdPipelineBarrier2(cb, &di);
     vk_upload_end();
 }
@@ -391,8 +404,7 @@ static VkFormat sampled_view_format(const VkTexImage *img, const view_t *v, int 
     return sampleable[want] == 1 ? want : img->format;
 }
 
-static VkImageView storage_dummy(int di, int code) {
-    VkFormat fmt = code > 0 && code < 40 ? tex_format[code] : VK_FORMAT_R8G8B8A8_UNORM;
+static VkImageView dummy_in(int di, VkFormat fmt) {
     if (fmt == VK_FORMAT_R8G8B8A8_UNORM || dinfo[di].s != VK_SAMPLE_COUNT_1_BIT) return Z.img[di].sview;
     for (int i = 0; i < 48; i++) {
         if (!SD[i].used) {
@@ -403,6 +415,10 @@ static VkImageView storage_dummy(int di, int code) {
         if (SD[i].di == di && SD[i].fmt == fmt) return SD[i].sview;
     }
     return Z.img[di].sview;
+}
+
+static VkImageView storage_dummy(int di, int code) {
+    return dummy_in(di, code > 0 && code < 40 ? tex_format[code] : VK_FORMAT_R8G8B8A8_UNORM);
 }
 
 static void dummies_init(void) {
@@ -1284,10 +1300,18 @@ static void tex_info_full(VkExec *ex, const GfxShaderRes *r, uint64_t h, int sto
     VkImageView view = VK_NULL_HANDLE;
     VkSampler samp = VK_NULL_HANDLE;
     VkImageLayout layout = VK_IMAGE_LAYOUT_GENERAL;
+    VkFormat shadow = SHADOW_FAR;
     if (h) {
         view_t v;
         int hv;
         const VkTexImage *img = vk_texture_by_id_locked((int)(h & 0xfffff), &v, &hv);
+        // For a shadow map a scene does not have, the game binds a plain RGBA8 texture: white 1x1 or black 8x8. Maxwell
+        // compares it; Vulkan leaves that undefined on a colour format, so a depth stand-in of the same value takes its place.
+        if (img && (r->type & 0x400) && !storage && img->format == VK_FORMAT_R8G8B8A8_UNORM && img->mirrored && !img->gpu_owned &&
+            img->width <= 8 && img->height <= 8) {
+            if (*(const uint8_t *)(uintptr_t)img->addr < 128) shadow = SHADOW_NEAR;
+            img = NULL;
+        }
         if (img) view = get_view(ex, img, &v, hv, r->type, storage, r->format), *image = img->image;
         if (img && storage) vk_texture_storage_bound_locked(img);
         if (img && !storage && ex->nfbl && in_fbl(ex, img->image)) layout = VK_IMAGE_LAYOUT_ATTACHMENT_FEEDBACK_LOOP_OPTIMAL_EXT;
@@ -1302,7 +1326,8 @@ static void tex_info_full(VkExec *ex, const GfxShaderRes *r, uint64_t h, int sto
     }
     if (!view) {
         int di = dummy_index(res_view_type(r->type), ms);
-        view = storage ? storage_dummy(di, r->format) : Z.img[di].view;
+        int compares = r->type & 0x400 && (di == DV_2D || di == DV_2D_ARRAY || di == DV_CUBE || di == DV_CUBE_ARRAY);
+        view = storage ? storage_dummy(di, r->format) : compares ? dummy_in(di, shadow) : Z.img[di].view;
     }
     if (!samp) samp = r->type & 0x400 ? Z.samp_shadow : Z.samp;
     *out = (VkDescriptorImageInfo){separate || storage ? VK_NULL_HANDLE : samp, view, layout};

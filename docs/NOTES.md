@@ -175,6 +175,11 @@ half comes from nxnative's and MacNativeGames' Age of Calamity profiles.
 - **DLSS and FSR 3.1 away from 16:9**: the game's scaling draw covers the 1920x1080 layout and its margins (x -320 to 2240
   at 2560x1080), which `vk_dlaa_scale_draw` took for a zoom, so that no frame was upscaled ("the game scales that frame" in
   the log).
+- **Plain textures as shadow maps**: for a shadow map a scene does not have, the game binds an RGBA8 texture (white 1x1 in
+  Hyrule Field, black 8x8 in Death Mountain) where its lighting shaders compare depths. Vulkan leaves that undefined on a
+  colour format (VUID-vkCmdDrawIndexed-None-06479), so `tex_info_full` binds a 1x1 depth image of 1 or 0 instead. Found with an Intel
+  Arc 140V's paths forced on an RTX 4070 (`ACR_MEMORY=import ACR_VK_SSBO_ALIGN=64 ACR_GATHER_BIAS=8`) under the validation
+  layer; that player's device is lost at the first 3D scene, whether from this is not known.
 - **Model distance**: KTGL's Model has `ClipDistance` and `ShadowClipDistance` (squared at +0x1a8 and +0x1ac), but the
   game leaves them unset (-1 in every read: 350,000 in Hyrule Field, 20,000 in Death Mountain). What makes enemies appear
   late is still to be found.

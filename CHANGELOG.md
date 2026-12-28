@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **A wrong picture format in the lighting** of scenes without shadowed lamps, which NVIDIA cards accept but others may not.
+  It may be what crashes the game after the intro on Intel Arc graphics; not confirmed on such a card yet.
+
 ## 0.7.6
 
 ### Added
