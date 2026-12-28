@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.7
 
 ### Fixed
 - **A wrong picture format in the lighting** of scenes without shadowed lamps, which NVIDIA cards accept but others may not.
