@@ -3,6 +3,7 @@
 ## 0.7.5
 
 ### Fixed
+- **FSR 3.1 could freeze or crash the game** in the menus or at a loading screen, sometimes at almost every other start.
 - **Ultrawide cutscenes** (#7): characters waiting for their cue no longer appear beside the original picture, stand still
   like statues and vanish, and those who leave it no longer disappear in one picture. Impa's arrival at the castle showed both.
 

@@ -743,6 +743,7 @@ static int fsr_eval(VkExec *ex, struct Size *e, const VkExecTarget *t, const VkE
         rt_log("dlaa: FSR 3.1 on %ux%u targets -> %ux%u, %s input (format %d, depth format %d)", e->w, e->h, ow, oh,
                e->ldr ? "tonemapped" : "scene light", (int)t->format, (int)z->format);
     }
+    rec_drain();   // the SDK records into cb itself: the copies above must have been made (two threads in one cb: GPU hangs)
     return fsr3_dispatch(cb, &f);
 }
 
