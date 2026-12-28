@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Choose where the build tools go** (#71): the setup has a "Build tools folder" field for the compiler (about 3 GB).
+
+### Changed
+- **The build tools now go into the install folder** (#71) instead of `C:\msys64`. An MSYS2 you already have in `C:\msys64`
+  is still used. When the install folder has a space, an accent or a long path, they go into `C:\AgeOfCalamityRecomp-tools`.
+
+### Fixed
+- **Setup stopped by "certificate has expired"** (#72) while it downloaded the build tools: it now tries again with
+  Windows' own downloader.
+
 ## 0.7.5
 
 ### Fixed

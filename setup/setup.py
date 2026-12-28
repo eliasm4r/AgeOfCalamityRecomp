@@ -174,6 +174,14 @@ def install_problem(text):
     return ""
 
 
+def tools_problem(text):
+    """Why MSYS2 cannot be installed in this folder, or "". Empty: make_build.py picks the place."""
+    if text and (not re.fullmatch(r"[A-Za-z]:[\\/][^<>:\"|?*%&^!; ]*", text) or not text.isascii()
+                 or len(text) > LONGEST_FOLDER or not Path(Path(text).anchor).is_dir()):
+        return T["tools_bad"]
+    return ""
+
+
 def install_files(target, cancelled):
     """Unpacks sources.zip into target, then, when target is not the package itself, copies python/ and the setup exe
     beside it (only the files that differ), so the install builds, updates and starts on its own. False if cancelled."""
@@ -273,7 +281,7 @@ def shell_folder(identifier):
 # ---- the setup's own settings (setup.ini)
 class Settings:
     KEYS = ("game_dir", "source", "base_nsp", "update_nsp", "dlc_nsps", "keys_file", "deck_host", "win_work", "wsl_distro",
-            "deck", "windows", "send", "with_romfs", "shortcut", "shaders")
+            "deck", "windows", "send", "with_romfs", "shortcut", "shaders", "tools_dir")
 
     def __init__(self):
         self.path = ROOT / "setup.ini"
@@ -281,7 +289,7 @@ class Settings:
         self.values = {"game_dir": "", "source": "folder", "base_nsp": "", "update_nsp": "", "dlc_nsps": "",
                        "keys_file": "", "deck_host": "deck@steamdeck", "win_work": "", "wsl_distro": "",
                        "deck": "0" if WIN else "1", "windows": "1" if WIN else "0", "send": "0", "with_romfs": "1",
-                       "shortcut": "1", "shaders": "1"}
+                       "shortcut": "1", "shaders": "1", "tools_dir": ""}
         for line in read_text(self.path).splitlines():
             key, sep, value = line.partition("=")
             if sep and key.strip() in self.KEYS:
@@ -661,8 +669,19 @@ class App:
             self.shaders_box.grid(row=row + 3, column=0, sticky="w", padx=(22, 0), pady=(2, 0))
             ttk.Label(box, text=T["shaders_note"], **{**note, "wraplength": WIDTH - 62}).grid(
                 row=row + 4, column=0, sticky="w", padx=(44, 0), pady=(0, 8))
-            self.inputs += [w, self.shortcut_box, self.shaders_box]
-            row += 5
+            self.tools_dir = tkinter.StringVar(value=s["tools_dir"])
+            tools = ttk.Frame(box)
+            tools.grid(row=row + 5, column=0, sticky="we", padx=(22, 0), pady=(0, 8))
+            tools.columnconfigure(0, weight=1)
+            ttk.Label(tools, text=T["tools_dir"]).grid(row=0, column=0, columnspan=2, sticky="w")
+            tools_entry = ttk.Entry(tools, textvariable=self.tools_dir)
+            tools_entry.grid(row=1, column=0, sticky="we", pady=2)
+            tools_button = ttk.Button(tools, text=T["browse"], command=self.choose_tools)
+            tools_button.grid(row=1, column=1, sticky="e", padx=(8, 0), pady=2)
+            ttk.Label(tools, text=T["tools_note"], **{**note, "wraplength": WIDTH - 62}).grid(
+                row=2, column=0, columnspan=2, sticky="w")
+            self.inputs += [w, self.shortcut_box, self.shaders_box, tools_entry, tools_button]
+            row += 6
         d = ttk.Checkbutton(box, text=T["deck"] if WIN else T["deck_linux"], variable=self.deck, command=self.refresh)
         d.grid(row=row, column=0, sticky="w")
         ttk.Label(box, text=T["deck_note"] if WIN else T["deck_note_linux"], **note).grid(
@@ -850,6 +869,11 @@ class App:
                 folder = folder / "AgeOfCalamityRecomp"
             self.install.set(str(folder))
 
+    def choose_tools(self):
+        path = filedialog.askdirectory(parent=self.root, title=T["tools_title"], initialdir=self.tools_dir.get() or None)
+        if path:
+            self.tools_dir.set(str(Path(path)))
+
     def toggle_details(self):
         if self.log_frame.winfo_ismapped():
             self.log_frame.grid_remove()
@@ -883,6 +907,7 @@ class App:
         if WIN:
             s["shortcut"] = "1" if self.shortcut.get() else "0"
             s["shaders"] = "1" if self.shaders.get() else "0"
+            s["tools_dir"] = self.tools_dir.get().strip().strip('"')
         self.settings.save()
 
     def start(self, check_only):
@@ -896,6 +921,8 @@ class App:
             return messagebox.showwarning(T["window"], T["need_target"], parent=self.root)
         if deck and self.send.get() == "ssh" and not self.host.get().strip():
             return messagebox.showwarning(T["window"], T["need_host"], parent=self.root)
+        if windows and tools_problem(self.tools_dir.get().strip().strip('"')):
+            return messagebox.showwarning(T["window"], T["tools_bad"], parent=self.root)
         if PACKAGED:
             text = self.install.get().strip().strip('"')
             problem = install_problem(text)
@@ -927,6 +954,8 @@ class App:
             args.append("--windows")
             if WIN and not self.shaders.get():
                 args.append("--no-shaders")
+            if s["tools_dir"]:
+                args += ["--msys2", s["tools_dir"]]
         if WIN and s["win_work"]:
             args += ["--win-work", s["win_work"]]
         if WIN and s["wsl_distro"]:

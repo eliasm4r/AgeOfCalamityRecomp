@@ -8,6 +8,7 @@ import json
 import re
 import shlex
 import shutil
+import ssl
 import struct
 import subprocess
 import sys
@@ -566,6 +567,25 @@ class MakeBuildTest(unittest.TestCase):
         self.assertEqual(make_build.MSYS2_OWN.name, "msys64")
         self.assertNotEqual(make_build.MSYS2_OWN.parent, Path("C:/"))
 
+    def test_where_msys2_goes(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            old, players, inside = d / "old/msys64", d / "c/msys64", Path("D:/Games/AoC/toolchain/msys64")
+            self.assertEqual(make_build.msys2_own(Path("D:/Games/AoC"), old), inside)
+            for bad in ("C:/Recomp Library/aoc", "C:/Jeux/\u00e9t\u00e9", "C:/" + "a" * 100):
+                self.assertEqual(make_build.msys2_own(Path(bad), old), old)
+            root = lambda chosen: make_build.msys_root(argparse.Namespace(msys2=chosen))
+            with mock.patch.object(make_build, "MSYS2_OWN", inside), mock.patch.object(make_build, "MSYS2_PLAYERS", players), \
+                    mock.patch.dict(make_build.os.environ, {"ACR_MSYS2": ""}):
+                self.assertEqual(root(""), inside)
+                self.assertEqual(root("D:/Tools"), Path("D:/Tools/msys64"))   # never unpacked over the chosen folder
+                for made in (old, players, d / "mine"):
+                    (made / "usr/bin").mkdir(parents=True)
+                    (made / "usr/bin/bash.exe").write_bytes(b"")
+                self.assertEqual(root(""), players)
+                self.assertEqual(root(str(d / "mine")), d / "mine")   # an MSYS2 under another name
+            self.assertEqual(make_build.msys2_own(Path("D:/Games/AoC"), old), old)
+
     def test_msys2_that_cannot_get_packages_moves_to_our_copy(self):
         with tempfile.TemporaryDirectory() as t:
             d = Path(t)
@@ -590,6 +610,27 @@ class MakeBuildTest(unittest.TestCase):
             make_build.pacman(args, "-S x")
         self.assertEqual(commands.call_count, 2)
         pause.assert_called_once()
+
+    def curl_fallback(self, d, content):
+        """download() when Python refuses the certificate (#72) and Windows' curl gets `content`."""
+        def curl(_url, part):
+            part.write_bytes(content)
+            return True
+        refused = make_build.urllib.error.URLError(ssl.SSLCertVerificationError("certificate has expired"))
+        with mock.patch.object(make_build, "WIN", True), mock.patch.object(make_build, "curl_download", curl), \
+                mock.patch.object(make_build.urllib.request, "urlopen", side_effect=refused):
+            make_build.download("https://x/f", make_build.hashlib.sha256(b"good").hexdigest(), d / "f.exe")
+
+    def test_refused_certificate_downloads_with_curl(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.curl_fallback(Path(d), b"good")
+            self.assertEqual((Path(d) / "f.exe").read_bytes(), b"good")
+
+    def test_curl_download_keeps_the_hash_check(self):
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(make_build.StepFailed):
+                self.curl_fallback(Path(d), b"bad")
+            self.assertEqual(list(Path(d).iterdir()), [])
 
     def test_msys_env_drops_the_players_python(self):
         with mock.patch.dict(make_build.os.environ, {"PYTHONHOME": "C:/x", "PYTHONPATH": "C:/y", "MSYS2_PATH_TYPE": "inherit"}):
@@ -673,7 +714,8 @@ class MsysFirstStartTest(unittest.TestCase):
         """msys_first_start over a keyring a stopped install left; run() ends as in results."""
         import subprocess
         with tempfile.TemporaryDirectory() as t:
-            ring = Path(t) / "etc/pacman.d/gnupg"
+            root = Path(t) / "msys64"
+            ring = root / "etc/pacman.d/gnupg"
 
             def run(cmd, **__):
                 if cmd[1:] != ["-lc", "true"]:   # what makes the keyring starts from none
@@ -684,7 +726,7 @@ class MsysFirstStartTest(unittest.TestCase):
             ring.mkdir(parents=True)
             with mock.patch.object(make_build, "run", run), mock.patch.object(make_build, "msys_kill") as kill, \
                     mock.patch.object(make_build, "out"):
-                make_build.msys_first_start(mock.Mock(msys2=t))
+                make_build.msys_first_start(mock.Mock(msys2=str(root)))
             return kill.call_count
 
     def test_stuck_once_makes_the_keys_without_the_agent(self):

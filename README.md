@@ -75,7 +75,7 @@ game at 60.
    example in Downloads (on Linux, extract it where the game should live).
 2. Start **`AgeOfCalamityRecomp Setup.exe`** (on Linux, `sh setup.sh`; it needs `python3-tk`, or `tk` on Arch and SteamOS).
 3. In the setup window:
-   - on Windows, choose where to install the game (about 26 GB; `%LOCALAPPDATA%\AgeOfCalamityRecomp` by default);
+   - on Windows, choose where to install the game (about 30 GB; `%LOCALAPPDATA%\AgeOfCalamityRecomp` by default);
    - pick the folder holding your game files (NSP, XCI, NSZ or XCZ) and `prod.keys` with **Browse...**. A check mark next to the base game,
      update 1.3.0 and `prod.keys` means they were found (DLC are optional). The files can have any name: the build
      identifies them by their contents. If your files are in different places, choose **I choose each file on its
@@ -121,12 +121,12 @@ With **RecompLauncher**, the game is built again by itself after an update.
 |---|---|---|
 | The setup, the extracted game data, the finished folders | the install folder (`build/`, `dist/`) | about 26 GB |
 | Linux for Windows (Steam Deck version only) | WSL distro **AgeOfCalamityRecomp**, in `%LOCALAPPDATA%\AgeOfCalamityRecomp\wsl` | about 6 GB |
-| The Windows compiler (Windows version only) | `C:\msys64` (MSYS2), if you did not have it | about 3 GB |
+| The Windows compiler (Windows version only) | `toolchain/msys64` in the install folder (MSYS2), or the folder you chose; an MSYS2 already in `C:\msys64` is used as it is | about 3 GB |
 | Linux: build folder and Python packages | `~/AgeOfCalamityRecomp-build`, `~/.venvs/AgeOfCalamityRecomp` | about 6 GB |
 | SteamOS, Bazzite: the build tools' container | distrobox `acr-build` | about 2 GB |
 
 To remove everything, delete the install folder; on Windows also run `wsl --unregister AgeOfCalamityRecomp` and delete
-`C:\msys64` if the setup installed it; on Linux delete `~/AgeOfCalamityRecomp-build` and `~/.venvs/AgeOfCalamityRecomp`
+the `msys64` folder in the build tools folder you chose, `C:\AgeOfCalamityRecomp-tools`, or `C:\msys64` if a version up to 0.7.5 installed it; on Linux delete `~/AgeOfCalamityRecomp-build` and `~/.venvs/AgeOfCalamityRecomp`
 (and `distrobox rm acr-build` if the setup made it).
 </details>
 
@@ -138,7 +138,7 @@ To remove everything, delete the install folder; on Windows also run `wsl --unre
   2013, AMD Ryzen or newer) the game gets faster code; older CPUs get a slower build by themselves
 - **Graphics**: a Vulkan 1.3 graphics card (any recent NVIDIA, AMD or Intel). Laptop graphics such as
   Intel UHD 620 may start the game but are likely too slow to play it
-- **Disk space**: about 46 GB during the first build, about 26 GB afterwards
+- **Disk space**: about 50 GB during the first build, about 30 GB afterwards
 - **Internet**: for the first build, to download the tools. While you play, the game sends an anonymous player count
   every 5 minutes (a number drawn at each start, system, version, average fps, resolution and country; no name, no
   account, no file, no IP address kept). It helps me see how the game runs and what to fix. Switch it off in

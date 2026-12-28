@@ -12,7 +12,7 @@ WSL):
   tools     the build environment, set up once and then only checked:
               Windows + Deck: WSL and a private Arch Linux distro "AgeOfCalamityRecomp" (wsl --install archlinux --name), with
                               tools/setup_wsl.sh --minimal inside (clang, lld, ninja, Python venv)
-              Windows target: MSYS2 UCRT64 (C:/msys64; a pinned msys2-base is unpacked there if missing) with clang,
+              Windows target: MSYS2 UCRT64 (C:/msys64, else a pinned msys2-base unpacked in toolchain/msys64) with clang,
                               SDL3, Opus, libvpx, zstd and Vulkan
               Linux:          the distro's packages and the venv (tools/setup_wsl.sh --minimal; pkexec asks for the
                               password in a window)
@@ -45,6 +45,7 @@ import json
 import os
 import re
 import shutil
+import ssl
 import struct
 import subprocess
 import sys
@@ -61,7 +62,7 @@ WIN = os.name == "nt"
 DISTRO = "AgeOfCalamityRecomp"   # the private WSL distro the tools step makes
 VENV_PY = Path.home() / ".venvs" / "AgeOfCalamityRecomp" / "bin" / "python"
 # MSYS2 base, pinned (https://github.com/msys2/msys2-installer/releases/tag/2026-09-27); unpacked only when the PC has
-# no MSYS2. The packages come from MSYS2's own mirrors.
+# no C:/msys64 (or in the folder the player chose, --msys2). The packages come from MSYS2's own mirrors.
 MSYS2_SFX = ("https://github.com/msys2/msys2-installer/releases/download/2026-09-27/msys2-base-x86_64-20260927.sfx.exe",
              "ad336cccfda47758b5e15cda993fbba421115cb0b126697daef1ee4dfe37209f")
 # python-cryptography and python-lz4: tools/build.py's host step indexes the RomFS (romfs_index.py imports nx.py).
@@ -70,8 +71,18 @@ MSYS2_PKGS = ["clang", "lld", "llvm", "ninja", "sdl3", "opus", "libvpx", "zstd",
 # What the build imports in MSYS2's Python. An MSYS2 the player keeps for other projects can list these packages and
 # still miss a DLL after a partial update; it is left alone and the build installs this copy. The folder above msys64
 # is ours because the MSYS2 archive unpacks into <parent>/msys64: with C:/ as the parent it would write over C:/msys64.
+# In the install folder (#71), except where MSYS2 cannot run (a space, an accent, a long path: RecompLauncher's library)
+# and on a PC where a version up to 0.7.5 already made its copy on C:.
 MSYS2_CHECK = "import base64, hashlib, ssl, urllib.request, zlib, lzma, cryptography.hazmat.primitives.ciphers, lz4.block"
-MSYS2_OWN = Path("C:/AgeOfCalamityRecomp-tools/msys64")
+
+
+def msys2_own(root: Path, old: Path = Path("C:/AgeOfCalamityRecomp-tools/msys64")) -> Path:
+    usable = str(root).isascii() and " " not in str(root) and len(str(root)) <= 100
+    return old if not usable or (old / "usr/bin/bash.exe").is_file() else root / "toolchain" / "msys64"
+
+
+MSYS2_PLAYERS = Path("C:/msys64")   # MSYS2's default folder: used when it is there, never made by the setup
+MSYS2_OWN = msys2_own(ROOT)
 PACMAN_WAITS = (30, 90)
 FIRST_START_LIMIT = 180   # seconds; MSYS2's first start takes well under a minute
 # The pacman keyring without gpg-agent, which never answers on some PCs (#58). pacman-key signs MSYS2's master keys with
@@ -130,6 +141,7 @@ TEXT = {
     "fat32": "the drive of the install folder is FAT32, which cannot hold the 10.9 GB game data: choose an NTFS or "
              "exFAT drive",
     "msys_own_bad": "the build's own MSYS2 in {0} does not work: delete that folder and build again",
+    "msys_space": "MSYS2 cannot be installed in {0}: choose a folder without spaces or accents for the build tools",
     "msys_unlocked": "removed the lock an interrupted install left: {0}",
     "msys_locked": "the package manager of this MSYS2 is still running, its lock stays: {0}",
     "smart_app": "WARNING: Windows' Smart App Control is on. It blocks programs that are not signed, and the game is built on "
@@ -446,7 +458,12 @@ def wsl(args, script: str, root: bool = False) -> None:
 
 
 def msys_root(args) -> Path:
-    return Path(args.msys2 or os.environ.get("ACR_MSYS2", "") or "C:/msys64")
+    """The chosen folder (an MSYS2, or where to put one: its archive always makes "msys64"), else C:/msys64, else ours."""
+    chosen = args.msys2 or os.environ.get("ACR_MSYS2", "")
+    if chosen:
+        root = Path(chosen)
+        return root if root.name == "msys64" or (root / "usr/bin/bash.exe").is_file() else root / "msys64"
+    return MSYS2_PLAYERS if (MSYS2_PLAYERS / "usr/bin/bash.exe").is_file() else MSYS2_OWN
 
 
 def msys_env() -> dict:
@@ -531,6 +548,8 @@ def s_check(args) -> None:
             raise StepFailed(tr("fat32"))
         if args.windows and fs == "EXFAT" and not any((d / "romfs/romfs.bin").exists() for d in (WIN_DIST, ROOT / "dist/windows")):
             need += 11   # no hard links there: the game folder gets its own copy of romfs.bin
+        if args.windows and (tools := msys_root(args)).anchor == ROOT.anchor and not (tools / "usr/bin/bash.exe").is_file():
+            need += MSYS2_GB
         if args.windows and smart_app_control():
             out(tr("smart_app"))
         if args.windows and not args.check_only and game_open():
@@ -761,6 +780,16 @@ def tools_wsl(args) -> None:
     wsl(args, f"cd {sh_quote(wsl_path(ROOT))} && bash tools/setup_wsl.sh --minimal", root=d == DISTRO)
 
 
+def curl_download(url: str, part: Path) -> bool:
+    """Windows' own curl: it fetches a missing root certificate, Python only knows those already in the store (#72)."""
+    curl = Path(os.environ.get("SystemRoot", "C:/Windows")) / "System32" / "curl.exe"
+    try:
+        return subprocess.run([str(curl), "-fsSL", "--connect-timeout", "60", "-o", str(part), url],
+                              stdin=subprocess.DEVNULL, creationflags=0x08000000).returncode == 0
+    except OSError:   # Windows 10 before 1803 has no curl
+        return False
+
+
 def download(url: str, sha: str, dst: Path) -> None:
     if dst.is_file() and hashlib.sha256(dst.read_bytes()).hexdigest() == sha:
         return
@@ -779,7 +808,10 @@ def download(url: str, sha: str, dst: Path) -> None:
                         mark = got * 10 // total
                         out(f"  {got / 1e6:.0f} / {total / 1e6:.0f} MB")
             break
-        except (OSError, http.client.HTTPException):
+        except (OSError, http.client.HTTPException) as e:
+            if WIN and isinstance(getattr(e, "reason", None), ssl.SSLCertVerificationError) and curl_download(url, part):
+                h = hashlib.sha256(part.read_bytes())
+                break
             if not wait:
                 raise
             time.sleep(wait)
@@ -835,6 +867,8 @@ def tools_msys2(args) -> None:
     # Written before the first file of a copy we install: an interrupted install has a bash but is not usable.
     mark = ROOT / "build" / "msys2-installing"
     if not bash.is_file() or (mark.is_file() and mark.read_text(encoding="utf-8") == str(root)):
+        if " " in str(root) or not str(root).isascii():
+            raise StepFailed(tr("msys_space", root))
         free = shutil.disk_usage(root.anchor).free / 1e9
         if free < MSYS2_GB:
             raise StepFailed(tr("disk", root.anchor, free, MSYS2_GB))
@@ -850,9 +884,6 @@ def tools_msys2(args) -> None:
         msys_kill(root)   # what an interrupted install left running locks its files
         # the self-extracting archive makes <parent>/msys64
         run([sfx, "-y", f"-o{root.parent}"])
-        if root.name != "msys64":
-            shutil.rmtree(root, ignore_errors=True)   # the part an interrupted install left
-            (root.parent / "msys64").rename(root)
         sfx.unlink(missing_ok=True)
         msys_first_start(args)
         # A fresh base updates its core first and MSYS2 closes every one of its processes, this shell included (exit
@@ -1370,7 +1401,7 @@ def main() -> int:
     ap.add_argument("--win-work", type=Path, default=None, help="work folder of the Windows build")
     ap.add_argument("--wsl-distro", default=os.environ.get("ACR_WSL_DISTRO", ""),
                     help=f"WSL distro (default: {DISTRO}, made by the tools step)")
-    ap.add_argument("--msys2", default="", help="MSYS2 folder (default: C:/msys64, installed there if missing)")
+    ap.add_argument("--msys2", default="", help="MSYS2 folder, or where to install one (default: C:/msys64 if it is there, else toolchain/msys64)")
     ap.add_argument("--lang", default="en", help=argparse.SUPPRESS)   # kept so older launchers still work; English only
     ap.add_argument("--shaders", action=argparse.BooleanOptionalAction, default=True,
                     help="the shaders step (Windows); without it the game prepares them in play. The last one given counts")

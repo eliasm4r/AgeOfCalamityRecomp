@@ -59,7 +59,7 @@ Finished steps are skipped, so building again is incremental:
 | Step | What it does |
 |---|---|
 | `check` | `prod.keys` and the inventory (packages are identified by their contents; an update other than 1.3.0 is refused), disk space and RAM |
-| `tools` | sets up the environment: the private **`AgeOfCalamityRecomp`** WSL distro and `tools/setup_wsl.sh --minimal` for the Deck target, MSYS2 UCRT64 in `C:/msys64` for the Windows target, the system package manager on Linux |
+| `tools` | sets up the environment: the private **`AgeOfCalamityRecomp`** WSL distro and `tools/setup_wsl.sh --minimal` for the Deck target, MSYS2 UCRT64 (`C:/msys64` if it is there, else `toolchain/msys64`, or `--msys2`) for the Windows target, the system package manager on Linux |
 | `extract` | `build/v130/exefs`, reused only when its build IDs are 1.3.0's |
 | `romfs` | `build/v130/romfs.bin` with `tools/merge_romfs.py` |
 | `dlc` | `build/v130/dlc-<title id>.bin`, the RomFS of each DLC (`tools/extract_dlc.py`) |
