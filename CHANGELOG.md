@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.6
 
 ### Added
 - **Choose where the build tools go** (#71): the setup has a "Build tools folder" field for the compiler (about 3 GB).
