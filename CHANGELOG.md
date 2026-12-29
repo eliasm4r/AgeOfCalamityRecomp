@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.8
 
 ### Fixed
 - **A black screen that never ends while a mission loads** at a high 3D render scale (#73): the game ran out of texture
