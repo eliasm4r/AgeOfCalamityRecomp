@@ -780,6 +780,8 @@ static void dg_sample(RtThread *t) {
 }
 
 
+static void texpool_log(const char *tag);
+
 // perf_present, every present: a line for a present over 25 ms, the 60-present summary.
 void kern_core_diag_frame(uint64_t frame, uint64_t interval_ns) {
     if (g_ap > 0 && frame && frame % 600 == 0) {   // ACR_ASYNC_PREEMPT counters since the start
@@ -792,6 +794,7 @@ void kern_core_diag_frame(uint64_t frame, uint64_t interval_ns) {
                (unsigned long long)frame, (unsigned long long)v[0], (unsigned long long)v[1], (unsigned long long)v[2],
                (unsigned long long)v[3], (unsigned long long)v[4], (unsigned long long)v[5], (unsigned long long)v[6],
                (unsigned long long)v[7]);
+        texpool_log("kernel");
     }
     if (g_diag <= 0) return;
     DgWindow w;
@@ -1828,6 +1831,31 @@ static void upload_room(Cpu *c) {
     c->x[0] = x0;
 }
 
+// The game's pool of textures ([main+0x2bac798]+0x2ed0, sized by the set texpool): its allocator at +0x148 counts the bytes
+// in use (+0x58) and the most there were (+0x60).
+static void texpool_log(const char *tag) {
+    const uint64_t dev = LD64(0x7002bac798ull), p = dev ? dev + 0x2ed0 : 0;
+    if (!p || !LD64(p + 0x190)) return;
+    rt_log("%s: the game's texture pool: %llu MiB used, %llu at most, of %llu", tag, (unsigned long long)(LD64(p + 0x1a0) >> 20),
+           (unsigned long long)(LD64(p + 0x1a8) >> 20), (unsigned long long)(LD64(p + 0x190) >> 20));
+}
+
+// A texture or a buffer found no room in its pool (recomp/patches-v130.txt, set poolfull): x20 the pool, whose lock is held.
+static void pool_full(const Cpu *c) {
+    static unsigned n;
+    const unsigned k = __atomic_add_fetch(&n, 1, __ATOMIC_RELAXED);
+    if (k & (k - 1)) return;
+    const uint64_t p = c->x[20], ret = c->x[30];
+    const uint64_t size = ret == 0x70017d5480ull ? c->x[26] : ret == 0x70017d63d0ull ? c->x[22] : c->x[23];
+    uint64_t best = 0;
+    for (int l = 0; l < 2; l++)   // the allocator's two lists of free blocks
+        for (uint64_t b = LD64(p + 0x148 + 0x30 + 8 * l); b; b = LD64(b + 0x10))
+            if (LD64(b + 8) > best) best = LD64(b + 8);
+    rt_log("kernel: a pool of the game is full: no room for %llu KiB (%llu of %llu MiB used, largest hole %llu KiB; %u so far)",
+           (unsigned long long)(size >> 10), (unsigned long long)(LD64(p + 0x1a0) >> 20),
+           (unsigned long long)(LD64(p + 0x190) >> 20), (unsigned long long)(best >> 10), k);
+}
+
 int kern_svc(Cpu *c, uint32_t imm) {
     uint64_t *x = c->x;
     if (g_diag > 0 && tcur) tcur->dg_svc = imm;
@@ -1880,6 +1908,9 @@ int kern_svc(Cpu *c, uint32_t imm) {
     }
     case 0x7F:   // not the console's: a patch of ours asks (set pace)
         upload_room(c);
+        return 1;
+    case 0x7C:   // likewise (set poolfull)
+        pool_full(c);
         return 1;
     case 0x7E:   // likewise (set grassbox)
         res_grass_box(c);
@@ -2558,6 +2589,7 @@ void kern_threads_report(const char *tag) {
         uint32_t f = diag_word(0x700269e15cull);
         float ff;
         memcpy(&ff, &f, 4);
+        texpool_log(tag);
         rt_log("%s: fps block main+0x269e150: %u %u %u %.2f", tag, diag_word(0x700269e150ull), diag_word(0x700269e154ull),
                diag_word(0x700269e158ull), ff);
     }

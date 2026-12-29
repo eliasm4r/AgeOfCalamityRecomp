@@ -527,6 +527,13 @@ Fixes the boot needed in the inherited runtime: `fsp-srv` as a CMIF domain (the 
   texture pool at 200 % holds up to 2077 MiB of its 2190. A 3840x2160 output and scene make a 4.3 GiB application
   pool, and the heap the SDK asks for no longer fit the 4 GiB heap region (`SetHeapSize` failed with `0xd401`), so
   `mem_init` sizes the region from the pool (5 GiB there, 4 GiB at any smaller size). A larger scene was never measured and is brought back to 3840x2160 pixels.
+- The texture pool's growth (2026-12-29, #73): its allocator (`[device+0x2ed0]+0x148`) counts the bytes in use at `+0x58` and
+  the most at `+0x60`; the log gives both every 600 frames. The second story battle takes 1091 MiB at the game's sizes, 1458
+  at 2560x1440 with the scene at 100 % and 2051 at 200 %: 960 more, where the pool only grew by 766. The scene counted
+  for 111 MiB per 1440x810 pixels and takes 150 to 154; it now counts for 160. When the pool is full `main+0x17d2e60` gives nothing
+  and the game goes on without a word: with the pool held at 1700, 1920 and 2000 MiB one refused texture was enough for a
+  loading that never ends, each time in another loop. Replayed on the mission of the report (the western rescue) at 200 %:
+  2328 MiB in use, black after `Movie031` with 2276 MiB, the battle with 2576. The `poolfull` patch set logs the refusals.
 - The upload heap (2026-12-25, #64): a CPU heap of a fixed 48 MiB (`[[device+0x2908]+0x90]`, bytes in use at `+0x60`, made
   with `main+0x8aef48`). A file read by the loader waits in it until a job makes its texture, and the job takes a copy's
   worth of the same heap for a moment (`main+0x17d0370`; null at `main+0x17d048c`). Files read much faster than on the

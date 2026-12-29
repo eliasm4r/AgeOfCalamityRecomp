@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **A black screen that never ends while a mission loads** at a high 3D render scale (#73): the game ran out of texture
+  memory. A larger scene now gets as much as it takes, up to 300 MB more video memory at 200 %. The log also says when
+  the game runs out of it.
+
 ## 0.7.7
 
 ### Fixed

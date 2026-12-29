@@ -1793,6 +1793,12 @@ site upload main 17d0590 14000010 2a1f03e0 14000010   # the failure's w0 = 0
 # The file loader asks for room in that memory before it reads the next file (upload_room, kernel.c).
 set  pace ACR_PATCH_PACE 1
 site pace main fece4c f9400fe8 d4000fe1 f9400fe8
+# A texture or a buffer that finds no room in the game's pool (main+0x17d2e60 gave nothing): the game says nothing and goes
+# on without it, and what waits for it can wait for ever (issue #73). The host logs it (pool_full, kernel.c).
+set  poolfull ACR_PATCH_POOLFULL 1
+site poolfull main 17d5494 9280001b d4000f81 9280001b   # svc #0x7c ; mov x27,#-1, the failure's offset
+site poolfull main 17d63e4 92800016 d4000f81 92800016   # svc #0x7c ; mov x22,#-1
+site poolfull main 17d5b68 9280001a d4000f81 9280001a   # svc #0x7c ; mov x26,#-1
 # Plant distance (runtime/resolution.c res_distance_live, ACR_DRAW_DISTANCE). Grass, flowers and bushes come from KTGL's
 # ProceduralPlacement: main+0x10f60a0 draws the cells within ViewDistance ([obj+0x709c], 8000 = 80 m in battle) of the
 # camera. The distance it reads is multiplied by page +2220. Past about twice the game's, the far grass goes over the

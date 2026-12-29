@@ -48,7 +48,12 @@
 #define BASE_H 1080
 #define SCENE_W 1440
 #define SCENE_H 810
-#define DTA_KIB 113664u      // DynamicTextureAllocatorMem, shipped
+// What the game's targets take more of its texture pool, for each time the game's own size is added to the output and to
+// the scene. Measured 2026-12-29 (the pool's own count, second story battle): 1091 MiB at the game's sizes, 1458 at a
+// 2560x1440 output and scene, 2051 with the scene at 3840x2160: 58 MiB for the output, 150 to 154 for the scene. The scene
+// was counted as 111: at 200 % that took 200 MiB of the game's own margin, and a mission stayed black for ever (#73).
+#define OUTPUT_KIB 113664.0
+#define SCENE_KIB 163840.0
 #define SCENE_MAX 4096       // per side, as MacNativeGames' ACR_RENDER_RES
 #define SCENE_PIXELS (3840.0 * 2160.0)   // the largest scene measured (header)
 #define OUT_MAX_W 5120     // 32:9 at 1440 (5120x1440), within the pixels of 3840x2160 (OUT_MAX_PIXELS)
@@ -150,9 +155,9 @@ static int bigger(void) {
 
 uint64_t res_heap_extra_kib(void) {
     if (!bigger()) return 0;
-    double grow = fmax(0.0, (double)R.ow * R.oh / (BASE_W * BASE_H) - 1.0) +
-                  fmax(0.0, (double)R.sw * R.sh / (SCENE_W * SCENE_H) - 1.0);
-    return grow > 0 ? (uint64_t)ceil(DTA_KIB * (1.0 + grow) / 1024.0) * 1024 - DTA_KIB : 0;   // whole MiB
+    double kib = OUTPUT_KIB * fmax(0.0, (double)R.ow * R.oh / (BASE_W * BASE_H) - 1.0) +
+                 SCENE_KIB * fmax(0.0, (double)R.sw * R.sh / (SCENE_W * SCENE_H) - 1.0);
+    return (uint64_t)ceil(kib / 1024.0) * 1024;   // whole MiB
 }
 
 uint64_t res_heap_extra_bytes(void) { return ((res_heap_extra_kib() << 10) + 0x1fffff) & ~0x1fffffull; }
